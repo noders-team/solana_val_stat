@@ -14,8 +14,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Solana Testnet Validators",
-  description: "Real-time Solana testnet validator statistics and monitoring dashboard",
+  title: "Solana Validator Statistic",
+  description: "Real-time Solana validator statistics and monitoring dashboard",
+  icons: {
+    icon: "/noders-logo.png",
+    apple: "/noders-logo.png",
+  },
+  openGraph: {
+    title: "Solana Validator Statistic",
+    description: "Real-time Solana validator statistics and monitoring dashboard",
+    images: ["/noders-logo.png"],
+  },
 };
 
 export default function RootLayout({
