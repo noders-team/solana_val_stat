@@ -60,4 +60,4 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT || 22 }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ env.DEPLOY_PATH }} && npm ci --omit=dev && pm2 reload ecosystem.config.cjs --env production"
+            "cd ${{ env.DEPLOY_PATH }} && npm ci --omit=dev && set -a && source .env.local && set +a && pm2 delete solana-val-stat || true && pm2 start ecosystem.config.cjs --env production"
