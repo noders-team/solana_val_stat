@@ -7,7 +7,6 @@ module.exports = {
       env_production: {
         NODE_ENV: 'production',
         PORT: 5000,
-        VALIDATORS_APP_TOKEN: process.env.VALIDATORS_APP_TOKEN || '',
       },
       autorestart: true,
     },
