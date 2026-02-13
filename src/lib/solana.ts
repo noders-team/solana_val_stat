@@ -1,0 +1,460 @@
+import { Connection } from "@solana/web3.js";
+import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network } from "./types";
+
+const RPC_URLS: Record<Network, string> = {
+  testnet: "https://api.testnet.solana.com",
+  mainnet: "https://api.mainnet-beta.solana.com",
+};
+
+const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
+const LAMPORTS_PER_SOL = 1_000_000_000;
+const SLOT_TIME_SECONDS = 0.4; // average Solana slot time
+
+// Per-network caches
+const cache: Record<Network, { data: ValidatorsResponse | null; timestamp: number }> = {
+  testnet: { data: null, timestamp: 0 },
+  mainnet: { data: null, timestamp: 0 },
+};
+const CACHE_TTL = 60_000;
+
+const identityCache: Record<Network, { data: Map<string, ValidatorIdentity> | null; timestamp: number }> = {
+  testnet: { data: null, timestamp: 0 },
+  mainnet: { data: null, timestamp: 0 },
+};
+const IDENTITY_CACHE_TTL = 10 * 60_000; // 10 minutes (avoid rate limits)
+
+interface ValidatorIdentity {
+  name: string | null;
+  avatarUrl: string | null;
+  website: string | null;
+  details: string | null;
+  softwareVersion: string | null;
+  dataCenterKey: string | null;
+  totalScore: number | null;
+}
+
+interface ValidatorsAppEntry {
+  account: string;
+  vote_account: string;
+  name: string | null;
+  avatar_url: string | null;
+  avatar_file_url: string | null;
+  www_url: string | null;
+  details: string | null;
+  software_version: string | null;
+  data_center_key: string | null;
+  total_score: number | null;
+}
+
+async function fetchValidatorIdentities(network: Network): Promise<Map<string, ValidatorIdentity>> {
+  const now = Date.now();
+  const cached = identityCache[network];
+  if (cached.data && now - cached.timestamp < IDENTITY_CACHE_TTL) {
+    return cached.data;
+  }
+
+  const token = process.env.VALIDATORS_APP_TOKEN;
+  if (!token) {
+    console.warn("VALIDATORS_APP_TOKEN not set, skipping identity fetch");
+    return new Map();
+  }
+
+  const appNetwork = network === "mainnet" ? "mainnet" : "testnet";
+  const baseUrl = `${VALIDATORS_APP_BASE}/${appNetwork}.json`;
+  const identityMap = new Map<string, ValidatorIdentity>();
+
+  try {
+    let page = 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const res = await fetch(
+        `${baseUrl}?limit=200&page=${page}`,
+        { headers: { Token: token } }
+      );
+
+      if (res.status === 429) {
+        console.warn(`validators.app rate limited (${network}), stopping at page ${page}`);
+        break;
+      }
+
+      if (!res.ok) {
+        console.error(`validators.app API error (${network}): ${res.status}`);
+        break;
+      }
+
+      const entries: ValidatorsAppEntry[] = await res.json();
+
+      if (entries.length === 0) {
+        hasMore = false;
+        break;
+      }
+
+      for (const entry of entries) {
+        const identity: ValidatorIdentity = {
+          name: entry.name || null,
+          avatarUrl: entry.avatar_file_url || entry.avatar_url || null,
+          website: entry.www_url || null,
+          details: entry.details || null,
+          softwareVersion: entry.software_version || null,
+          dataCenterKey: entry.data_center_key || null,
+          totalScore: entry.total_score ?? null,
+        };
+
+        // Index by identity (node) account only — vote_account can be
+        // reassigned and causes mismatches when used as a lookup key.
+        if (entry.account) identityMap.set(entry.account, identity);
+      }
+
+      page++;
+      if (entries.length < 200) hasMore = false;
+
+      // Small delay between pages to avoid rate limits
+      if (hasMore) await new Promise((r) => setTimeout(r, 300));
+    }
+
+    console.log(`Fetched ${identityMap.size} validator identities for ${network} from validators.app`);
+  } catch (err) {
+    console.error(`Failed to fetch validator identities (${network}):`, err);
+  }
+
+  // Only cache if we got results; on error, return stale cache or empty map
+  if (identityMap.size > 0) {
+    identityCache[network] = { data: identityMap, timestamp: now };
+  } else if (cached.data && cached.data.size > 0) {
+    console.log(`Keeping stale identity cache for ${network} (${cached.data.size} entries)`);
+    return cached.data;
+  }
+
+  return identityMap;
+}
+
+function computeMedian(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function computeSuperminority(validators: { stakePercent: number }[]): {
+  superminoritySet: Set<number>;
+  nakamotoCoefficient: number;
+  superminorityStakePercent: number;
+} {
+  // Sort by stake descending
+  const indexed = validators.map((v, i) => ({ index: i, stake: v.stakePercent }));
+  indexed.sort((a, b) => b.stake - a.stake);
+
+  let cumulative = 0;
+  const superminoritySet = new Set<number>();
+  let nakamotoCoefficient = 0;
+
+  for (const item of indexed) {
+    cumulative += item.stake;
+    superminoritySet.add(item.index);
+    if (cumulative >= 33.33 && nakamotoCoefficient === 0) {
+      nakamotoCoefficient = superminoritySet.size;
+      break;
+    }
+  }
+
+  return {
+    superminoritySet,
+    nakamotoCoefficient,
+    superminorityStakePercent: cumulative,
+  };
+}
+
+function computeTopNStakePercent(validators: { stakePercent: number }[], n: number): number {
+  const sorted = [...validators].sort((a, b) => b.stakePercent - a.stakePercent);
+  return sorted.slice(0, n).reduce((sum, v) => sum + v.stakePercent, 0);
+}
+
+// Detect client type from version string:
+// Firedancer (FD): versions starting with "0." (e.g. 0.811.30108)
+// Agave: versions starting with "1.", "2.", "3.", etc. (e.g. 3.1.8)
+function getClientType(version: string): "agave" | "firedancer" | "unknown" {
+  if (version === "unknown") return "unknown";
+  if (version.startsWith("0.")) return "firedancer";
+  return "agave";
+}
+
+function computeVersionDistribution(validators: { softwareVersion: string | null; delinquent: boolean }[]): {
+  distribution: Record<string, number>;
+  latestVersions: string[];
+} {
+  const distribution: Record<string, number> = {};
+  for (const v of validators) {
+    const ver = v.softwareVersion || "unknown";
+    distribution[ver] = (distribution[ver] || 0) + 1;
+  }
+
+  // Find most common version per client type among active validators
+  const activeByClient: Record<string, Record<string, number>> = {
+    agave: {},
+    firedancer: {},
+  };
+
+  for (const v of validators.filter((v) => !v.delinquent)) {
+    const ver = v.softwareVersion || "unknown";
+    const client = getClientType(ver);
+    if (client === "unknown") continue;
+    activeByClient[client][ver] = (activeByClient[client][ver] || 0) + 1;
+  }
+
+  const latestVersions: string[] = [];
+  for (const client of ["agave", "firedancer"]) {
+    const versions = Object.entries(activeByClient[client]);
+    if (versions.length === 0) continue;
+    const best = versions.sort((a, b) => b[1] - a[1])[0][0];
+    latestVersions.push(best);
+  }
+
+  return { distribution, latestVersions };
+}
+
+export async function fetchValidatorsData(network: Network = "testnet"): Promise<ValidatorsResponse> {
+  const now = Date.now();
+  const cached = cache[network];
+  if (cached.data && now - cached.timestamp < CACHE_TTL) {
+    return cached.data;
+  }
+
+  const connection = new Connection(RPC_URLS[network], "confirmed");
+
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult] =
+    await Promise.all([
+      connection.getVoteAccounts(),
+      connection.getEpochInfo(),
+      connection.getBlockProduction().catch(() => null),
+      fetchValidatorIdentities(network),
+      connection.getInflationRate().catch(() => null),
+    ]);
+
+  const epochInfo: EpochInfo = {
+    epoch: epochInfoResult.epoch,
+    slotIndex: epochInfoResult.slotIndex,
+    slotsInEpoch: epochInfoResult.slotsInEpoch,
+    absoluteSlot: epochInfoResult.absoluteSlot,
+    blockHeight: epochInfoResult.blockHeight ?? 0,
+    transactionCount: epochInfoResult.transactionCount ?? null,
+  };
+
+  const blockProduction = blockProductionResult?.value?.byIdentity ?? {};
+
+  const allAccounts = [
+    ...voteAccountsResult.current.map((v) => ({ ...v, delinquent: false })),
+    ...voteAccountsResult.delinquent.map((v) => ({ ...v, delinquent: true })),
+  ];
+
+  const totalStakeLamports = allAccounts.reduce(
+    (sum, v) => sum + v.activatedStake,
+    0
+  );
+  const totalStake = totalStakeLamports / LAMPORTS_PER_SOL;
+
+  // Inflation rate: use from RPC or fallback
+  const inflationRate = inflationResult?.total
+    ? inflationResult.total * 100
+    : 5.5; // fallback ~5.5%
+
+  const validators: ValidatorData[] = allAccounts.map((account) => {
+    const stakeSOL = account.activatedStake / LAMPORTS_PER_SOL;
+    const stakePercent =
+      totalStakeLamports > 0
+        ? (account.activatedStake / totalStakeLamports) * 100
+        : 0;
+
+    // epochCredits array: [epoch, cumulativeCredits, previousCumulativeCredits]
+    const ec = account.epochCredits;
+    const currentEpochCredits =
+      ec.length > 0 ? ec[ec.length - 1][1] - ec[ec.length - 1][2] : 0;
+    const epochCredits =
+      ec.length > 1 ? ec[ec.length - 2][1] - ec[ec.length - 2][2] : 0;
+    const previousEpochCredits =
+      ec.length > 2 ? ec[ec.length - 3][1] - ec[ec.length - 3][2] : 0;
+
+    // Build epoch credits history for sparklines
+    const epochCreditsHistory: [number, number][] = ec.map(
+      ([epoch, cumulative, prevCumulative]) => [epoch, cumulative - prevCumulative] as [number, number]
+    );
+
+    const bp = blockProduction[account.nodePubkey];
+    const leaderSlots = bp ? bp[0] : 0;
+    const blocksProduced = bp ? bp[1] : 0;
+    const skipRate =
+      leaderSlots > 0
+        ? ((leaderSlots - blocksProduced) / leaderSlots) * 100
+        : null;
+
+    // Credit efficiency: % of epoch slots the validator voted on
+    const creditEfficiency =
+      epochInfo.slotIndex > 0
+        ? (currentEpochCredits / epochInfo.slotIndex) * 100
+        : null;
+
+    // Vote lag: how many slots behind the validator's last vote is
+    const voteLagSlots = epochInfo.absoluteSlot - account.lastVote;
+
+    const identity = identities.get(account.nodePubkey);
+
+    return {
+      votePubkey: account.votePubkey,
+      nodePubkey: account.nodePubkey,
+      activatedStake: stakeSOL,
+      commission: account.commission,
+      lastVote: account.lastVote,
+      rootSlot: (account as unknown as { rootSlot: number }).rootSlot ?? 0,
+      currentEpochCredits,
+      epochCredits,
+      previousEpochCredits,
+      epochVoteAccount: account.epochVoteAccount,
+      delinquent: account.delinquent,
+      tvcPercent: null, // computed below
+      skipRate,
+      leaderSlots,
+      blocksProduced,
+      voteCreditsRank: 0,
+      stakePercent,
+      estimatedAPY: null, // computed below
+      creditEfficiency,
+      voteLagSlots,
+      inSuperminority: false, // computed below
+      epochCreditsHistory,
+      name: identity?.name ?? null,
+      avatarUrl: identity?.avatarUrl ?? null,
+      website: identity?.website ?? null,
+      details: identity?.details ?? null,
+      softwareVersion: identity?.softwareVersion ?? null,
+      dataCenterKey: identity?.dataCenterKey ?? null,
+      totalScore: identity?.totalScore ?? null,
+    };
+  });
+
+  // Compute TVC %: relative to best ACTIVE validator in current epoch
+  const activeCredits = validators
+    .filter((v) => !v.delinquent)
+    .map((v) => v.currentEpochCredits);
+  const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
+  if (maxCredits > 0) {
+    for (const v of validators) {
+      v.tvcPercent =
+        v.currentEpochCredits > 0
+          ? Math.min((v.currentEpochCredits / maxCredits) * 100, 100)
+          : null;
+    }
+  }
+
+  // Compute vote credits rank
+  const sortedByCredits = [...validators]
+    .filter((v) => !v.delinquent)
+    .sort((a, b) => b.currentEpochCredits - a.currentEpochCredits);
+  sortedByCredits.forEach((v, i) => {
+    v.voteCreditsRank = i + 1;
+  });
+  validators
+    .filter((v) => v.delinquent)
+    .forEach((v) => {
+      v.voteCreditsRank = sortedByCredits.length + 1;
+    });
+
+  // Compute estimated APY
+  // APY = inflationRate * (validatorTVC / 100) * (1 - commission/100) * epochsPerYear_factor
+  // Simplified: the TVC already accounts for performance relative to best
+  for (const v of validators) {
+    if (v.tvcPercent !== null && v.tvcPercent > 0) {
+      v.estimatedAPY = inflationRate * (v.tvcPercent / 100) * (1 - v.commission / 100);
+    }
+  }
+
+  // Compute superminority
+  const { superminoritySet, nakamotoCoefficient, superminorityStakePercent } =
+    computeSuperminority(validators);
+  // Map back: indices match the validators array
+  const sortedByStakeDesc = validators
+    .map((v, i) => ({ index: i, stake: v.stakePercent }))
+    .sort((a, b) => b.stake - a.stake);
+
+  let cumStake = 0;
+  const superminorityIndices = new Set<number>();
+  for (const item of sortedByStakeDesc) {
+    cumStake += item.stake;
+    superminorityIndices.add(item.index);
+    if (cumStake >= 33.33) break;
+  }
+  for (const idx of superminorityIndices) {
+    validators[idx].inSuperminority = true;
+  }
+
+  // Network stats
+  const activeValidators = validators.filter((v) => !v.delinquent);
+  const skipRates = activeValidators
+    .map((v) => v.skipRate)
+    .filter((s): s is number => s !== null);
+  const avgSkipRate =
+    skipRates.length > 0
+      ? skipRates.reduce((a, b) => a + b, 0) / skipRates.length
+      : 0;
+  const medianSkipRate = computeMedian(skipRates);
+
+  const commissions = activeValidators.map((v) => v.commission);
+  const avgCommission =
+    commissions.length > 0
+      ? commissions.reduce((a, b) => a + b, 0) / commissions.length
+      : 0;
+  const medianCommission = computeMedian(commissions);
+
+  const top10StakePercent = computeTopNStakePercent(validators, 10);
+  const top20StakePercent = computeTopNStakePercent(validators, 20);
+
+  const { distribution: versionDistribution, latestVersions } =
+    computeVersionDistribution(validators);
+
+  // Epoch ETA
+  const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
+  const epochEtaSeconds = remainingSlots * SLOT_TIME_SECONDS;
+
+  // Compute max credits per epoch across all active validators
+  const maxEpochCredits: Record<number, number> = {};
+  for (const v of activeValidators) {
+    for (const [epoch, credits] of v.epochCreditsHistory) {
+      if (!maxEpochCredits[epoch] || credits > maxEpochCredits[epoch]) {
+        maxEpochCredits[epoch] = credits;
+      }
+    }
+  }
+
+  const networkStats: NetworkStats = {
+    totalValidators: validators.length,
+    activeValidators: activeValidators.length,
+    delinquentValidators: validators.filter((v) => v.delinquent).length,
+    totalStake,
+    epoch: epochInfo.epoch,
+    epochProgress: (epochInfo.slotIndex / epochInfo.slotsInEpoch) * 100,
+    avgSkipRate,
+    avgCommission,
+    epochEtaSeconds,
+    nakamotoCoefficient,
+    medianSkipRate,
+    medianCommission,
+    top10StakePercent,
+    top20StakePercent,
+    superminorityCount: superminorityIndices.size,
+    superminorityStakePercent,
+    versionDistribution,
+    latestVersions,
+    inflationRate,
+    maxEpochCredits,
+  };
+
+  const result: ValidatorsResponse = {
+    validators,
+    networkStats,
+    epochInfo,
+    network,
+    timestamp: now,
+  };
+
+  cache[network] = { data: result, timestamp: now };
+  return result;
+}

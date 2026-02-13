@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #0d1117;
+  --color-foreground: #e6edf3;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #161b22;
+}
+::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
+}
+
+/* Checkbox styling */
+input[type="checkbox"] {
+  accent-color: #14f195;
+}
+
+/* ===== 1. Animated Background — Grid + Gradient Glow ===== */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(20, 241, 149, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 241, 149, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 600px 400px at 20% 50%, rgba(20, 241, 149, 0.06), transparent),
+    radial-gradient(ellipse 500px 350px at 80% 50%, rgba(153, 69, 255, 0.05), transparent);
+  animation: bgDrift 20s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes bgDrift {
+  0% { background-position: 0% 0%, 100% 100%; }
+  100% { background-position: 30% 60%, 70% 40%; }
+}
+
+/* ===== 2. Card Glow on Hover ===== */
+.card-glow {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  border: 1px solid transparent;
+}
+.card-glow:hover {
+  box-shadow: 0 0 20px rgba(20, 241, 149, 0.1), 0 0 40px rgba(20, 241, 149, 0.04);
+  border-color: rgba(20, 241, 149, 0.15);
+}
+
+/* ===== 3. Animated Gradient Title ===== */
+.gradient-text-animated {
+  background: linear-gradient(90deg, #14f195, #9945ff, #14f195);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientShift 6s linear infinite;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* ===== 4. Pulsating Active Network Indicator ===== */
+.pulse-dot {
+  position: relative;
+}
+.pulse-dot::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(20, 241, 149, 0.6);
+  animation: pulseRing 2s ease-out infinite;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* ===== 5. Staggered Fade-In ===== */
+.stagger-children > * {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: staggerFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes staggerFadeIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stagger-children > :nth-child(1) { animation-delay: 0ms; }
+.stagger-children > :nth-child(2) { animation-delay: 60ms; }
+.stagger-children > :nth-child(3) { animation-delay: 120ms; }
+.stagger-children > :nth-child(4) { animation-delay: 180ms; }
+.stagger-children > :nth-child(5) { animation-delay: 240ms; }
+.stagger-children > :nth-child(6) { animation-delay: 300ms; }
+.stagger-children > :nth-child(7) { animation-delay: 360ms; }
+.stagger-children > :nth-child(8) { animation-delay: 420ms; }
+.stagger-children > :nth-child(9) { animation-delay: 480ms; }
+.stagger-children > :nth-child(10) { animation-delay: 540ms; }
+
+/* ===== 6. Neon Table Row Hover ===== */
+.table-row-glow {
+  position: relative;
+  transition: background-color 0.2s ease;
+}
+.table-row-glow:hover {
+  background-color: rgba(20, 241, 149, 0.04) !important;
+}
+.table-row-glow::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #14f195;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.table-row-glow:hover::after {
+  opacity: 1;
+}
+
+/* ===== 7. Shimmer Effect on Stat Numbers ===== */
+.stat-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.stat-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(20, 241, 149, 0.08),
+    transparent
+  );
+  animation: shimmerSlide 4s ease-in-out infinite;
+}
+
+@keyframes shimmerSlide {
+  0%, 100% { left: -100%; }
+  50% { left: 150%; }
+}
+
+/* ===== 8. Skeleton Loading ===== */
+.skeleton {
+  background: linear-gradient(90deg, #1a1f2e 25%, #252d3d 50%, #1a1f2e 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+  border-radius: 12px;
+}
+
+.skeleton-text {
+  background: linear-gradient(90deg, #1a1f2e 25%, #252d3d 50%, #1a1f2e 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+  border-radius: 6px;
+  height: 14px;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ===== 9. Floating Gradient Orbs ===== */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(80px);
+  will-change: transform;
+}
+.orb-green {
+  width: 400px; height: 400px;
+  background: rgba(20, 241, 149, 0.05);
+  top: 10%; left: 10%;
+  animation: orbFloat1 25s ease-in-out infinite alternate;
+}
+.orb-purple {
+  width: 350px; height: 350px;
+  background: rgba(153, 69, 255, 0.04);
+  top: 60%; right: 10%;
+  animation: orbFloat2 30s ease-in-out infinite alternate;
+}
+.orb-cyan {
+  width: 300px; height: 300px;
+  background: rgba(6, 182, 212, 0.03);
+  bottom: 10%; left: 40%;
+  animation: orbFloat3 35s ease-in-out infinite alternate;
+}
+
+@keyframes orbFloat1 {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(80px, 60px); }
+}
+@keyframes orbFloat2 {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-60px, -80px); }
+}
+@keyframes orbFloat3 {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(50px, -40px); }
+}
+
+/* ===== 10. Modal Animations ===== */
+.modal-backdrop {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+.modal-content {
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ===== 11. Analytics Bar Chart ===== */
+.analytics-bar-track {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent calc(25% - 0.5px),
+      rgba(255, 255, 255, 0.04) calc(25% - 0.5px),
+      rgba(255, 255, 255, 0.04) calc(25% + 0.5px),
+      transparent calc(25% + 0.5px)
+    );
+}
+
+.analytics-row {
+  transition: background-color 0.15s ease;
+}
+.analytics-row:hover {
+  background-color: rgba(20, 241, 149, 0.04);
+}
+.analytics-row:hover .analytics-bar {
+  opacity: 1 !important;
+}
+
+/* ===== Reduced Motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

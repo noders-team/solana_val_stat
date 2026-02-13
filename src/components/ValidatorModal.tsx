@@ -1,0 +1,743 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { ValidatorData, NetworkStats } from "@/lib/types";
+import StakeForm from "@/components/StakeForm";
+
+interface Props {
+  validator: ValidatorData;
+  networkStats: NetworkStats;
+  onClose: () => void;
+}
+
+function InlineAddress({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="flex items-center gap-1.5 group bg-[#0d1117] border border-[#14f195]/20 hover:border-[#14f195]/40 rounded px-2 py-1 transition-colors"
+      title="Click to copy"
+    >
+      <span className="text-[#14f195]/60 text-[8px] uppercase tracking-wider flex-shrink-0 w-10 text-left">
+        {label}
+      </span>
+      <span className="font-mono text-[9px] text-gray-400 group-hover:text-gray-200 transition-colors">
+        {value}
+      </span>
+      <span className={`text-[8px] w-3 ${copied ? "text-[#14f195]" : "text-transparent group-hover:text-gray-500"} transition-colors`}>
+        {copied ? "✓" : "⎘"}
+      </span>
+    </button>
+  );
+}
+
+function StatBlock({
+  label,
+  value,
+  sub,
+  color,
+  tooltip,
+  comparison,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  color?: string;
+  tooltip?: string;
+  comparison?: { label: string; value: string; color?: string };
+}) {
+  const [showTip, setShowTip] = useState(false);
+  const [tipPos, setTipPos] = useState({ top: 0, left: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const handleMouseEnter = () => {
+    if (btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setTipPos({
+        top: rect.bottom + 8,
+        left: Math.min(rect.left, window.innerWidth - 280),
+      });
+    }
+    setShowTip(true);
+  };
+
+  return (
+    <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+      <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5 flex items-center gap-1">
+        {label}
+        {tooltip && (
+          <button
+            ref={btnRef}
+            type="button"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={() => setShowTip(false)}
+            className="inline-flex items-center justify-center w-3 h-3 rounded-full bg-gray-800 text-gray-500 hover:text-gray-300 hover:bg-gray-700 text-[7px] font-bold transition-colors leading-none"
+          >
+            ?
+          </button>
+        )}
+      </div>
+      <div className={`text-sm font-semibold ${color || "text-white"}`}>
+        {value}
+      </div>
+      {sub && <div className="text-gray-600 text-[9px] mt-0.5">{sub}</div>}
+      {comparison && (
+        <div className={`text-[9px] mt-0.5 ${comparison.color || "text-gray-500"}`}>
+          {comparison.label}: {comparison.value}
+        </div>
+      )}
+      {showTip && tooltip && createPortal(
+        <div
+          className="fixed z-[100] max-w-[260px] px-3 py-2 text-[11px] text-gray-300 bg-[#1a1f2e] border border-gray-600 rounded-lg leading-relaxed shadow-xl pointer-events-none"
+          style={{ top: tipPos.top, left: tipPos.left }}
+        >
+          {tooltip}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+function ProgressBar({
+  value,
+  max,
+  color,
+}: {
+  value: number;
+  max: number;
+  color: string;
+}) {
+  const percent = max > 0 ? (value / max) * 100 : 0;
+  return (
+    <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+      <div
+        className={`h-full rounded-full ${color}`}
+        style={{ width: `${Math.min(percent, 100)}%` }}
+      />
+    </div>
+  );
+}
+
+function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxEpochCredits: Record<number, number> }) {
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+
+  if (data.length < 2) return null;
+
+  const values = data.map((d) => d[1]);
+  const epochs = data.map((d) => d[0]);
+  const maxPerEpoch = epochs.map((e) => maxEpochCredits[e] || values[epochs.indexOf(e)]);
+
+  // Global max for scaling — use the highest "max credits in epoch" so all bars are comparable
+  const globalMax = Math.max(...maxPerEpoch, ...values);
+  const globalMin = 0; // start from 0 for honest proportions
+  const range = globalMax - globalMin || 1;
+
+  const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+
+  const fmtK = (v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toString();
+
+  const W = 560;
+  const H = 100;
+  const padTop = 14;
+  const padBottom = 16;
+  const chartH = H - padTop - padBottom;
+  const barGap = 2;
+  const barW = Math.max((W - barGap * (values.length - 1)) / values.length, 3);
+  const step = barW + barGap;
+
+  const getBarH = (v: number) => Math.max((v / range) * chartH, 2);
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full"
+        preserveAspectRatio="xMidYMid meet"
+        onMouseLeave={() => setHoverIndex(null)}
+      >
+        <defs>
+          {/* Earned credits — bright green */}
+          <linearGradient id="barEarned" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
+          </linearGradient>
+          <linearGradient id="barEarnedHover" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
+          </linearGradient>
+          <linearGradient id="barEarnedDim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
+          </linearGradient>
+          {/* Max capacity — dim background */}
+          <linearGradient id="barCapacity" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
+          </linearGradient>
+          <linearGradient id="barCapacityHover" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
+          </linearGradient>
+        </defs>
+
+        {/* Grid lines */}
+        {[0, 0.5, 1].map((frac, i) => {
+          const y = padTop + chartH * (1 - frac);
+          const val = range * frac;
+          return (
+            <g key={i}>
+              <line
+                x1={0} y1={y} x2={W} y2={y}
+                stroke="rgba(255,255,255,0.035)" strokeWidth="1"
+              />
+              <text
+                x={W - 2} y={y - 3}
+                fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="end" fontFamily="monospace"
+              >
+                {fmtK(Math.round(val))}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Bars — capacity (background) + earned (foreground) */}
+        {values.map((earned, i) => {
+          const epochMax = maxPerEpoch[i];
+          const x = i * step;
+          const rx = Math.min(barW / 2, 2);
+
+          const capH = getBarH(epochMax);
+          const capY = padTop + chartH - capH;
+
+          const earnH = getBarH(earned);
+          const earnY = padTop + chartH - earnH;
+
+          const isHovered = hoverIndex === i;
+          const hasSomeHover = hoverIndex !== null;
+
+          const capFill = isHovered ? "url(#barCapacityHover)" : "url(#barCapacity)";
+          let earnFill = "url(#barEarned)";
+          if (isHovered) earnFill = "url(#barEarnedHover)";
+          else if (hasSomeHover) earnFill = "url(#barEarnedDim)";
+
+          return (
+            <g key={i}>
+              {/* Capacity bar (max epoch credits) */}
+              <rect
+                x={x} y={capY} width={barW} height={capH}
+                rx={rx} fill={capFill}
+                className="transition-all duration-150"
+              />
+              {/* Earned bar (validator credits) */}
+              <rect
+                x={x} y={earnY} width={barW} height={earnH}
+                rx={rx} fill={earnFill}
+                className="transition-all duration-150"
+              />
+              {/* Glow on hover */}
+              {isHovered && (
+                <rect
+                  x={x - 1} y={earnY - 1} width={barW + 2} height={earnH + 2}
+                  rx={rx} fill="none" stroke="#14f195" strokeWidth="0.5" opacity="0.5"
+                />
+              )}
+              {/* Hover zone */}
+              <rect
+                x={x - barGap / 2} y={0}
+                width={barW + barGap} height={H}
+                fill="transparent"
+                onMouseEnter={() => setHoverIndex(i)}
+                className="cursor-crosshair"
+              />
+            </g>
+          );
+        })}
+
+        {/* Hover tooltip — shows missed credits */}
+        {hoverIndex !== null && (() => {
+          const earned = values[hoverIndex];
+          const epochMax = maxPerEpoch[hoverIndex];
+          const missed = epochMax - earned;
+          const pct = epochMax > 0 ? ((earned / epochMax) * 100).toFixed(1) : "—";
+          const x = hoverIndex * step + barW / 2;
+          const tooltipW = 130;
+          const tooltipX = Math.max(0, Math.min(x - tooltipW / 2, W - tooltipW));
+          return (
+            <>
+              <rect
+                x={tooltipX} y={0}
+                width={tooltipW} height="26" rx="4"
+                fill="rgba(13,17,23,0.92)" stroke="rgba(20,241,149,0.2)" strokeWidth="0.5"
+              />
+              <text
+                x={tooltipX + tooltipW / 2} y={10}
+                fill="rgba(255,255,255,0.85)" fontSize="8" textAnchor="middle" fontFamily="monospace"
+              >
+                E{epochs[hoverIndex]} · {fmtK(earned)} / {fmtK(epochMax)}
+              </text>
+              <text
+                x={tooltipX + tooltipW / 2} y={21}
+                fill={missed > 0 ? "rgba(239,68,68,0.7)" : "rgba(20,241,149,0.7)"}
+                fontSize="7.5" textAnchor="middle" fontFamily="monospace"
+              >
+                {missed > 0 ? `−${fmtK(missed)} missed` : "full credits"} · {pct}%
+              </text>
+            </>
+          );
+        })()}
+
+        {/* Epoch labels */}
+        <text x={0} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace">
+          E{epochs[0]}
+        </text>
+        {values.length > 4 && (
+          <text
+            x={Math.floor(values.length / 2) * step + barW / 2} y={H - 3}
+            fill="rgba(255,255,255,0.12)" fontSize="7" fontFamily="monospace" textAnchor="middle"
+          >
+            E{epochs[Math.floor(values.length / 2)]}
+          </text>
+        )}
+        <text x={W} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">
+          E{epochs[epochs.length - 1]}
+        </text>
+      </svg>
+
+      {/* Legend + Stats */}
+      <div className="flex items-center justify-between mt-1 px-1">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-sm bg-[#14f195]/70" />
+            <span className="text-[8px] text-gray-500 font-mono">Earned</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
+            <span className="text-[8px] text-gray-500 font-mono">Epoch max</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <span className="text-[8px] text-gray-600 font-mono">Latest: <span className="text-white">{fmtK(values[values.length - 1])}</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Best: <span className="text-[#14f195]">{fmtK(Math.max(...values))}</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Low: <span className="text-gray-400">{fmtK(Math.min(...values))}</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Avg: <span className="text-gray-300">{fmtK(avg)}</span></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WarningBadge({ text, severity }: { text: string; severity: "warning" | "danger" | "info" }) {
+  const colors = {
+    warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-400",
+    danger: "bg-red-500/10 border-red-500/30 text-red-400",
+    info: "bg-blue-500/10 border-blue-500/30 text-blue-400",
+  };
+
+  return (
+    <div className={`text-[9px] px-2 py-1 rounded border ${colors[severity]}`}>
+      {text}
+    </div>
+  );
+}
+
+function ExplorerLinks({ votePubkey, nodePubkey }: { votePubkey: string; nodePubkey: string }) {
+  const links = [
+    { name: "Solscan", url: `https://solscan.io/account/${nodePubkey}` },
+    { name: "Solana.fm", url: `https://solana.fm/address/${nodePubkey}` },
+    { name: "Beach", url: `https://solanabeach.io/validator/${nodePubkey}` },
+    { name: "Val.app", url: `https://www.validators.app/validators/${nodePubkey}` },
+  ];
+
+  return (
+    <div className="flex gap-1">
+      {links.map((link) => (
+        <a
+          key={link.name}
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[8px] text-gray-500 hover:text-[#14f195] px-1.5 py-0.5 rounded border border-gray-800 hover:border-[#14f195]/30 transition-colors"
+        >
+          {link.name}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function formatStake(sol: number): string {
+  return sol.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export default function ValidatorModal({ validator: v, networkStats, onClose }: Props) {
+  const [showStakeForm, setShowStakeForm] = useState(false);
+
+  // Close on Escape
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [onClose]);
+
+  // Prevent body scroll
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  const skipRateColor =
+    v.skipRate === null
+      ? "text-gray-500"
+      : v.skipRate > 30
+        ? "text-red-400"
+        : v.skipRate > 10
+          ? "text-yellow-400"
+          : "text-green-400";
+
+  const creditsChange =
+    v.previousEpochCredits > 0
+      ? ((v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits) *
+        100
+      : null;
+
+  // Compute warnings
+  const warnings: { text: string; severity: "warning" | "danger" | "info" }[] = [];
+
+  if (v.delinquent) {
+    warnings.push({ text: "Validator is delinquent - not producing blocks", severity: "danger" });
+  }
+  if (v.inSuperminority) {
+    warnings.push({ text: "In superminority - contributes to stake centralization", severity: "warning" });
+  }
+  if (v.softwareVersion && networkStats.latestVersions.length > 0 && !networkStats.latestVersions.includes(v.softwareVersion)) {
+    warnings.push({ text: `Running outdated software v${v.softwareVersion} (latest: ${networkStats.latestVersions.map(v => `v${v}`).join(", ")})`, severity: "warning" });
+  }
+  if (v.commission > 10) {
+    warnings.push({ text: `High commission (${v.commission}%) - significantly reduces delegator rewards`, severity: "warning" });
+  }
+  if (v.skipRate !== null && v.skipRate > 30) {
+    warnings.push({ text: `Critical skip rate (${v.skipRate.toFixed(1)}%) - validator is missing many slots`, severity: "danger" });
+  } else if (v.skipRate !== null && v.skipRate > 10) {
+    warnings.push({ text: `Elevated skip rate (${v.skipRate.toFixed(1)}%) - above recommended threshold`, severity: "warning" });
+  }
+  if (v.voteLagSlots > 150) {
+    warnings.push({ text: `High vote lag (${v.voteLagSlots} slots) - validator votes are falling behind`, severity: "warning" });
+  }
+  if (creditsChange !== null && creditsChange < -10) {
+    warnings.push({ text: `Performance declining: credits dropped ${Math.abs(creditsChange).toFixed(1)}% from previous epoch`, severity: "info" });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm modal-backdrop" />
+
+      {/* Modal */}
+      <div
+        className="relative bg-[#1a1f2e] rounded-2xl border border-gray-700/50 w-full max-w-5xl overflow-hidden shadow-2xl modal-content"
+        style={{ boxShadow: "0 0 40px rgba(20, 241, 149, 0.08), 0 25px 50px -12px rgba(0, 0, 0, 0.5)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-10 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-700/50"
+        >
+          &#x2715;
+        </button>
+
+        {/* Header */}
+        <div className="px-5 py-3 border-b border-gray-800">
+          <div className="flex items-center gap-3">
+            {/* Avatar */}
+            {v.avatarUrl ? (
+              <img
+                src={v.avatarUrl}
+                alt={v.name || "validator"}
+                className="w-10 h-10 rounded-full bg-gray-800 object-cover flex-shrink-0"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full flex-shrink-0 bg-gradient-to-br from-[#14f195]/30 to-[#9945ff]/30 flex items-center justify-center text-lg text-gray-400 font-bold">
+                {(v.name || "?")[0].toUpperCase()}
+              </div>
+            )}
+
+            {/* Left: name + meta */}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg font-bold text-white truncate">
+                  {v.name || v.votePubkey.slice(0, 12) + "..."}
+                </h2>
+                <span
+                  className={`text-[9px] uppercase font-medium px-1.5 py-0.5 rounded-full ${
+                    v.delinquent
+                      ? "bg-red-500/20 text-red-400"
+                      : "bg-green-500/20 text-green-400"
+                  }`}
+                >
+                  {v.delinquent ? "delinquent" : "active"}
+                </span>
+                {v.inSuperminority && (
+                  <span className="text-[9px] uppercase font-medium px-1.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400">
+                    superminority
+                  </span>
+                )}
+                {v.softwareVersion && (
+                  <span className={`text-[9px] font-mono ${
+                    networkStats.latestVersions.length > 0 && !networkStats.latestVersions.includes(v.softwareVersion)
+                      ? "text-yellow-500"
+                      : "text-gray-500"
+                  }`}>
+                    v{v.softwareVersion}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3 mt-0.5">
+                {v.website && (
+                  <a
+                    href={v.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-[#14f195] hover:underline"
+                  >
+                    {v.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                  </a>
+                )}
+                {v.dataCenterKey && (
+                  <span className="text-[9px] text-gray-500">
+                    {v.dataCenterKey}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Right: addresses + stake button */}
+            <div className="flex-shrink-0 flex flex-col items-end gap-1 mr-8">
+              <InlineAddress label="Vote" value={v.votePubkey} />
+              <InlineAddress label="Identity" value={v.nodePubkey} />
+              <div className="flex items-center gap-2 mt-0.5">
+                <ExplorerLinks votePubkey={v.votePubkey} nodePubkey={v.nodePubkey} />
+                {!showStakeForm ? (
+                  <button
+                    onClick={() => setShowStakeForm(true)}
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#14f195]/10 border border-[#14f195]/30 text-[#14f195] hover:bg-[#14f195]/20"
+                  >
+                    Stake SOL
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowStakeForm(false)}
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-gray-800 border border-gray-700 text-gray-400 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div>
+        {/* Warnings */}
+        {warnings.length > 0 && (
+          <div className="px-4 pt-3 flex flex-wrap gap-1.5">
+            {warnings.map((w, i) => (
+              <WarningBadge key={i} text={w.text} severity={w.severity} />
+            ))}
+          </div>
+        )}
+
+        {/* Stats Grid */}
+        <div className="px-4 pt-3 pb-2">
+          <div className="grid grid-cols-4 gap-2 mb-3">
+            <StatBlock
+              label="Activated Stake"
+              value={`${formatStake(v.activatedStake)} SOL`}
+              sub={`${v.stakePercent.toFixed(4)}% of network`}
+              tooltip="Total SOL delegated to this validator and its share of the total network stake."
+            />
+            <StatBlock
+              label="Commission"
+              value={`${v.commission}%`}
+              color={v.commission > 10 ? "text-yellow-400" : "text-white"}
+              tooltip="Percentage of staking rewards the validator keeps. The rest goes to delegators. Lower = more profitable for stakers."
+              comparison={{
+                label: "Network median",
+                value: `${networkStats.medianCommission.toFixed(1)}%`,
+                color: v.commission > networkStats.medianCommission ? "text-yellow-500" : "text-green-500",
+              }}
+            />
+            <StatBlock
+              label="Estimated APY"
+              value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
+              color={
+                v.estimatedAPY === null ? "text-gray-500" :
+                v.estimatedAPY >= 6 ? "text-green-400" :
+                v.estimatedAPY >= 4 ? "text-white" : "text-yellow-400"
+              }
+              sub={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
+              tooltip="Estimated annual percentage yield for delegators, based on current inflation rate, validator performance (TVC%), and commission. Formula: inflation * TVC% * (1 - commission)."
+            />
+            <StatBlock
+              label="TVC %"
+              value={v.tvcPercent !== null ? `${v.tvcPercent.toFixed(2)}%` : "N/A"}
+              color={
+                v.tvcPercent === null
+                  ? "text-gray-500"
+                  : v.tvcPercent >= 95
+                    ? "text-green-400"
+                    : v.tvcPercent >= 80
+                      ? "text-yellow-400"
+                      : "text-red-400"
+              }
+              sub={`${v.currentEpochCredits.toLocaleString()} credits earned`}
+              tooltip="Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."
+            />
+            <StatBlock
+              label="Skip Rate"
+              value={v.skipRate !== null ? `${v.skipRate.toFixed(2)}%` : "N/A"}
+              color={skipRateColor}
+              sub={
+                v.leaderSlots > 0
+                  ? `${v.blocksProduced}/${v.leaderSlots} blocks`
+                  : "No leader slots"
+              }
+              tooltip="Percentage of assigned leader slots where the validator failed to produce a block. Lower = better."
+              comparison={{
+                label: "Network median",
+                value: `${networkStats.medianSkipRate.toFixed(2)}%`,
+                color: (v.skipRate ?? 0) > networkStats.medianSkipRate ? "text-yellow-500" : "text-green-500",
+              }}
+            />
+            <StatBlock
+              label="Vote Credits Rank"
+              value={`#${v.voteCreditsRank}`}
+              sub={v.totalScore !== null ? `Score: ${v.totalScore}/10` : undefined}
+              tooltip="Validator's position by vote credits earned in the current epoch. #1 = most credits earned."
+            />
+            <StatBlock
+              label="Vote Lag"
+              value={`${v.voteLagSlots} slots`}
+              color={v.voteLagSlots > 150 ? "text-yellow-400" : v.voteLagSlots > 50 ? "text-white" : "text-green-400"}
+              tooltip="How many slots behind is the validator's latest vote from the current slot. Lower = faster, more responsive."
+            />
+            <StatBlock
+              label="Epoch Trend"
+              value={
+                creditsChange !== null
+                  ? `${creditsChange >= 0 ? "+" : ""}${creditsChange.toFixed(1)}%`
+                  : "N/A"
+              }
+              sub={creditsChange !== null ? "Last 2 completed epochs" : "No previous data"}
+              color={
+                creditsChange === null
+                  ? "text-gray-500"
+                  : creditsChange < -5
+                    ? "text-red-400"
+                    : creditsChange > 0
+                      ? "text-green-400"
+                      : "text-white"
+              }
+              tooltip="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
+            />
+          </div>
+
+          {/* Credits History Chart */}
+          {v.epochCreditsHistory.length >= 2 && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-0.5 h-4 bg-[#14f195] rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  Credits History
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  {v.epochCreditsHistory.length} epochs
+                </span>
+              </div>
+              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                <CreditChart data={v.epochCreditsHistory} maxEpochCredits={networkStats.maxEpochCredits} />
+              </div>
+            </div>
+          )}
+
+          {/* Block Production + Slot Info */}
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            {v.leaderSlots > 0 && (
+              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Leader Slots</div>
+                <div className="flex items-center gap-3 text-[10px] mb-1.5">
+                  <span className="text-gray-400">
+                    {v.blocksProduced.toLocaleString()} / {v.leaderSlots.toLocaleString()}
+                  </span>
+                  <span className="text-gray-600">
+                    {v.skipRate !== null ? `${(100 - v.skipRate).toFixed(1)}% success` : ""}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={v.blocksProduced}
+                  max={v.leaderSlots}
+                  color={
+                    v.skipRate !== null && v.skipRate > 30
+                      ? "bg-red-500"
+                      : v.skipRate !== null && v.skipRate > 10
+                        ? "bg-yellow-500"
+                        : "bg-green-500"
+                  }
+                />
+              </div>
+            )}
+            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Slot Info</div>
+              <div className="flex gap-6">
+                <div>
+                  <div className="text-gray-600 text-[8px] uppercase">Last Vote</div>
+                  <div className="text-white text-xs font-mono">{v.lastVote.toLocaleString()}</div>
+                </div>
+                <div>
+                  <div className="text-gray-600 text-[8px] uppercase">Root Slot</div>
+                  <div className="text-white text-xs font-mono">{v.rootSlot.toLocaleString()}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Inline Stake Form (shown when toggled from header) */}
+          {showStakeForm && (
+            <div className="mt-2">
+              <StakeForm
+                votePubkey={v.votePubkey}
+                validatorName={v.name || v.votePubkey.slice(0, 12) + "..."}
+                commission={v.commission}
+                estimatedAPY={v.estimatedAPY}
+                onClose={() => setShowStakeForm(false)}
+              />
+            </div>
+          )}
+        </div>
+        </div>{/* end content */}
+      </div>
+    </div>
+  );
+}
