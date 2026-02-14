@@ -170,7 +170,7 @@ export default function Home() {
             className="w-6 h-6 rounded"
           />
           <span className="text-[11px] text-gray-600 font-mono">
-            powered by <span className="text-gray-400">NODERS LLC</span>
+            powered by <a href="https://noders.team" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors">NODERS LLC</a>
           </span>
         </div>
       </footer>
