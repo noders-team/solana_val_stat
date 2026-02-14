@@ -463,7 +463,17 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           );
         })}
 
-        {/* Capacity + earned bars */}
+        {/* TVC% area fill (behind bars) */}
+        <path d={areaPath} fill="url(#tvcAreaFill)" />
+
+        {/* TVC% polyline (behind bars) */}
+        <polyline
+          points={tvcPoints.join(" ")}
+          fill="none" stroke="#9945ff" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
+          opacity="0.8"
+        />
+
+        {/* Capacity + earned bars (foreground) */}
         {deltas.map((d, i) => {
           const x = i * step;
           const rx = Math.min(barW / 2, 2);
@@ -495,16 +505,6 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
             </g>
           );
         })}
-
-        {/* TVC% area fill */}
-        <path d={areaPath} fill="url(#tvcAreaFill)" />
-
-        {/* TVC% polyline */}
-        <polyline
-          points={tvcPoints.join(" ")}
-          fill="none" stroke="#9945ff" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
-          opacity="0.8"
-        />
 
         {/* TVC% dots on hover */}
         {hoverIndex !== null && (
