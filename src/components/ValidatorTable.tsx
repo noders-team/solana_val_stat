@@ -588,9 +588,9 @@ case "voteLagSlots":
                   {v.tvcPercent !== null ? (
                     <span
                       className={`text-xs font-semibold ${
-                        v.tvcPercent >= 90
+                        v.tvcPercent >= 95
                           ? "text-green-400"
-                          : v.tvcPercent >= 75
+                          : v.tvcPercent >= 80
                             ? "text-yellow-400"
                             : "text-red-400"
                       }`}

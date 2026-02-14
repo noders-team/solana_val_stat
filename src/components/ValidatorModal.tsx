@@ -532,7 +532,7 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           </div>
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
-            <span className="text-[8px] text-gray-500 font-mono">Theoretical max</span>
+            <span className="text-[8px] text-gray-500 font-mono">Best validator</span>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
@@ -818,14 +818,14 @@ export default function ValidatorModal({ validator: v, networkStats, epochInfo, 
               color={
                 v.tvcPercent === null
                   ? "text-gray-500"
-                  : v.tvcPercent >= 90
+                  : v.tvcPercent >= 95
                     ? "text-green-400"
-                    : v.tvcPercent >= 75
+                    : v.tvcPercent >= 80
                       ? "text-yellow-400"
                       : "text-red-400"
               }
               sub={`${v.currentEpochCredits.toLocaleString()} earned${v.missedCredits !== null ? ` · ${v.missedCredits.toLocaleString()} missed` : ""}`}
-              tooltip="Timely Vote Credits: percentage of credits earned relative to theoretical maximum (16 credits per slot). Based on Blocksize TVC model."
+              tooltip="Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."
             />
             <StatBlock
               label="Projected Credits"

@@ -47,7 +47,6 @@ function maybeRecordBatch(
   network: Network,
   epoch: number,
   validators: ValidatorData[],
-  slotIndex: number,
 ): void {
   const buf = batchBuffer[network];
   const now = Date.now();
@@ -62,8 +61,11 @@ function maybeRecordBatch(
   // Too soon since last snapshot
   if (now - buf.lastSnapshotTimestamp < BATCH_INTERVAL_MS) return;
 
-  // Theoretical max credits at this point in epoch (replaces best-validator max)
-  const maxCredits = (slotIndex + 1) * 16;
+  // Max credits among active (non-delinquent) validators
+  const activeCredits = validators
+    .filter((v) => !v.delinquent)
+    .map((v) => v.currentEpochCredits);
+  const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
 
   const entries = new Map<string, number>();
   for (const v of validators) {
@@ -391,16 +393,19 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
     };
   });
 
-  // Compute TVC %: relative to theoretical maximum (16 credits per slot, per Blocksize TVC model)
-  const theoreticalMaxCredits = (epochInfo.slotIndex + 1) * 16;
+  // Compute TVC %: relative to best ACTIVE validator in current epoch
+  const activeCredits = validators
+    .filter((v) => !v.delinquent)
+    .map((v) => v.currentEpochCredits);
+  const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
   for (const v of validators) {
     v.tvcPercent =
-      theoreticalMaxCredits > 0 && v.currentEpochCredits > 0
-        ? Math.min((v.currentEpochCredits / theoreticalMaxCredits) * 100, 100)
+      maxCredits > 0 && v.currentEpochCredits > 0
+        ? Math.min((v.currentEpochCredits / maxCredits) * 100, 100)
         : null;
     v.missedCredits =
-      theoreticalMaxCredits > 0
-        ? Math.max(theoreticalMaxCredits - v.currentEpochCredits, 0)
+      maxCredits > 0
+        ? Math.max(maxCredits - v.currentEpochCredits, 0)
         : null;
     v.projectedEpochCredits =
       epochInfo.slotIndex > 0
@@ -477,19 +482,14 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
   const epochEtaSeconds = remainingSlots * SLOT_TIME_SECONDS;
 
-  // Compute theoretical max credits per epoch (16 credits per slot)
+  // Compute max credits per epoch across all active validators
   const maxEpochCredits: Record<number, number> = {};
-  const allEpochs = new Set<number>();
   for (const v of activeValidators) {
-    for (const [epoch] of v.epochCreditsHistory) {
-      allEpochs.add(epoch);
+    for (const [epoch, credits] of v.epochCreditsHistory) {
+      if (!maxEpochCredits[epoch] || credits > maxEpochCredits[epoch]) {
+        maxEpochCredits[epoch] = credits;
+      }
     }
-  }
-  for (const epoch of allEpochs) {
-    maxEpochCredits[epoch] =
-      epoch === epochInfo.epoch
-        ? (epochInfo.slotIndex + 1) * 16    // current in-progress epoch
-        : epochInfo.slotsInEpoch * 16;      // completed epochs (full theoretical max)
   }
 
   const networkStats: NetworkStats = {
@@ -516,7 +516,7 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
   };
 
   // Record TVC batch snapshot and attach batch history to each validator
-  maybeRecordBatch(network, epochInfo.epoch, validators, epochInfo.slotIndex);
+  maybeRecordBatch(network, epochInfo.epoch, validators);
   const buf = batchBuffer[network];
   if (buf.snapshots.length > 0) {
     for (const v of validators) {

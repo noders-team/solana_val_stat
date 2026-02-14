@@ -12,8 +12,8 @@ export interface ValidatorData {
   delinquent: boolean;
 
   // Computed fields
-  tvcPercent: number | null; // TVC: earned credits / theoretical max (16 per slot) * 100
-  missedCredits: number | null; // theoretical max credits - earned credits in current epoch
+  tvcPercent: number | null; // TVC: earned credits / best validator credits * 100
+  missedCredits: number | null; // best validator credits - earned credits in current epoch
   projectedEpochCredits: number | null; // projected credits at epoch end based on current rate
   skipRate: number | null; // percentage
   leaderSlots: number;
@@ -75,7 +75,7 @@ export interface NetworkStats {
   versionDistribution: Record<string, number>; // version -> count
   latestVersions: string[]; // latest versions per client (Agave, Firedancer, etc.)
   inflationRate: number; // current annual inflation %
-  maxEpochCredits: Record<number, number>; // epoch -> theoretical max credits (slotsInEpoch * 16)
+  maxEpochCredits: Record<number, number>; // epoch -> best validator's credits in that epoch
 }
 
 export type SortParam =
