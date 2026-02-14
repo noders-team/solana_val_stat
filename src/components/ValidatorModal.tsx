@@ -334,6 +334,268 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
   );
 }
 
+function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: number; maxCredits: number }[] }) {
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+
+  // We need at least 2 points to compute deltas
+  if (batches.length < 2) return null;
+
+  // Compute deltas between consecutive snapshots
+  const deltas: { timestamp: number; earned: number; maxEarned: number; credits: number; maxCredits: number }[] = [];
+  for (let i = 1; i < batches.length; i++) {
+    const earned = batches[i].credits - batches[i - 1].credits;
+    const maxEarned = batches[i].maxCredits - batches[i - 1].maxCredits;
+    deltas.push({
+      timestamp: batches[i].timestamp,
+      earned: Math.max(earned, 0),
+      maxEarned: Math.max(maxEarned, 0),
+      credits: batches[i].credits,
+      maxCredits: batches[i].maxCredits,
+    });
+  }
+
+  // Cumulative TVC% for each point (using absolute credits, not deltas)
+  const tvcPercents = deltas.map((d) =>
+    d.maxCredits > 0 ? Math.min((d.credits / d.maxCredits) * 100, 100) : 0
+  );
+
+  // Stats
+  const latestTvc = tvcPercents[tvcPercents.length - 1];
+  const avgTvc = tvcPercents.reduce((a, b) => a + b, 0) / tvcPercents.length;
+  const bestTvc = Math.max(...tvcPercents);
+  const lowTvc = Math.min(...tvcPercents);
+
+  const maxDelta = Math.max(...deltas.map((d) => d.maxEarned), 1);
+  const tvcMin = Math.max(Math.floor(lowTvc - 2), 0);
+  const tvcMax = Math.min(Math.ceil(bestTvc + 2), 100);
+  const tvcRange = tvcMax - tvcMin || 1;
+
+  const fmtK = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toString());
+  const fmtTime = (ts: number) => {
+    const d = new Date(ts);
+    return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+  };
+
+  const W = 560;
+  const H = 130;
+  const padTop = 14;
+  const padBottom = 16;
+  const padRight = 36; // space for right Y-axis labels
+  const chartH = H - padTop - padBottom;
+  const chartW = W - padRight;
+  const barGap = 2;
+  const barW = Math.max((chartW - barGap * (deltas.length - 1)) / deltas.length, 3);
+  const step = barW + barGap;
+
+  const getBarH = (v: number) => Math.max((v / maxDelta) * chartH, 2);
+  const getTvcY = (pct: number) => padTop + chartH - ((pct - tvcMin) / tvcRange) * chartH;
+
+  // Build TVC% polyline points
+  const tvcPoints = tvcPercents.map((pct, i) => {
+    const x = i * step + barW / 2;
+    const y = getTvcY(pct);
+    return `${x},${y}`;
+  });
+
+  // Area fill path
+  const areaPath = `M ${0 * step + barW / 2},${getTvcY(tvcPercents[0])} ` +
+    tvcPoints.map((p, i) => (i === 0 ? "" : `L ${p}`)).join(" ") +
+    ` L ${(deltas.length - 1) * step + barW / 2},${padTop + chartH} L ${barW / 2},${padTop + chartH} Z`;
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full"
+        preserveAspectRatio="xMidYMid meet"
+        onMouseLeave={() => setHoverIndex(null)}
+      >
+        <defs>
+          <linearGradient id="batchEarned" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
+          </linearGradient>
+          <linearGradient id="batchEarnedHover" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
+          </linearGradient>
+          <linearGradient id="batchEarnedDim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
+          </linearGradient>
+          <linearGradient id="batchCapacity" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
+          </linearGradient>
+          <linearGradient id="batchCapacityHover" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="tvcAreaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9945ff" stopOpacity="0.15" />
+            <stop offset="100%" stopColor="#9945ff" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {/* Grid lines — credit delta values */}
+        {[0, 0.5, 1].map((frac, i) => {
+          const y = padTop + chartH * (1 - frac);
+          const val = maxDelta * frac;
+          return (
+            <g key={i}>
+              <line
+                x1={0} y1={y} x2={chartW} y2={y}
+                stroke="rgba(255,255,255,0.035)" strokeWidth="1"
+              />
+              <text
+                x={chartW + 2} y={y + 3}
+                fill="rgba(153,69,255,0.4)" fontSize="7" textAnchor="start" fontFamily="monospace"
+              >
+                {(tvcMin + tvcRange * frac).toFixed(0)}%
+              </text>
+              <text
+                x={-2} y={y - 3}
+                fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="start" fontFamily="monospace"
+              >
+                {fmtK(Math.round(val))}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Capacity + earned bars */}
+        {deltas.map((d, i) => {
+          const x = i * step;
+          const rx = Math.min(barW / 2, 2);
+
+          const capH = getBarH(d.maxEarned);
+          const capY = padTop + chartH - capH;
+          const earnH = getBarH(d.earned);
+          const earnY = padTop + chartH - earnH;
+
+          const isHovered = hoverIndex === i;
+          const hasSomeHover = hoverIndex !== null;
+
+          const capFill = isHovered ? "url(#batchCapacityHover)" : "url(#batchCapacity)";
+          let earnFill = "url(#batchEarned)";
+          if (isHovered) earnFill = "url(#batchEarnedHover)";
+          else if (hasSomeHover) earnFill = "url(#batchEarnedDim)";
+
+          return (
+            <g key={i}>
+              <rect x={x} y={capY} width={barW} height={capH} rx={rx} fill={capFill} className="transition-all duration-150" />
+              <rect x={x} y={earnY} width={barW} height={earnH} rx={rx} fill={earnFill} className="transition-all duration-150" />
+              {isHovered && (
+                <rect x={x - 1} y={earnY - 1} width={barW + 2} height={earnH + 2} rx={rx} fill="none" stroke="#14f195" strokeWidth="0.5" opacity="0.5" />
+              )}
+              <rect
+                x={x - barGap / 2} y={0} width={barW + barGap} height={H}
+                fill="transparent" onMouseEnter={() => setHoverIndex(i)} className="cursor-crosshair"
+              />
+            </g>
+          );
+        })}
+
+        {/* TVC% area fill */}
+        <path d={areaPath} fill="url(#tvcAreaFill)" />
+
+        {/* TVC% polyline */}
+        <polyline
+          points={tvcPoints.join(" ")}
+          fill="none" stroke="#9945ff" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
+          opacity="0.8"
+        />
+
+        {/* TVC% dots on hover */}
+        {hoverIndex !== null && (
+          <circle
+            cx={hoverIndex * step + barW / 2}
+            cy={getTvcY(tvcPercents[hoverIndex])}
+            r="3" fill="#9945ff" stroke="#1a1f2e" strokeWidth="1.5"
+          />
+        )}
+
+        {/* Hover tooltip */}
+        {hoverIndex !== null && (() => {
+          const d = deltas[hoverIndex];
+          const tvc = tvcPercents[hoverIndex];
+          const missed = d.maxEarned - d.earned;
+          const x = hoverIndex * step + barW / 2;
+          const tooltipW = 150;
+          const tooltipX = Math.max(0, Math.min(x - tooltipW / 2, W - tooltipW));
+          return (
+            <>
+              <rect
+                x={tooltipX} y={0} width={tooltipW} height="34" rx="4"
+                fill="rgba(13,17,23,0.92)" stroke="rgba(153,69,255,0.3)" strokeWidth="0.5"
+              />
+              <text
+                x={tooltipX + tooltipW / 2} y={10}
+                fill="rgba(255,255,255,0.85)" fontSize="8" textAnchor="middle" fontFamily="monospace"
+              >
+                {fmtTime(d.timestamp)} · +{fmtK(d.earned)} / +{fmtK(d.maxEarned)}
+              </text>
+              <text
+                x={tooltipX + tooltipW / 2} y={21}
+                fill="rgba(153,69,255,0.9)" fontSize="7.5" textAnchor="middle" fontFamily="monospace"
+              >
+                TVC: {tvc.toFixed(1)}%
+              </text>
+              <text
+                x={tooltipX + tooltipW / 2} y={31}
+                fill={missed > 0 ? "rgba(239,68,68,0.7)" : "rgba(20,241,149,0.7)"}
+                fontSize="7" textAnchor="middle" fontFamily="monospace"
+              >
+                {missed > 0 ? `−${fmtK(missed)} missed` : "full credits"}
+              </text>
+            </>
+          );
+        })()}
+
+        {/* X-axis time labels */}
+        <text x={0} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace">
+          {fmtTime(deltas[0].timestamp)}
+        </text>
+        {deltas.length > 4 && (
+          <text
+            x={Math.floor(deltas.length / 2) * step + barW / 2} y={H - 3}
+            fill="rgba(255,255,255,0.12)" fontSize="7" fontFamily="monospace" textAnchor="middle"
+          >
+            {fmtTime(deltas[Math.floor(deltas.length / 2)].timestamp)}
+          </text>
+        )}
+        <text x={chartW} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">
+          {fmtTime(deltas[deltas.length - 1].timestamp)}
+        </text>
+      </svg>
+
+      {/* Legend + Stats */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 mt-1 px-1">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-sm bg-[#14f195]/70" />
+            <span className="text-[8px] text-gray-500 font-mono">Earned</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
+            <span className="text-[8px] text-gray-500 font-mono">Best validator</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-0.5 rounded-full bg-[#9945ff]" />
+            <span className="text-[8px] text-gray-500 font-mono">TVC %</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
+          <span className="text-[8px] text-gray-600 font-mono">Latest TVC: <span className="text-[#9945ff]">{latestTvc.toFixed(1)}%</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Avg: <span className="text-gray-300">{avgTvc.toFixed(1)}%</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Best: <span className="text-[#14f195]">{bestTvc.toFixed(1)}%</span></span>
+          <span className="text-[8px] text-gray-600 font-mono">Low: <span className="text-gray-400">{lowTvc.toFixed(1)}%</span></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WarningBadge({ text, severity }: { text: string; severity: "warning" | "danger" | "info" }) {
   const colors = {
     warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-400",
@@ -678,6 +940,24 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
               </div>
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 <CreditChart data={v.epochCreditsHistory} maxEpochCredits={networkStats.maxEpochCredits} />
+              </div>
+            </div>
+          )}
+
+          {/* TVC Batch Performance (5-min snapshots) */}
+          {v.tvcBatches && v.tvcBatches.length >= 2 && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-0.5 h-4 bg-[#9945ff] rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  TVC Batch Performance
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  {v.tvcBatches.length - 1} batches · 5min intervals
+                </span>
+              </div>
+              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                <TvcBatchChart batches={v.tvcBatches} />
               </div>
             </div>
           )}

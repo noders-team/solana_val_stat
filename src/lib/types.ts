@@ -28,6 +28,9 @@ export interface ValidatorData {
   // Epoch credits history for sparklines: [epoch, creditsEarned][]
   epochCreditsHistory: [number, number][];
 
+  // TVC batch snapshots (5-min intervals, server-side ring buffer)
+  tvcBatches: { timestamp: number; credits: number; maxCredits: number }[] | null;
+
   // Identity info (from validators.app)
   name: string | null;
   avatarUrl: string | null;

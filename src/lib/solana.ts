@@ -23,6 +23,65 @@ const identityCache: Record<Network, { data: Map<string, ValidatorIdentity> | nu
 };
 const IDENTITY_CACHE_TTL = 10 * 60_000; // 10 minutes (avoid rate limits)
 
+// TVC batch tracking — 5-minute credit snapshots, 2-hour ring buffer
+const BATCH_INTERVAL_MS = 5 * 60_000;
+const BATCH_MAX_SNAPSHOTS = 24;
+
+interface BatchSnapshot {
+  timestamp: number;
+  epoch: number;
+  maxCredits: number;
+  entries: Map<string, number>; // votePubkey → currentEpochCredits
+}
+
+const batchBuffer: Record<Network, {
+  snapshots: BatchSnapshot[];
+  lastSnapshotTimestamp: number;
+  lastEpoch: number;
+}> = {
+  testnet: { snapshots: [], lastSnapshotTimestamp: 0, lastEpoch: 0 },
+  mainnet: { snapshots: [], lastSnapshotTimestamp: 0, lastEpoch: 0 },
+};
+
+function maybeRecordBatch(
+  network: Network,
+  epoch: number,
+  validators: ValidatorData[],
+): void {
+  const buf = batchBuffer[network];
+  const now = Date.now();
+
+  // Epoch changed — credits reset, old deltas are meaningless
+  if (buf.lastEpoch !== 0 && epoch !== buf.lastEpoch) {
+    buf.snapshots = [];
+    buf.lastSnapshotTimestamp = 0;
+  }
+  buf.lastEpoch = epoch;
+
+  // Too soon since last snapshot
+  if (now - buf.lastSnapshotTimestamp < BATCH_INTERVAL_MS) return;
+
+  // Max credits among active (non-delinquent) validators
+  const activeCredits = validators
+    .filter((v) => !v.delinquent)
+    .map((v) => v.currentEpochCredits);
+  const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
+
+  const entries = new Map<string, number>();
+  for (const v of validators) {
+    entries.set(v.votePubkey, v.currentEpochCredits);
+  }
+
+  buf.snapshots.push({ timestamp: now, epoch, maxCredits, entries });
+
+  // Ring buffer cap
+  if (buf.snapshots.length > BATCH_MAX_SNAPSHOTS) {
+    buf.snapshots = buf.snapshots.slice(-BATCH_MAX_SNAPSHOTS);
+  }
+
+  buf.lastSnapshotTimestamp = now;
+}
+
 interface ValidatorIdentity {
   name: string | null;
   avatarUrl: string | null;
@@ -321,6 +380,7 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
       voteLagSlots,
       inSuperminority: false, // computed below
       epochCreditsHistory,
+      tvcBatches: null,
       name: identity?.name ?? null,
       avatarUrl: identity?.avatarUrl ?? null,
       website: identity?.website ?? null,
@@ -446,6 +506,19 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
     inflationRate,
     maxEpochCredits,
   };
+
+  // Record TVC batch snapshot and attach batch history to each validator
+  maybeRecordBatch(network, epochInfo.epoch, validators);
+  const buf = batchBuffer[network];
+  if (buf.snapshots.length > 0) {
+    for (const v of validators) {
+      v.tvcBatches = buf.snapshots.map((snap) => ({
+        timestamp: snap.timestamp,
+        credits: snap.entries.get(v.votePubkey) ?? 0,
+        maxCredits: snap.maxCredits,
+      }));
+    }
+  }
 
   const result: ValidatorsResponse = {
     validators,
