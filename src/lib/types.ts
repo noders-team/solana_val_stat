@@ -75,7 +75,7 @@ export interface NetworkStats {
   versionDistribution: Record<string, number>; // version -> count
   latestVersions: string[]; // latest versions per client (Agave, Firedancer, etc.)
   inflationRate: number; // current annual inflation %
-  maxEpochCredits: Record<number, number>; // epoch -> best validator's credits in that epoch
+  maxEpochCredits: Record<number, number>; // epoch -> theoretical max credits (slotsInEpoch * 16)
 }
 
 export type SortParam =

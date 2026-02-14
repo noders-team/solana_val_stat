@@ -477,14 +477,19 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
   const epochEtaSeconds = remainingSlots * SLOT_TIME_SECONDS;
 
-  // Compute max credits per epoch across all active validators
+  // Compute theoretical max credits per epoch (16 credits per slot)
   const maxEpochCredits: Record<number, number> = {};
+  const allEpochs = new Set<number>();
   for (const v of activeValidators) {
-    for (const [epoch, credits] of v.epochCreditsHistory) {
-      if (!maxEpochCredits[epoch] || credits > maxEpochCredits[epoch]) {
-        maxEpochCredits[epoch] = credits;
-      }
+    for (const [epoch] of v.epochCreditsHistory) {
+      allEpochs.add(epoch);
     }
+  }
+  for (const epoch of allEpochs) {
+    maxEpochCredits[epoch] =
+      epoch === epochInfo.epoch
+        ? (epochInfo.slotIndex + 1) * 16    // current in-progress epoch
+        : epochInfo.slotsInEpoch * 16;      // completed epochs (full theoretical max)
   }
 
   const networkStats: NetworkStats = {
