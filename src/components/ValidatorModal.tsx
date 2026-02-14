@@ -895,7 +895,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
             />
             <StatBlock
               label="Vote Credits Rank"
-              value={`#${v.voteCreditsRank}`}
+              value={`${v.voteCreditsRank}`}
               sub={v.totalScore !== null ? `Score: ${v.totalScore}/10` : undefined}
               tooltip="Validator's position by vote credits earned in the current epoch. #1 = most credits earned."
             />
