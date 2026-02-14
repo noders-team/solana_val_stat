@@ -130,7 +130,7 @@ export default function NetworkStatsBar({ stats, epochInfo }: Props) {
             Epoch
           </div>
           <div className="text-white text-base sm:text-xl font-semibold flex items-baseline gap-1 sm:gap-2">
-            #{stats.epoch}
+            {stats.epoch}
             <span className="text-gray-500 text-xs font-normal">
               {stats.epochProgress.toFixed(1)}%
             </span>

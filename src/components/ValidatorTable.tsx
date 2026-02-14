@@ -326,7 +326,9 @@ case "voteLagSlots":
                 setShowDelinquent(e.target.checked);
                 setPage(0);
               }}
-              className="rounded bg-gray-700 border-gray-600 text-[#14f195] focus:ring-[#14f195]"
+              className="appearance-none w-4 h-4 rounded border border-gray-600 bg-[#1a1f2e] checked:bg-[#14f195] checked:border-[#14f195] focus:ring-[#14f195] focus:ring-offset-0 relative cursor-pointer
+                after:content-[''] after:absolute after:inset-0 after:flex after:items-center after:justify-center
+                checked:after:content-['✓'] after:text-[10px] after:text-black after:font-bold after:leading-4 after:text-center"
             />
             Show delinquent
           </label>
