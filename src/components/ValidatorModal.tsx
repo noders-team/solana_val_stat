@@ -367,9 +367,6 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
   const lowTvc = Math.min(...tvcPercents);
 
   const maxDelta = Math.max(...deltas.map((d) => d.maxEarned), 1);
-  const tvcMin = Math.max(Math.floor(lowTvc - 2), 0);
-  const tvcMax = Math.min(Math.ceil(bestTvc + 2), 100);
-  const tvcRange = tvcMax - tvcMin || 1;
 
   const fmtK = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toString());
   const fmtTime = (ts: number) => {
@@ -381,27 +378,12 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
   const H = 130;
   const padTop = 14;
   const padBottom = 16;
-  const padRight = 36; // space for right Y-axis labels
   const chartH = H - padTop - padBottom;
-  const chartW = W - padRight;
   const barGap = 2;
-  const barW = Math.max((chartW - barGap * (deltas.length - 1)) / deltas.length, 3);
+  const barW = Math.max((W - barGap * (deltas.length - 1)) / deltas.length, 3);
   const step = barW + barGap;
 
   const getBarH = (v: number) => Math.max((v / maxDelta) * chartH, 2);
-  const getTvcY = (pct: number) => padTop + chartH - ((pct - tvcMin) / tvcRange) * chartH;
-
-  // Build TVC% polyline points
-  const tvcPoints = tvcPercents.map((pct, i) => {
-    const x = i * step + barW / 2;
-    const y = getTvcY(pct);
-    return `${x},${y}`;
-  });
-
-  // Area fill path
-  const areaPath = `M ${0 * step + barW / 2},${getTvcY(tvcPercents[0])} ` +
-    tvcPoints.map((p, i) => (i === 0 ? "" : `L ${p}`)).join(" ") +
-    ` L ${(deltas.length - 1) * step + barW / 2},${padTop + chartH} L ${barW / 2},${padTop + chartH} Z`;
 
   return (
     <div>
@@ -432,10 +414,6 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
           </linearGradient>
-          <linearGradient id="tvcAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#9945ff" stopOpacity="0.15" />
-            <stop offset="100%" stopColor="#9945ff" stopOpacity="0.02" />
-          </linearGradient>
         </defs>
 
         {/* Grid lines — credit delta values */}
@@ -445,18 +423,12 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           return (
             <g key={i}>
               <line
-                x1={0} y1={y} x2={chartW} y2={y}
+                x1={0} y1={y} x2={W} y2={y}
                 stroke="rgba(255,255,255,0.035)" strokeWidth="1"
               />
               <text
-                x={chartW + 2} y={y + 3}
-                fill="rgba(153,69,255,0.4)" fontSize="7" textAnchor="start" fontFamily="monospace"
-              >
-                {(tvcMin + tvcRange * frac).toFixed(0)}%
-              </text>
-              <text
-                x={-2} y={y - 3}
-                fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="start" fontFamily="monospace"
+                x={W - 2} y={y - 3}
+                fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="end" fontFamily="monospace"
               >
                 {fmtK(Math.round(val))}
               </text>
@@ -464,17 +436,7 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           );
         })}
 
-        {/* TVC% area fill (behind bars) */}
-        <path d={areaPath} fill="url(#tvcAreaFill)" />
-
-        {/* TVC% polyline (behind bars) */}
-        <polyline
-          points={tvcPoints.join(" ")}
-          fill="none" stroke="#9945ff" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
-          opacity="0.8"
-        />
-
-        {/* Capacity + earned bars (foreground) */}
+        {/* Capacity + earned bars */}
         {deltas.map((d, i) => {
           const x = i * step;
           const rx = Math.min(barW / 2, 2);
@@ -506,15 +468,6 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
             </g>
           );
         })}
-
-        {/* TVC% dots on hover */}
-        {hoverIndex !== null && (
-          <circle
-            cx={hoverIndex * step + barW / 2}
-            cy={getTvcY(tvcPercents[hoverIndex])}
-            r="3" fill="#9945ff" stroke="#1a1f2e" strokeWidth="1.5"
-          />
-        )}
 
         {/* Hover tooltip */}
         {hoverIndex !== null && (() => {
@@ -565,7 +518,7 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
             {fmtTime(deltas[Math.floor(deltas.length / 2)].timestamp)}
           </text>
         )}
-        <text x={chartW} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">
+        <text x={W} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">
           {fmtTime(deltas[deltas.length - 1].timestamp)}
         </text>
       </svg>
@@ -580,10 +533,6 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
             <span className="text-[8px] text-gray-500 font-mono">Theoretical max</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-0.5 rounded-full bg-[#9945ff]" />
-            <span className="text-[8px] text-gray-500 font-mono">TVC %</span>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
