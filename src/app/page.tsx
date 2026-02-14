@@ -142,6 +142,7 @@ export default function Home() {
           <ValidatorTable
             validators={data.validators}
             networkStats={data.networkStats}
+            epochInfo={data.epochInfo}
           />
         </>
       )}
@@ -151,6 +152,7 @@ export default function Home() {
         <ValidatorModal
           validator={headerValidator}
           networkStats={data.networkStats}
+          epochInfo={data.epochInfo}
           onClose={() => setHeaderValidator(null)}
         />
       )}

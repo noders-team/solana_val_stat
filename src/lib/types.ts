@@ -12,7 +12,9 @@ export interface ValidatorData {
   delinquent: boolean;
 
   // Computed fields
-  tvcPercent: number | null; // TVC: earned credits / best validator credits * 100
+  tvcPercent: number | null; // TVC: earned credits / theoretical max (16 per slot) * 100
+  missedCredits: number | null; // theoretical max credits - earned credits in current epoch
+  projectedEpochCredits: number | null; // projected credits at epoch end based on current rate
   skipRate: number | null; // percentage
   leaderSlots: number;
   blocksProduced: number;

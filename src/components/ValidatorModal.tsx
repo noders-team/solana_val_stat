@@ -2,12 +2,13 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import type { ValidatorData, NetworkStats } from "@/lib/types";
+import type { ValidatorData, NetworkStats, EpochInfo } from "@/lib/types";
 import StakeForm from "@/components/StakeForm";
 
 interface Props {
   validator: ValidatorData;
   networkStats: NetworkStats;
+  epochInfo: EpochInfo;
   onClose: () => void;
 }
 
@@ -354,9 +355,9 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
     });
   }
 
-  // Cumulative TVC% for each point (using absolute credits, not deltas)
+  // Per-batch TVC%: performance in each 5-min window (correlates with bar heights)
   const tvcPercents = deltas.map((d) =>
-    d.maxCredits > 0 ? Math.min((d.credits / d.maxCredits) * 100, 100) : 0
+    d.maxEarned > 0 ? Math.min((d.earned / d.maxEarned) * 100, 100) : 0
   );
 
   // Stats
@@ -578,7 +579,7 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           </div>
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
-            <span className="text-[8px] text-gray-500 font-mono">Best validator</span>
+            <span className="text-[8px] text-gray-500 font-mono">Theoretical max</span>
           </div>
           <div className="flex items-center gap-1">
             <div className="w-3 h-0.5 rounded-full bg-[#9945ff]" />
@@ -642,7 +643,7 @@ function formatStake(sol: number): string {
   });
 }
 
-export default function ValidatorModal({ validator: v, networkStats, onClose }: Props) {
+export default function ValidatorModal({ validator: v, networkStats, epochInfo, onClose }: Props) {
   const [showStakeForm, setShowStakeForm] = useState(false);
 
   // Close on Escape
@@ -868,14 +869,20 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
               color={
                 v.tvcPercent === null
                   ? "text-gray-500"
-                  : v.tvcPercent >= 95
+                  : v.tvcPercent >= 90
                     ? "text-green-400"
-                    : v.tvcPercent >= 80
+                    : v.tvcPercent >= 75
                       ? "text-yellow-400"
                       : "text-red-400"
               }
-              sub={`${v.currentEpochCredits.toLocaleString()} credits earned`}
-              tooltip="Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."
+              sub={`${v.currentEpochCredits.toLocaleString()} earned${v.missedCredits !== null ? ` · ${v.missedCredits.toLocaleString()} missed` : ""}`}
+              tooltip="Timely Vote Credits: percentage of credits earned relative to theoretical maximum (16 credits per slot). Based on Blocksize TVC model."
+            />
+            <StatBlock
+              label="Projected Credits"
+              value={v.projectedEpochCredits !== null ? v.projectedEpochCredits.toLocaleString() : "N/A"}
+              sub={`Max possible: ${(epochInfo.slotsInEpoch * 16).toLocaleString()}`}
+              tooltip="Projected total credits at epoch end based on current earning rate. Max possible = slotsInEpoch x 16."
             />
             <StatBlock
               label="Skip Rate"

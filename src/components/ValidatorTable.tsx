@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import type { ValidatorData, SortParam, SortDirection, NetworkStats } from "@/lib/types";
+import type { ValidatorData, SortParam, SortDirection, NetworkStats, EpochInfo } from "@/lib/types";
 import ValidatorModal from "./ValidatorModal";
 
 interface Props {
   validators: ValidatorData[];
   networkStats: NetworkStats;
+  epochInfo: EpochInfo;
 }
 
 function formatStake(sol: number): string {
@@ -116,7 +117,7 @@ function FilterChip({
   );
 }
 
-export default function ValidatorTable({ validators, networkStats }: Props) {
+export default function ValidatorTable({ validators, networkStats, epochInfo }: Props) {
   const [sortParam, setSortParam] = useState<SortParam>("activatedStake");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [search, setSearch] = useState("");
@@ -587,9 +588,9 @@ case "voteLagSlots":
                   {v.tvcPercent !== null ? (
                     <span
                       className={`text-xs font-semibold ${
-                        v.tvcPercent >= 95
+                        v.tvcPercent >= 90
                           ? "text-green-400"
-                          : v.tvcPercent >= 80
+                          : v.tvcPercent >= 75
                             ? "text-yellow-400"
                             : "text-red-400"
                       }`}
@@ -696,6 +697,7 @@ case "voteLagSlots":
         <ValidatorModal
           validator={selectedValidator}
           networkStats={networkStats}
+          epochInfo={epochInfo}
           onClose={() => setSelectedValidator(null)}
         />
       )}
