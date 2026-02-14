@@ -198,7 +198,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
       </button>
 
       {dropdownOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-[#1a1f2e] border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-[#1a1f2e] border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
           {/* Balance section */}
           <div className="px-4 pt-4 pb-3 border-b border-gray-800">
             <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1">
@@ -207,7 +207,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
             <div className="text-white text-lg font-mono font-semibold">
               {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
             </div>
-            <div className="text-gray-600 text-[10px] font-mono mt-0.5">
+            <div className="text-gray-600 text-[10px] font-mono mt-0.5 break-all">
               {addr}
             </div>
           </div>
@@ -234,7 +234,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${statusDots[s.status]}`} />
-                      <span className="text-gray-300 text-xs truncate max-w-[140px]">
+                      <span className="text-gray-300 text-xs truncate max-w-[100px] sm:max-w-[140px]">
                         {s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"}
                       </span>
                     </div>

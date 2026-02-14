@@ -40,7 +40,7 @@ export default function Home() {
             Real-time validator statistics
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
           {data && (
             <span className="text-xs text-gray-600">
               Updated {new Date(data.timestamp).toLocaleTimeString()}
@@ -69,7 +69,7 @@ export default function Home() {
           <button
             key={net.key}
             onClick={() => setNetwork(net.key)}
-            className={`px-5 py-2 text-sm font-medium rounded-lg transition-all ${
+            className={`px-3 sm:px-5 py-2 text-sm font-medium rounded-lg transition-all ${
               network === net.key
                 ? "bg-[#1a1f2e] text-white shadow-md"
                 : "text-gray-500 hover:text-gray-300"

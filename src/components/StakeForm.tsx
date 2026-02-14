@@ -202,20 +202,20 @@ export default function StakeForm({
       )}
 
       {/* Info row */}
-      <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 text-center">
         <div>
           <div className="text-gray-600 text-[9px] uppercase">Balance</div>
-          <div className="text-white text-sm font-mono">
+          <div className="text-white text-xs sm:text-sm font-mono">
             {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
           </div>
         </div>
         <div>
           <div className="text-gray-600 text-[9px] uppercase">Commission</div>
-          <div className="text-white text-sm font-mono">{commission}%</div>
+          <div className="text-white text-xs sm:text-sm font-mono">{commission}%</div>
         </div>
         <div>
           <div className="text-gray-600 text-[9px] uppercase">Est. APY</div>
-          <div className="text-[#14f195] text-sm font-mono">
+          <div className="text-[#14f195] text-xs sm:text-sm font-mono">
             {estimatedAPY !== null ? `${estimatedAPY.toFixed(2)}%` : "N/A"}
           </div>
         </div>

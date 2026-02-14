@@ -254,7 +254,7 @@ export default function AnalyticsDashboard({ validators, networkStats }: Props) 
 
       {isExpanded && (
         <div className="border-t border-[#14f195]/10 pt-4 mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 stagger-children">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
             <StakeDistribution validators={validators} />
             <DataCenterDistribution validators={validators} />
             <VersionDistribution networkStats={networkStats} />

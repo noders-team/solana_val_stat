@@ -279,6 +279,20 @@ body::after {
   opacity: 1 !important;
 }
 
+/* ===== Mobile: Shrink Orbs ===== */
+@media (max-width: 639px) {
+  .orb-green { width: 200px; height: 200px; }
+  .orb-purple { width: 175px; height: 175px; }
+  .orb-cyan { width: 150px; height: 150px; }
+  .modal-content {
+    animation: slideUpMobile 0.3s ease-out forwards;
+  }
+}
+@keyframes slideUpMobile {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* ===== Reduced Motion ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

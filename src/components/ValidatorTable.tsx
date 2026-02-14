@@ -280,16 +280,16 @@ case "voteLagSlots":
     superminorityFilter !== "all",
   ].filter(Boolean).length;
 
-  const columns: { key: SortParam; label: string; align?: string }[] = [
-    { key: "voteCreditsRank", label: "#" },
+  const columns: { key: SortParam; label: string; align?: string; hideClass?: string }[] = [
+    { key: "voteCreditsRank", label: "#", hideClass: "hidden sm:table-cell" },
     { key: "name", label: "Validator" },
-    { key: "activatedStake", label: "Stake", align: "right" },
-    { key: "stakePercent", label: "Stake %", align: "right" },
-    { key: "commission", label: "Comm.", align: "right" },
-    { key: "estimatedAPY", label: "Est. APY", align: "right" },
-    { key: "tvcPercent", label: "TVC %", align: "right" },
-{ key: "epochCredits", label: "Credits", align: "right" },
-    { key: "skipRate", label: "Skip Rate" },
+    { key: "activatedStake", label: "Stake", align: "right", hideClass: "hidden sm:table-cell" },
+    { key: "stakePercent", label: "Stake %", align: "right", hideClass: "hidden md:table-cell" },
+    { key: "commission", label: "Comm.", align: "right", hideClass: "hidden sm:table-cell" },
+    { key: "estimatedAPY", label: "Est. APY", align: "right", hideClass: "hidden sm:table-cell" },
+    { key: "tvcPercent", label: "TVC %", align: "right", hideClass: "hidden md:table-cell" },
+    { key: "epochCredits", label: "Credits", align: "right", hideClass: "hidden lg:table-cell" },
+    { key: "skipRate", label: "Skip Rate", hideClass: "hidden md:table-cell" },
   ];
 
   return (
@@ -487,9 +487,9 @@ case "voteLagSlots":
                 <th
                   key={col.key}
                   onClick={() => handleSort(col.key)}
-                  className={`px-3 py-3 cursor-pointer hover:text-white transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-3 py-3 cursor-pointer hover:text-white transition-colors whitespace-nowrap ${
                     col.align === "right" ? "text-right" : "text-left"
-                  }`}
+                  } ${col.hideClass || ""}`}
                 >
                   {col.label}
                   <SortIcon
@@ -499,8 +499,8 @@ case "voteLagSlots":
                   />
                 </th>
               ))}
-              <th className="px-3 py-3 text-left">Version</th>
-              <th className="px-3 py-3 text-left">Status</th>
+              <th className="px-2 sm:px-3 py-3 text-left hidden lg:table-cell">Version</th>
+              <th className="px-2 sm:px-3 py-3 text-left">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -508,22 +508,22 @@ case "voteLagSlots":
               <tr
                 key={v.votePubkey}
                 onClick={() => setSelectedValidator(v)}
-                className={`border-t border-gray-800/50 hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow ${
+                className={`border-t border-gray-800/50 hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow group ${
                   v.delinquent ? "opacity-60" : ""
                 }`}
               >
                 {/* Rank */}
-                <td className="px-3 py-3 text-gray-500 text-xs">
+                <td className="px-2 sm:px-3 py-3 text-gray-500 text-xs hidden sm:table-cell">
                   {page * PAGE_SIZE + idx + 1}
                 </td>
 
                 {/* Validator Identity */}
-                <td className="px-3 py-3">
+                <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-[#0d1117] group-hover:bg-[#1a1f2e]/80">
                   <div className="flex items-center gap-2.5">
                     <Avatar url={v.avatarUrl} name={v.name} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white text-xs font-medium truncate max-w-[180px]">
+                        <span className="text-white text-xs font-medium truncate max-w-[120px] sm:max-w-[180px]">
                           {v.name || truncateKey(v.votePubkey)}
                         </span>
                         {v.inSuperminority && (
@@ -548,17 +548,17 @@ case "voteLagSlots":
                 </td>
 
                 {/* Stake */}
-                <td className="px-3 py-3 text-right text-white font-mono text-xs">
+                <td className="px-2 sm:px-3 py-3 text-right text-white font-mono text-xs hidden sm:table-cell">
                   {formatStake(v.activatedStake)}
                 </td>
 
                 {/* Stake % */}
-                <td className="px-3 py-3 text-right text-gray-400 text-xs">
+                <td className="px-2 sm:px-3 py-3 text-right text-gray-400 text-xs hidden md:table-cell">
                   {v.stakePercent.toFixed(3)}%
                 </td>
 
                 {/* Commission */}
-                <td className="px-3 py-3 text-right">
+                <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
                   <span
                     className={`text-xs font-medium ${v.commission > 10 ? "text-yellow-400" : "text-gray-300"}`}
                   >
@@ -567,7 +567,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* Estimated APY */}
-                <td className="px-3 py-3 text-right">
+                <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
                   {v.estimatedAPY !== null ? (
                     <span className={`text-xs font-semibold ${
                       v.estimatedAPY >= 6 ? "text-green-400" :
@@ -581,7 +581,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* TVC % */}
-                <td className="px-3 py-3 text-right">
+                <td className="px-2 sm:px-3 py-3 text-right hidden md:table-cell">
                   {v.tvcPercent !== null ? (
                     <span
                       className={`text-xs font-semibold ${
@@ -600,7 +600,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* Vote Credits */}
-                <td className="px-3 py-3 text-right font-mono text-xs">
+                <td className="px-2 sm:px-3 py-3 text-right font-mono text-xs hidden lg:table-cell">
                   <span className="text-white">
                     {v.currentEpochCredits.toLocaleString()}
                   </span>
@@ -625,12 +625,12 @@ case "voteLagSlots":
                 </td>
 
                 {/* Skip Rate */}
-                <td className="px-3 py-3">
+                <td className="px-2 sm:px-3 py-3 hidden md:table-cell">
                   <SkipRateBar rate={v.skipRate} />
                 </td>
 
                 {/* Software Version */}
-                <td className="px-3 py-3">
+                <td className="px-2 sm:px-3 py-3 hidden lg:table-cell">
                   {v.softwareVersion ? (
                     <span className={`text-[10px] font-mono ${
                       networkStats.latestVersions.length > 0 && networkStats.latestVersions.includes(v.softwareVersion)
@@ -647,7 +647,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* Status */}
-                <td className="px-3 py-3">
+                <td className="px-2 sm:px-3 py-3">
                   <span
                     className={`text-[10px] uppercase font-medium px-2 py-0.5 rounded-full ${
                       v.delinquent
@@ -674,14 +674,14 @@ case "voteLagSlots":
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="px-3 py-1.5 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="px-3 py-2 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               Previous
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
-              className="px-3 py-1.5 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="px-3 py-2 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               Next
             </button>

@@ -50,7 +50,7 @@ function StatCard({
 
   return (
     <div
-      className={`bg-[#1a1f2e] rounded-xl px-5 py-4 min-w-[140px] border card-glow ${highlightClass}`}
+      className={`bg-[#1a1f2e] rounded-xl px-3 sm:px-5 py-3 sm:py-4 border card-glow ${highlightClass}`}
       title={tooltip}
     >
       <div className="text-gray-400 text-xs uppercase tracking-wide mb-1 flex items-center gap-1">
@@ -59,7 +59,7 @@ function StatCard({
           <span className="text-gray-600 text-[9px] cursor-help">&#9432;</span>
         )}
       </div>
-      <div className="text-white text-xl font-semibold ">{value}</div>
+      <div className="text-white text-base sm:text-xl font-semibold ">{value}</div>
       {sub && <div className="text-gray-500 text-xs mt-0.5">{sub}</div>}
     </div>
   );
@@ -88,7 +88,7 @@ function VersionSummary({ distribution, latestVersions, total }: {
   const latestPercent = total > 0 ? ((onLatest / total) * 100).toFixed(0) : "0";
 
   return (
-    <div className="bg-[#1a1f2e] rounded-xl px-5 py-4 min-w-[140px] card-glow">
+    <div className="bg-[#1a1f2e] rounded-xl px-3 sm:px-5 py-3 sm:py-4 card-glow">
       <div className="text-gray-400 text-xs uppercase tracking-wide mb-1">
         Software Versions
       </div>
@@ -125,11 +125,11 @@ export default function NetworkStatsBar({ stats, epochInfo }: Props) {
       {/* Primary Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 stagger-children">
         {/* Epoch with progress bar */}
-        <div className="bg-[#1a1f2e] rounded-xl px-5 py-4 min-w-[140px] card-glow">
+        <div className="bg-[#1a1f2e] rounded-xl px-3 sm:px-5 py-3 sm:py-4 card-glow">
           <div className="text-gray-400 text-xs uppercase tracking-wide mb-1">
             Epoch
           </div>
-          <div className="text-white text-xl font-semibold flex items-baseline gap-2">
+          <div className="text-white text-base sm:text-xl font-semibold flex items-baseline gap-1 sm:gap-2">
             #{stats.epoch}
             <span className="text-gray-500 text-xs font-normal">
               {stats.epochProgress.toFixed(1)}%

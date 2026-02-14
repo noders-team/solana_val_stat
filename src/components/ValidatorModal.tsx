@@ -28,7 +28,7 @@ function InlineAddress({ label, value }: { label: string; value: string }) {
       <span className="text-[#14f195]/60 text-[8px] uppercase tracking-wider flex-shrink-0 w-10 text-left">
         {label}
       </span>
-      <span className="font-mono text-[9px] text-gray-400 group-hover:text-gray-200 transition-colors">
+      <span className="font-mono text-[9px] text-gray-400 group-hover:text-gray-200 transition-colors truncate max-w-[180px] sm:max-w-none">
         {value}
       </span>
       <span className={`text-[8px] w-3 ${copied ? "text-[#14f195]" : "text-transparent group-hover:text-gray-500"} transition-colors`}>
@@ -312,7 +312,7 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
       </svg>
 
       {/* Legend + Stats */}
-      <div className="flex items-center justify-between mt-1 px-1">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 mt-1 px-1">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
             <div className="w-2 h-2 rounded-sm bg-[#14f195]/70" />
@@ -323,7 +323,7 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
             <span className="text-[8px] text-gray-500 font-mono">Epoch max</span>
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
           <span className="text-[8px] text-gray-600 font-mono">Latest: <span className="text-white">{fmtK(values[values.length - 1])}</span></span>
           <span className="text-[8px] text-gray-600 font-mono">Best: <span className="text-[#14f195]">{fmtK(Math.max(...values))}</span></span>
           <span className="text-[8px] text-gray-600 font-mono">Low: <span className="text-gray-400">{fmtK(Math.min(...values))}</span></span>
@@ -357,7 +357,7 @@ function ExplorerLinks({ votePubkey, nodePubkey }: { votePubkey: string; nodePub
   ];
 
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {links.map((link) => (
         <a
           key={link.name}
@@ -444,7 +444,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       {/* Backdrop */}
@@ -452,7 +452,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
 
       {/* Modal */}
       <div
-        className="relative bg-[#1a1f2e] rounded-2xl border border-gray-700/50 w-full max-w-5xl overflow-hidden shadow-2xl modal-content"
+        className="relative bg-[#1a1f2e] rounded-t-2xl sm:rounded-2xl border border-gray-700/50 w-full max-w-5xl max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden shadow-2xl modal-content"
         style={{ boxShadow: "0 0 40px rgba(20, 241, 149, 0.08), 0 25px 50px -12px rgba(0, 0, 0, 0.5)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -466,7 +466,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
 
         {/* Header */}
         <div className="px-5 py-3 border-b border-gray-800">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             {/* Avatar */}
             {v.avatarUrl ? (
               <img
@@ -533,7 +533,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
             </div>
 
             {/* Right: addresses + stake button */}
-            <div className="flex-shrink-0 flex flex-col items-end gap-1 mr-8">
+            <div className="flex-shrink-0 flex flex-col items-start sm:items-end gap-1 sm:mr-8 w-full sm:w-auto">
               <InlineAddress label="Vote" value={v.votePubkey} />
               <InlineAddress label="Identity" value={v.nodePubkey} />
               <div className="flex items-center gap-2 mt-0.5">
@@ -571,7 +571,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
 
         {/* Stats Grid */}
         <div className="px-4 pt-3 pb-2">
-          <div className="grid grid-cols-4 gap-2 mb-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
             <StatBlock
               label="Activated Stake"
               value={`${formatStake(v.activatedStake)} SOL`}
@@ -683,7 +683,7 @@ export default function ValidatorModal({ validator: v, networkStats, onClose }: 
           )}
 
           {/* Block Production + Slot Info */}
-          <div className="mb-3 grid grid-cols-2 gap-2">
+          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {v.leaderSlots > 0 && (
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Leader Slots</div>
