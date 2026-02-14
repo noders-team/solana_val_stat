@@ -518,7 +518,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* Validator Identity */}
-                <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-[#0d1117] group-hover:bg-[#1a1f2e]/80">
+                <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-[#0d1117] sm:bg-transparent group-hover:bg-[#1a1f2e]/80">
                   <div className="flex items-center gap-2.5">
                     <Avatar url={v.avatarUrl} name={v.name} />
                     <div className="min-w-0">
