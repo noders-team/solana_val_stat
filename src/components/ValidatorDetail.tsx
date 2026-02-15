@@ -467,6 +467,23 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
   );
 }
 
+function TrilliumBadge() {
+  return (
+    <a
+      href="https://trillium.so"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="ml-auto flex-shrink-0 opacity-50 hover:opacity-80 transition-opacity"
+    >
+      <img
+        src="https://trillium.so/images/fueled-by-trillium.png"
+        alt="Fueled by Trillium"
+        className="h-3.5"
+      />
+    </a>
+  );
+}
+
 function WarningBadge({ text, severity }: { text: string; severity: "warning" | "danger" | "info" }) {
   const colors = {
     warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-400",
@@ -813,6 +830,7 @@ export default function ValidatorDetail({
                 <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
                   Trillium · E{tLatest!.epoch ?? "?"}
                 </span>
+                <TrilliumBadge />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <StatBlock
@@ -871,6 +889,7 @@ export default function ValidatorDetail({
                 <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
                   Jito & Programs
                 </div>
+                <TrilliumBadge />
               </div>
               {/* Badges */}
               <div className="flex flex-wrap gap-1.5 mb-2">
@@ -927,6 +946,7 @@ export default function ValidatorDetail({
                 <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
                   Performance Scores
                 </div>
+                <TrilliumBadge />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {([
@@ -967,6 +987,7 @@ export default function ValidatorDetail({
                 <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
                   Stake Pool Distribution
                 </div>
+                <TrilliumBadge />
               </div>
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 {(() => {
@@ -1014,6 +1035,7 @@ export default function ValidatorDetail({
                 <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
                   Infrastructure
                 </div>
+                <TrilliumBadge />
               </div>
               <div className="bg-[#0d1117] rounded-lg px-3 py-2 space-y-2">
                 {(tLatest!.city || tLatest!.country || tLatest!.provider) && (
@@ -1053,6 +1075,7 @@ export default function ValidatorDetail({
                 <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
                   {trilliumData.epochRewards.length} epochs
                 </span>
+                <TrilliumBadge />
               </div>
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 <div className="overflow-x-auto">
