@@ -804,6 +804,23 @@ export default function ValidatorDetail({
               }
               tooltip="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
             />
+            <StatBlock
+              label="Last Vote / Root"
+              value={v.lastVote.toLocaleString()}
+              sub={`Root: ${v.rootSlot.toLocaleString()}`}
+              tooltip="Last vote slot and root slot of this validator."
+            />
+            <StatBlock
+              label="Vote Acc Balance"
+              value={voteAccountBalance != null ? `${formatStake(voteAccountBalance)} SOL` : "—"}
+              tooltip="SOL balance of the validator's vote account. Covers voting transaction fees."
+            />
+            <StatBlock
+              label="Identity Balance"
+              value={identityBalance != null ? `${formatStake(identityBalance)} SOL` : "—"}
+              color={identityBalance != null && identityBalance < 0.5 ? "text-red-400" : "text-white"}
+              tooltip="SOL balance of the validator's identity account. Must have enough SOL to pay for vote transactions."
+            />
           </div>
 
           {/* --- Trillium Sections --- */}
@@ -1187,9 +1204,9 @@ export default function ValidatorDetail({
             </div>
           )}
 
-          {/* Block Production + Slot Info + Account Balances */}
-          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            {v.leaderSlots > 0 && (
+          {/* Leader Slots Progress */}
+          {v.leaderSlots > 0 && (
+            <div className="mb-3">
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Leader Slots</div>
                 <div className="flex items-center gap-3 text-[10px] mb-1.5">
@@ -1212,35 +1229,8 @@ export default function ValidatorDetail({
                   }
                 />
               </div>
-            )}
-            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Slot Info</div>
-              <div className="flex gap-6">
-                <div>
-                  <div className="text-gray-600 text-[8px] uppercase">Last Vote</div>
-                  <div className="text-white text-xs font-mono">{v.lastVote.toLocaleString()}</div>
-                </div>
-                <div>
-                  <div className="text-gray-600 text-[8px] uppercase">Root Slot</div>
-                  <div className="text-white text-xs font-mono">{v.rootSlot.toLocaleString()}</div>
-                </div>
-              </div>
             </div>
-            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Vote Account Balance</div>
-              <div className="text-white text-sm font-semibold font-mono">
-                {voteAccountBalance != null ? `${formatStake(voteAccountBalance)} SOL` : "—"}
-              </div>
-            </div>
-            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Identity Balance</div>
-              <div className={`text-sm font-semibold font-mono ${
-                identityBalance != null && identityBalance < 0.5 ? "text-red-400" : "text-white"
-              }`}>
-                {identityBalance != null ? `${formatStake(identityBalance)} SOL` : "—"}
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Inline Stake Form */}
           {showStakeForm && (

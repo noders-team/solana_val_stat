@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ValidatorData, NetworkStats, EpochInfo } from "@/lib/types";
+import { useNetwork } from "@/context/NetworkContext";
 import ValidatorDetail from "@/components/ValidatorDetail";
 
 interface Props {
@@ -12,6 +13,24 @@ interface Props {
 }
 
 export default function ValidatorModal({ validator, networkStats, epochInfo, onClose }: Props) {
+  const { network } = useNetwork();
+  const [balances, setBalances] = useState<{ voteAccountBalance?: number | null; identityBalance?: number | null }>({});
+
+  // Fetch account balances
+  useEffect(() => {
+    fetch(`/api/validator/${validator.nodePubkey}?network=${network}`)
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data) {
+          setBalances({
+            voteAccountBalance: data.voteAccountBalance ?? null,
+            identityBalance: data.identityBalance ?? null,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [validator.nodePubkey, network]);
+
   // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -57,6 +76,8 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
             networkStats={networkStats}
             epochInfo={epochInfo}
             showFullPageLink={true}
+            voteAccountBalance={balances.voteAccountBalance}
+            identityBalance={balances.identityBalance}
           />
         </div>
       </div>
