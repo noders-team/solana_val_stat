@@ -11,6 +11,7 @@ interface Props {
   validatorName: string;
   commission: number;
   estimatedAPY: number | null;
+  inSuperminority?: boolean;
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ export default function StakeForm({
   validatorName,
   commission,
   estimatedAPY,
+  inSuperminority,
   onClose,
 }: Props) {
   const { publicKey, signTransaction, connected, select, wallets, connecting } =
@@ -197,6 +199,15 @@ export default function StakeForm({
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
           <span className="text-yellow-400 text-[11px]">
             You are on Testnet. Staked SOL has no real value.
+          </span>
+        </div>
+      )}
+
+      {/* Superminority warning */}
+      {inSuperminority && (
+        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
+          <span className="text-yellow-400 text-[11px]">
+            This validator already has a large amount of stake. To help decentralize the network, consider staking with a smaller validator instead.
           </span>
         </div>
       )}

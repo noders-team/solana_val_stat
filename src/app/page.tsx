@@ -46,6 +46,11 @@ export default function Home() {
               Updated {new Date(data.timestamp).toLocaleTimeString()}
             </span>
           )}
+          {data?.isStale && (
+            <span className="text-[9px] px-2 py-1 rounded border bg-yellow-500/10 border-yellow-500/30 text-yellow-400">
+              Cached — RPC unreachable
+            </span>
+          )}
           <button
             onClick={refetch}
             disabled={loading}

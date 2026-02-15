@@ -1,5 +1,6 @@
 import { Connection } from "@solana/web3.js";
-import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network } from "./types";
+import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
+import * as db from "./db";
 
 const RPC_URLS: Record<Network, string> = {
   testnet: "https://api.testnet.solana.com",
@@ -73,6 +74,9 @@ function maybeRecordBatch(
   }
 
   buf.snapshots.push({ timestamp: now, epoch, maxCredits, entries });
+
+  // Persist to SQLite
+  db.saveBatchSnapshot(network, epoch, now, maxCredits, entries);
 
   // Ring buffer cap
   if (buf.snapshots.length > BATCH_MAX_SNAPSHOTS) {
@@ -180,9 +184,19 @@ async function fetchValidatorIdentities(network: Network): Promise<Map<string, V
   // Only cache if we got results; on error, return stale cache or empty map
   if (identityMap.size > 0) {
     identityCache[network] = { data: identityMap, timestamp: now };
+    // Persist to SQLite
+    db.saveIdentities(network, identityMap);
   } else if (cached.data && cached.data.size > 0) {
     console.log(`Keeping stale identity cache for ${network} (${cached.data.size} entries)`);
     return cached.data;
+  } else {
+    // Try loading from SQLite as last resort
+    const dbIdentities = db.loadIdentities(network);
+    if (dbIdentities && dbIdentities.size > 0) {
+      console.log(`Loaded ${dbIdentities.size} identities from SQLite for ${network}`);
+      identityCache[network] = { data: dbIdentities, timestamp: now - IDENTITY_CACHE_TTL + 60_000 }; // expire in 1min
+      return dbIdentities;
+    }
   }
 
   return identityMap;
@@ -279,6 +293,59 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
     return cached.data;
   }
 
+  // Hydrate batch buffer from SQLite on first call (after restart)
+  const buf = batchBuffer[network];
+  if (buf.snapshots.length === 0 && buf.lastEpoch === 0) {
+    // We need a rough epoch number — try loading from SQLite network stats
+    const dbStats = db.loadNetworkStats(network);
+    if (dbStats) {
+      const dbBatches = db.loadBatchSnapshots(network, dbStats.epochInfo.epoch, BATCH_MAX_SNAPSHOTS);
+      if (dbBatches.length > 0) {
+        buf.snapshots = dbBatches;
+        buf.lastEpoch = dbStats.epochInfo.epoch;
+        buf.lastSnapshotTimestamp = dbBatches[dbBatches.length - 1].timestamp;
+        console.log(`[db] Hydrated ${dbBatches.length} batch snapshots for ${network} from SQLite`);
+      }
+    }
+  }
+
+  try {
+    return await fetchFromRpc(network);
+  } catch (err) {
+    console.error(`[rpc] Failed to fetch from RPC for ${network}:`, err);
+
+    // Return stale in-memory cache if available
+    if (cached.data) {
+      console.log(`[cache] Returning stale in-memory cache for ${network}`);
+      return { ...cached.data, isStale: true };
+    }
+
+    // Fall back to SQLite
+    return loadFromSqlite(network);
+  }
+}
+
+function loadFromSqlite(network: Network): ValidatorsResponse {
+  const validators = db.loadValidatorSnapshots(network);
+  const statsData = db.loadNetworkStats(network);
+
+  if (!validators || !statsData) {
+    throw new Error(`No cached data available for ${network}`);
+  }
+
+  console.log(`[db] Serving ${validators.length} validators from SQLite for ${network}`);
+  return {
+    validators,
+    networkStats: statsData.stats,
+    epochInfo: statsData.epochInfo,
+    network,
+    timestamp: statsData.timestamp,
+    isStale: true,
+  };
+}
+
+async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
+  const now = Date.now();
   const connection = new Connection(RPC_URLS[network], "confirmed");
 
   const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult] =
@@ -537,5 +604,30 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
   };
 
   cache[network] = { data: result, timestamp: now };
+
+  // Persist to SQLite for crash recovery / fallback
+  db.saveValidatorSnapshots(network, validators);
+  db.saveNetworkStats(network, networkStats, epochInfo);
+
+  // Record server-side epoch snapshot
+  const epochSnapshot: EpochSnapshot = {
+    epoch: epochInfo.epoch,
+    network,
+    timestamp: now,
+    totalStake: networkStats.totalStake,
+    activeValidators: networkStats.activeValidators,
+    entries: validators.slice(0, 200).map((v) => ({
+      votePubkey: v.votePubkey,
+      credits: v.currentEpochCredits,
+      stake: v.activatedStake,
+      skipRate: v.skipRate,
+      commission: v.commission,
+    })),
+  };
+  db.saveEpochSnapshot(network, epochSnapshot);
+
+  // Clean old batch snapshots from previous epochs
+  db.cleanOldBatches(network, epochInfo.epoch);
+
   return result;
 }

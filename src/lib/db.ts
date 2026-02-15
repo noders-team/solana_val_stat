@@ -1,0 +1,409 @@
+import Database from "better-sqlite3";
+import path from "path";
+import fs from "fs";
+import type { ValidatorData, NetworkStats, EpochInfo, Network, EpochSnapshot, TrilliumData } from "./types";
+
+// --- Singleton ---
+
+let db: Database.Database | null = null;
+
+function getDb(): Database.Database {
+  if (db) return db;
+
+  const dataDir = path.join(process.cwd(), "data");
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+
+  db = new Database(path.join(dataDir, "validators.db"));
+  db.pragma("journal_mode = WAL");
+  db.pragma("busy_timeout = 5000");
+
+  // Create tables
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS validator_snapshots (
+      vote_pubkey TEXT NOT NULL,
+      network TEXT NOT NULL,
+      node_pubkey TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (vote_pubkey, network)
+    );
+    CREATE INDEX IF NOT EXISTS idx_vs_node ON validator_snapshots(node_pubkey, network);
+    CREATE INDEX IF NOT EXISTS idx_vs_updated ON validator_snapshots(network, updated_at);
+
+    CREATE TABLE IF NOT EXISTS network_stats (
+      network TEXT PRIMARY KEY,
+      stats_json TEXT NOT NULL,
+      epoch_info_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS epoch_history (
+      epoch INTEGER NOT NULL,
+      network TEXT NOT NULL,
+      snapshot_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (epoch, network)
+    );
+
+    CREATE TABLE IF NOT EXISTS identity_cache (
+      node_pubkey TEXT NOT NULL,
+      network TEXT NOT NULL,
+      identity_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (node_pubkey, network)
+    );
+
+    CREATE TABLE IF NOT EXISTS batch_buffer (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      network TEXT NOT NULL,
+      epoch INTEGER NOT NULL,
+      timestamp INTEGER NOT NULL,
+      max_credits INTEGER NOT NULL,
+      entries_json TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_bb_network ON batch_buffer(network, epoch, timestamp);
+
+    CREATE TABLE IF NOT EXISTS trillium_cache (
+      identity_pubkey TEXT PRIMARY KEY,
+      data_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+  `);
+
+  return db;
+}
+
+// --- Validator Snapshots ---
+
+export function saveValidatorSnapshots(
+  network: Network,
+  validators: ValidatorData[],
+): void {
+  try {
+    const d = getDb();
+    const now = Date.now();
+    const stmt = d.prepare(
+      `INSERT OR REPLACE INTO validator_snapshots (vote_pubkey, network, node_pubkey, data_json, updated_at)
+       VALUES (?, ?, ?, ?, ?)`
+    );
+    const tx = d.transaction(() => {
+      for (const v of validators) {
+        stmt.run(v.votePubkey, network, v.nodePubkey, JSON.stringify(v), now);
+      }
+    });
+    tx();
+  } catch (err) {
+    console.error("[db] saveValidatorSnapshots error:", err);
+  }
+}
+
+export function loadValidatorSnapshots(network: Network): ValidatorData[] | null {
+  try {
+    const d = getDb();
+    const rows = d
+      .prepare("SELECT data_json FROM validator_snapshots WHERE network = ? ORDER BY updated_at DESC")
+      .all(network) as { data_json: string }[];
+    if (rows.length === 0) return null;
+    return rows.map((r) => JSON.parse(r.data_json) as ValidatorData);
+  } catch (err) {
+    console.error("[db] loadValidatorSnapshots error:", err);
+    return null;
+  }
+}
+
+export function loadValidatorByNodePubkey(
+  nodePubkey: string,
+  network?: Network,
+): { validator: ValidatorData; network: Network } | null {
+  try {
+    const d = getDb();
+    let row: { data_json: string; network: string } | undefined;
+    if (network) {
+      row = d
+        .prepare("SELECT data_json, network FROM validator_snapshots WHERE node_pubkey = ? AND network = ?")
+        .get(nodePubkey, network) as typeof row;
+    } else {
+      // Search both networks, prefer testnet
+      row = d
+        .prepare("SELECT data_json, network FROM validator_snapshots WHERE node_pubkey = ? ORDER BY updated_at DESC LIMIT 1")
+        .get(nodePubkey) as typeof row;
+    }
+    if (!row) return null;
+    return {
+      validator: JSON.parse(row.data_json) as ValidatorData,
+      network: row.network as Network,
+    };
+  } catch (err) {
+    console.error("[db] loadValidatorByNodePubkey error:", err);
+    return null;
+  }
+}
+
+// --- Network Stats ---
+
+export function saveNetworkStats(
+  network: Network,
+  stats: NetworkStats,
+  epochInfo: EpochInfo,
+): void {
+  try {
+    const d = getDb();
+    d.prepare(
+      `INSERT OR REPLACE INTO network_stats (network, stats_json, epoch_info_json, updated_at)
+       VALUES (?, ?, ?, ?)`
+    ).run(network, JSON.stringify(stats), JSON.stringify(epochInfo), Date.now());
+  } catch (err) {
+    console.error("[db] saveNetworkStats error:", err);
+  }
+}
+
+export function loadNetworkStats(
+  network: Network,
+): { stats: NetworkStats; epochInfo: EpochInfo; timestamp: number } | null {
+  try {
+    const d = getDb();
+    const row = d
+      .prepare("SELECT stats_json, epoch_info_json, updated_at FROM network_stats WHERE network = ?")
+      .get(network) as { stats_json: string; epoch_info_json: string; updated_at: number } | undefined;
+    if (!row) return null;
+    return {
+      stats: JSON.parse(row.stats_json) as NetworkStats,
+      epochInfo: JSON.parse(row.epoch_info_json) as EpochInfo,
+      timestamp: row.updated_at,
+    };
+  } catch (err) {
+    console.error("[db] loadNetworkStats error:", err);
+    return null;
+  }
+}
+
+// --- Epoch History ---
+
+export function saveEpochSnapshot(network: Network, snapshot: EpochSnapshot): void {
+  try {
+    const d = getDb();
+    d.prepare(
+      `INSERT OR REPLACE INTO epoch_history (epoch, network, snapshot_json, updated_at)
+       VALUES (?, ?, ?, ?)`
+    ).run(snapshot.epoch, network, JSON.stringify(snapshot), Date.now());
+
+    // Keep only last 50 epochs
+    d.prepare(
+      `DELETE FROM epoch_history WHERE network = ? AND epoch < (
+        SELECT MIN(epoch) FROM (
+          SELECT epoch FROM epoch_history WHERE network = ? ORDER BY epoch DESC LIMIT 50
+        )
+      )`
+    ).run(network, network);
+  } catch (err) {
+    console.error("[db] saveEpochSnapshot error:", err);
+  }
+}
+
+export function loadEpochHistory(network: Network): EpochSnapshot[] {
+  try {
+    const d = getDb();
+    const rows = d
+      .prepare("SELECT snapshot_json FROM epoch_history WHERE network = ? ORDER BY epoch ASC")
+      .all(network) as { snapshot_json: string }[];
+    return rows.map((r) => JSON.parse(r.snapshot_json) as EpochSnapshot);
+  } catch (err) {
+    console.error("[db] loadEpochHistory error:", err);
+    return [];
+  }
+}
+
+export function loadValidatorEpochHistory(
+  votePubkey: string,
+  network: Network,
+): { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] {
+  try {
+    const d = getDb();
+    const rows = d
+      .prepare("SELECT snapshot_json FROM epoch_history WHERE network = ? ORDER BY epoch ASC")
+      .all(network) as { snapshot_json: string }[];
+
+    const result: { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] = [];
+    for (const row of rows) {
+      const snapshot = JSON.parse(row.snapshot_json) as EpochSnapshot;
+      const entry = snapshot.entries.find((e) => e.votePubkey === votePubkey);
+      if (entry) {
+        result.push({
+          ...entry,
+          epoch: snapshot.epoch,
+          timestamp: snapshot.timestamp,
+        });
+      }
+    }
+    return result;
+  } catch (err) {
+    console.error("[db] loadValidatorEpochHistory error:", err);
+    return [];
+  }
+}
+
+// --- Identity Cache ---
+
+interface IdentityRow {
+  node_pubkey: string;
+  identity_json: string;
+}
+
+export interface StoredIdentity {
+  name: string | null;
+  avatarUrl: string | null;
+  website: string | null;
+  details: string | null;
+  softwareVersion: string | null;
+  dataCenterKey: string | null;
+  totalScore: number | null;
+}
+
+export function saveIdentities(
+  network: Network,
+  identities: Map<string, StoredIdentity>,
+): void {
+  try {
+    const d = getDb();
+    const now = Date.now();
+    const stmt = d.prepare(
+      `INSERT OR REPLACE INTO identity_cache (node_pubkey, network, identity_json, updated_at)
+       VALUES (?, ?, ?, ?)`
+    );
+    const tx = d.transaction(() => {
+      for (const [key, val] of identities) {
+        stmt.run(key, network, JSON.stringify(val), now);
+      }
+    });
+    tx();
+  } catch (err) {
+    console.error("[db] saveIdentities error:", err);
+  }
+}
+
+export function loadIdentities(network: Network): Map<string, StoredIdentity> | null {
+  try {
+    const d = getDb();
+    const rows = d
+      .prepare("SELECT node_pubkey, identity_json FROM identity_cache WHERE network = ?")
+      .all(network) as IdentityRow[];
+    if (rows.length === 0) return null;
+    const map = new Map<string, StoredIdentity>();
+    for (const row of rows) {
+      map.set(row.node_pubkey, JSON.parse(row.identity_json) as StoredIdentity);
+    }
+    return map;
+  } catch (err) {
+    console.error("[db] loadIdentities error:", err);
+    return null;
+  }
+}
+
+// --- Batch Buffer ---
+
+interface BatchRow {
+  id: number;
+  network: string;
+  epoch: number;
+  timestamp: number;
+  max_credits: number;
+  entries_json: string;
+}
+
+export function saveBatchSnapshot(
+  network: Network,
+  epoch: number,
+  timestamp: number,
+  maxCredits: number,
+  entries: Map<string, number>,
+): void {
+  try {
+    const d = getDb();
+    const entriesObj: Record<string, number> = {};
+    for (const [k, v] of entries) {
+      entriesObj[k] = v;
+    }
+    d.prepare(
+      `INSERT INTO batch_buffer (network, epoch, timestamp, max_credits, entries_json)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(network, epoch, timestamp, maxCredits, JSON.stringify(entriesObj));
+  } catch (err) {
+    console.error("[db] saveBatchSnapshot error:", err);
+  }
+}
+
+export function loadBatchSnapshots(
+  network: Network,
+  epoch: number,
+  limit: number = 24,
+): { timestamp: number; epoch: number; maxCredits: number; entries: Map<string, number> }[] {
+  try {
+    const d = getDb();
+    const rows = d
+      .prepare(
+        `SELECT timestamp, epoch, max_credits, entries_json FROM batch_buffer
+         WHERE network = ? AND epoch = ?
+         ORDER BY timestamp DESC LIMIT ?`
+      )
+      .all(network, epoch, limit) as BatchRow[];
+
+    return rows.reverse().map((r) => {
+      const obj = JSON.parse(r.entries_json) as Record<string, number>;
+      const entries = new Map<string, number>();
+      for (const [k, v] of Object.entries(obj)) {
+        entries.set(k, v);
+      }
+      return {
+        timestamp: r.timestamp,
+        epoch: r.epoch,
+        maxCredits: r.max_credits,
+        entries,
+      };
+    });
+  } catch (err) {
+    console.error("[db] loadBatchSnapshots error:", err);
+    return [];
+  }
+}
+
+export function cleanOldBatches(network: Network, currentEpoch: number): void {
+  try {
+    const d = getDb();
+    d.prepare("DELETE FROM batch_buffer WHERE network = ? AND epoch < ?").run(
+      network,
+      currentEpoch,
+    );
+  } catch (err) {
+    console.error("[db] cleanOldBatches error:", err);
+  }
+}
+
+// --- Trillium Cache ---
+
+export function saveTrilliumCache(identity: string, data: TrilliumData): void {
+  try {
+    const d = getDb();
+    d.prepare(
+      `INSERT OR REPLACE INTO trillium_cache (identity_pubkey, data_json, updated_at)
+       VALUES (?, ?, ?)`
+    ).run(identity, JSON.stringify(data), Date.now());
+  } catch (err) {
+    console.error("[db] saveTrilliumCache error:", err);
+  }
+}
+
+export function loadTrilliumCache(identity: string): TrilliumData | null {
+  try {
+    const d = getDb();
+    const row = d
+      .prepare("SELECT data_json FROM trillium_cache WHERE identity_pubkey = ?")
+      .get(identity) as { data_json: string } | undefined;
+    if (!row) return null;
+    return JSON.parse(row.data_json) as TrilliumData;
+  } catch (err) {
+    console.error("[db] loadTrilliumCache error:", err);
+    return null;
+  }
+}

@@ -101,6 +101,27 @@ export interface ValidatorsResponse {
   epochInfo: EpochInfo;
   network: Network;
   timestamp: number;
+  isStale?: boolean;
+}
+
+export interface SingleValidatorResponse {
+  validator: ValidatorData;
+  networkStats: NetworkStats;
+  epochInfo: EpochInfo;
+  network: Network;
+  timestamp: number;
+  epochHistory?: EpochValidatorHistoryEntry[];
+  isStale?: boolean;
+}
+
+export interface EpochValidatorHistoryEntry {
+  epoch: number;
+  timestamp: number;
+  votePubkey: string;
+  credits: number;
+  stake: number;
+  skipRate: number | null;
+  commission: number;
 }
 
 // Epoch history for localStorage tracking
@@ -119,4 +140,61 @@ export interface EpochValidatorSnapshot {
   stake: number;
   skipRate: number | null;
   commission: number;
+}
+
+// --- Trillium API types ---
+
+export interface TrilliumEpochReward {
+  epoch?: number;
+  // Revenue (SOL)
+  rewards?: number;
+  mev_earned?: number;
+  mev_to_validator?: number;
+  mev_to_stakers?: number;
+  priority_fee_tips?: number;
+  total_priority_fees?: number;
+  delegator_priority_fees?: number;
+  // APY (%)
+  delegator_compound_block_rewards_apy?: number;
+  total_compound_inflation_apy?: number;
+  total_compound_mev_apy?: number;
+  compound_overall_apy?: number;
+  // Stake pools
+  stake_pools?: Record<string, number>;
+  total_from_stake_pools?: number;
+  total_not_from_stake_pools?: number;
+  // Client
+  client_type?: number | string | null;
+  fd_scheduler_mode?: string | null;
+  // Jito
+  jito_overall_rank?: number | null;
+  jito_passing_eligibility_criteria?: boolean | null;
+  jito_is_blacklisted?: boolean | null;
+  jito_is_instant_unstake?: boolean | null;
+  jip25_rank?: number | null;
+  ineligible_reason?: string | null;
+  mev_commission?: number | null;
+  priority_fee_commission?: number | null;
+  // Programs
+  is_sfdp?: boolean | null;
+  sfdp_state?: string | null;
+  is_dz?: boolean | null;
+  // Performance scores
+  build_time_score?: number | null;
+  vote_packing_score?: number | null;
+  non_vote_packing_score?: number | null;
+  ibrl_score?: number | null;
+  // Accounts
+  authorized_voter?: string | null;
+  authorized_withdrawer?: string | null;
+  // Location
+  city?: string | null;
+  region?: string | null;
+  country?: string | null;
+  provider?: string | null;
+}
+
+export interface TrilliumData {
+  epochRewards: TrilliumEpochReward[];
+  fetchedAt: number;
 }
