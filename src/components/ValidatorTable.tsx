@@ -511,7 +511,7 @@ case "voteLagSlots":
               <tr
                 key={v.votePubkey}
                 onClick={() => setSelectedValidator(v)}
-                className={`border-t border-gray-800/50 hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow group ${
+                className={`border-t border-gray-800/50 bg-[#0d1117] hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow group ${
                   v.delinquent ? "opacity-60" : ""
                 }`}
               >
@@ -521,7 +521,7 @@ case "voteLagSlots":
                 </td>
 
                 {/* Validator Identity */}
-                <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-[#0d1117] sm:bg-transparent group-hover:bg-[#1a1f2e]/80 sm:group-hover:bg-transparent">
+                <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-inherit">
                   <div className="flex items-center gap-2.5">
                     <Avatar url={v.avatarUrl} name={v.name} />
                     <div className="min-w-0">
