@@ -153,6 +153,8 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
             serverEpochHistory={data.epochHistory}
             trilliumData={trilliumData}
             trilliumLoading={trilliumLoading}
+            voteAccountBalance={data.voteAccountBalance}
+            identityBalance={data.identityBalance}
           />
         </div>
       )}

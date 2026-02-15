@@ -32,6 +32,8 @@ export interface ValidatorDetailProps {
   showFullPageLink?: boolean;
   trilliumData?: TrilliumData | null;
   trilliumLoading?: boolean;
+  voteAccountBalance?: number | null;
+  identityBalance?: number | null;
 }
 
 function InlineAddress({ label, value }: { label: string; value: string }) {
@@ -538,6 +540,8 @@ export default function ValidatorDetail({
   showFullPageLink = false,
   trilliumData,
   trilliumLoading,
+  voteAccountBalance,
+  identityBalance,
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
 
@@ -1183,8 +1187,8 @@ export default function ValidatorDetail({
             </div>
           )}
 
-          {/* Block Production + Slot Info */}
-          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {/* Block Production + Slot Info + Account Balances */}
+          <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {v.leaderSlots > 0 && (
               <div className="bg-[#0d1117] rounded-lg px-3 py-2">
                 <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Leader Slots</div>
@@ -1220,6 +1224,20 @@ export default function ValidatorDetail({
                   <div className="text-gray-600 text-[8px] uppercase">Root Slot</div>
                   <div className="text-white text-xs font-mono">{v.rootSlot.toLocaleString()}</div>
                 </div>
+              </div>
+            </div>
+            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Vote Account Balance</div>
+              <div className="text-white text-sm font-semibold font-mono">
+                {voteAccountBalance != null ? `${formatStake(voteAccountBalance)} SOL` : "—"}
+              </div>
+            </div>
+            <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Identity Balance</div>
+              <div className={`text-sm font-semibold font-mono ${
+                identityBalance != null && identityBalance < 0.5 ? "text-red-400" : "text-white"
+              }`}>
+                {identityBalance != null ? `${formatStake(identityBalance)} SOL` : "—"}
               </div>
             </div>
           </div>

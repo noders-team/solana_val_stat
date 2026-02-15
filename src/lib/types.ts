@@ -112,6 +112,8 @@ export interface SingleValidatorResponse {
   timestamp: number;
   epochHistory?: EpochValidatorHistoryEntry[];
   isStale?: boolean;
+  voteAccountBalance?: number | null; // SOL
+  identityBalance?: number | null; // SOL
 }
 
 export interface EpochValidatorHistoryEntry {
