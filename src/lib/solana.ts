@@ -263,7 +263,10 @@ function compareSemver(a: string, b: string): number {
   return 0;
 }
 
-function computeVersionDistribution(validators: { softwareVersion: string | null; delinquent: boolean }[]): {
+function computeVersionDistribution(
+  validators: { softwareVersion: string | null; delinquent: boolean }[],
+  rpcVersion: string | null,
+): {
   distribution: Record<string, number>;
   latestVersions: string[];
 } {
@@ -273,29 +276,26 @@ function computeVersionDistribution(validators: { softwareVersion: string | null
     distribution[ver] = (distribution[ver] || 0) + 1;
   }
 
-  // Find most common version per client type among active validators
-  const activeByClient: Record<string, Record<string, number>> = {
-    agave: {},
-    firedancer: {},
-  };
+  // Agave latest: use Solana Foundation RPC version (authoritative source)
+  // Firedancer latest: highest semver among versions with >= 2 validators
+  const latestVersions: string[] = [];
 
-  for (const v of validators.filter((v) => !v.delinquent)) {
-    const ver = v.softwareVersion || "unknown";
-    const client = getClientType(ver);
-    if (client === "unknown") continue;
-    activeByClient[client][ver] = (activeByClient[client][ver] || 0) + 1;
+  if (rpcVersion) {
+    latestVersions.push(rpcVersion);
   }
 
-  const latestVersions: string[] = [];
-  for (const client of ["agave", "firedancer"]) {
-    const versions = Object.entries(activeByClient[client]);
-    if (versions.length === 0) continue;
-    // Filter out rogue versions: require at least 2 validators running it
-    const credible = versions.filter(([, count]) => count >= 2);
-    if (credible.length === 0) continue;
-    // Pick highest version by semver comparison among credible versions
-    const best = credible.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
-    latestVersions.push(best);
+  // Firedancer: Foundation RPC doesn't run FD, so use validator consensus
+  const fdVersions: Record<string, number> = {};
+  for (const v of validators.filter((v) => !v.delinquent)) {
+    const ver = v.softwareVersion || "unknown";
+    if (getClientType(ver) === "firedancer") {
+      fdVersions[ver] = (fdVersions[ver] || 0) + 1;
+    }
+  }
+  const credibleFd = Object.entries(fdVersions).filter(([, count]) => count >= 2);
+  if (credibleFd.length > 0) {
+    const bestFd = credibleFd.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
+    latestVersions.push(bestFd);
   }
 
   return { distribution, latestVersions };
@@ -363,13 +363,14 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const now = Date.now();
   const connection = new Connection(RPC_URLS[network], "confirmed");
 
-  const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult] =
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult, rpcVersionResult] =
     await Promise.all([
       connection.getVoteAccounts(),
       connection.getEpochInfo(),
       connection.getBlockProduction().catch(() => null),
       fetchValidatorIdentities(network),
       connection.getInflationRate().catch(() => null),
+      connection.getVersion().catch(() => null),
     ]);
 
   const epochInfo: EpochInfo = {
@@ -557,8 +558,11 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const top10StakePercent = computeTopNStakePercent(validators, 10);
   const top20StakePercent = computeTopNStakePercent(validators, 20);
 
+  // getVersion() returns { "solana-core": "3.1.10", "feature-set": ... }
+  const rpcVersion = rpcVersionResult?.["solana-core"] ?? null;
+
   const { distribution: versionDistribution, latestVersions } =
-    computeVersionDistribution(validators);
+    computeVersionDistribution(validators, rpcVersion);
 
   // Epoch ETA
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
