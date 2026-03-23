@@ -290,8 +290,11 @@ function computeVersionDistribution(validators: { softwareVersion: string | null
   for (const client of ["agave", "firedancer"]) {
     const versions = Object.entries(activeByClient[client]);
     if (versions.length === 0) continue;
-    // Pick highest version by semver comparison, not by popularity
-    const best = versions.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
+    // Filter out rogue versions: require at least 2 validators running it
+    const credible = versions.filter(([, count]) => count >= 2);
+    if (credible.length === 0) continue;
+    // Pick highest version by semver comparison among credible versions
+    const best = credible.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
     latestVersions.push(best);
   }
 
