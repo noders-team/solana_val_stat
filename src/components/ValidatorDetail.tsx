@@ -824,6 +824,17 @@ export default function ValidatorDetail({
           </div>
 
           {/* --- Trillium Sections --- */}
+          {trilliumData?.stale && hasTrillium && (
+            <div className="mb-2 flex items-center gap-2 text-[9px] text-yellow-500/80 bg-yellow-500/5 border border-yellow-500/20 rounded px-2.5 py-1.5">
+              <span>&#9888;</span>
+              <span>
+                Trillium data may be outdated
+                {trilliumData.fetchedAt && (
+                  <> &mdash; last updated {new Date(trilliumData.fetchedAt).toLocaleString()}</>
+                )}
+              </span>
+            </div>
+          )}
           {trilliumLoading && !trilliumData && (
             <div className="mb-3">
               <div className="flex items-center gap-2 mb-2">

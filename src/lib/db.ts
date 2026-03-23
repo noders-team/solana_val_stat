@@ -394,14 +394,14 @@ export function saveTrilliumCache(identity: string, data: TrilliumData): void {
   }
 }
 
-export function loadTrilliumCache(identity: string): TrilliumData | null {
+export function loadTrilliumCache(identity: string): { data: TrilliumData; updatedAt: number } | null {
   try {
     const d = getDb();
     const row = d
-      .prepare("SELECT data_json FROM trillium_cache WHERE identity_pubkey = ?")
-      .get(identity) as { data_json: string } | undefined;
+      .prepare("SELECT data_json, updated_at FROM trillium_cache WHERE identity_pubkey = ?")
+      .get(identity) as { data_json: string; updated_at: number } | undefined;
     if (!row) return null;
-    return JSON.parse(row.data_json) as TrilliumData;
+    return { data: JSON.parse(row.data_json) as TrilliumData, updatedAt: row.updated_at };
   } catch (err) {
     console.error("[db] loadTrilliumCache error:", err);
     return null;

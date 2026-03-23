@@ -199,4 +199,5 @@ export interface TrilliumEpochReward {
 export interface TrilliumData {
   epochRewards: TrilliumEpochReward[];
   fetchedAt: number;
+  stale?: boolean;
 }

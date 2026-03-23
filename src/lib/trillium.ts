@@ -4,6 +4,7 @@ import { saveTrilliumCache, loadTrilliumCache } from "./db";
 // --- In-memory cache (5min TTL) ---
 
 const CACHE_TTL = 5 * 60 * 1000;
+const SQLITE_STALE_AGE = 60 * 60 * 1000; // 1 hour — data older than this is marked stale
 const memoryCache = new Map<string, { data: TrilliumData; expiry: number }>();
 
 // --- Client type names ---
@@ -69,16 +70,18 @@ export async function fetchTrilliumData(identityPubkey: string): Promise<Trilliu
     console.error("[trillium] fetch error:", err);
   }
 
-  // 3. Stale memory cache
+  // 3. Stale memory cache (API failed — return old data marked stale)
   if (cached) {
-    return cached.data;
+    return { ...cached.data, stale: true };
   }
 
-  // 4. SQLite fallback
-  const dbData = loadTrilliumCache(identityPubkey);
-  if (dbData) {
-    memoryCache.set(identityPubkey, { data: dbData, expiry: Date.now() + CACHE_TTL });
-    return dbData;
+  // 4. SQLite fallback (mark stale if older than 1 hour)
+  const dbResult = loadTrilliumCache(identityPubkey);
+  if (dbResult) {
+    const isStale = Date.now() - dbResult.updatedAt > SQLITE_STALE_AGE;
+    const data: TrilliumData = { ...dbResult.data, stale: isStale };
+    memoryCache.set(identityPubkey, { data, expiry: Date.now() + CACHE_TTL });
+    return data;
   }
 
   // 5. Empty result

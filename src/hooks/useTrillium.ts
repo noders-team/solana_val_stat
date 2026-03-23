@@ -1,42 +1,57 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { TrilliumData } from "@/lib/types";
+
+const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 
 export function useTrillium(identityPubkey: string | null) {
   const [data, setData] = useState<TrilliumData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cancelledRef = useRef(false);
 
-  useEffect(() => {
-    if (!identityPubkey) return;
-
-    let cancelled = false;
-    setLoading(true);
+  const fetchData = useCallback((pubkey: string, isInitial: boolean) => {
+    if (isInitial) setLoading(true);
     setError(null);
 
-    fetch(`/api/trillium/${identityPubkey}`)
+    fetch(`/api/trillium/${pubkey}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((json: TrilliumData) => {
-        if (!cancelled) {
+        if (!cancelledRef.current) {
           setData(json);
-          setLoading(false);
+          if (isInitial) setLoading(false);
         }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelledRef.current) {
           setError(err.message);
-          setLoading(false);
+          if (isInitial) setLoading(false);
         }
       });
+  }, []);
+
+  useEffect(() => {
+    if (!identityPubkey) return;
+
+    cancelledRef.current = false;
+
+    // Initial fetch
+    fetchData(identityPubkey, true);
+
+    // Auto-refresh every 5 minutes
+    const interval = setInterval(() => {
+      fetchData(identityPubkey, false);
+    }, REFRESH_INTERVAL);
 
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
+      clearInterval(interval);
     };
-  }, [identityPubkey]);
+  }, [identityPubkey, fetchData]);
 
   return { data, loading, error };
 }
