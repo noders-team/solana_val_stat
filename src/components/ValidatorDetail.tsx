@@ -545,10 +545,12 @@ export default function ValidatorDetail({
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
 
-  // Trillium latest epoch
+  // Trillium latest epoch (API returns descending order — pick max epoch)
   const tLatest: TrilliumEpochReward | null =
     trilliumData && trilliumData.epochRewards.length > 0
-      ? trilliumData.epochRewards[trilliumData.epochRewards.length - 1]
+      ? trilliumData.epochRewards.reduce((best, cur) =>
+          (cur.epoch ?? 0) > (best.epoch ?? 0) ? cur : best
+        )
       : null;
   const hasTrillium = tLatest !== null;
 
@@ -1122,7 +1124,7 @@ export default function ValidatorDetail({
                       </tr>
                     </thead>
                     <tbody>
-                      {[...trilliumData.epochRewards].reverse().map((entry) => (
+                      {[...trilliumData.epochRewards].sort((a, b) => (b.epoch ?? 0) - (a.epoch ?? 0)).map((entry) => (
                         <tr key={entry.epoch ?? Math.random()} className="text-gray-300 border-t border-gray-800/50">
                           <td className="py-1 pr-4 text-orange-400">E{entry.epoch ?? "?"}</td>
                           <td className="py-1 pr-4 text-right">{entry.rewards != null ? entry.rewards.toFixed(4) : "—"}</td>
