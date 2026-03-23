@@ -252,6 +252,17 @@ function getClientType(version: string): "agave" | "firedancer" | "unknown" {
   return "agave";
 }
 
+// Compare two version strings numerically (e.g. "3.1.10" > "3.1.8")
+function compareSemver(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
 function computeVersionDistribution(validators: { softwareVersion: string | null; delinquent: boolean }[]): {
   distribution: Record<string, number>;
   latestVersions: string[];
@@ -279,7 +290,8 @@ function computeVersionDistribution(validators: { softwareVersion: string | null
   for (const client of ["agave", "firedancer"]) {
     const versions = Object.entries(activeByClient[client]);
     if (versions.length === 0) continue;
-    const best = versions.sort((a, b) => b[1] - a[1])[0][0];
+    // Pick highest version by semver comparison, not by popularity
+    const best = versions.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
     latestVersions.push(best);
   }
 
