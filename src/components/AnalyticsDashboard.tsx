@@ -22,7 +22,7 @@ function BarChart({ items, maxValue }: {
   return (
     <div className="space-y-1">
       {items.map((item, i) => (
-        <div key={i} className="analytics-row rounded px-2 py-1.5 -mx-2">
+        <div key={item.label} className="analytics-row rounded px-2 py-1.5 -mx-2">
           <div className="flex items-center justify-between text-[11px] mb-1">
             <div className="flex items-center gap-1.5 truncate max-w-[220px]">
               <span className="text-gray-600 font-mono text-[10px] w-4 text-right flex-shrink-0">
@@ -175,7 +175,7 @@ function VersionDistribution({ networkStats }: { networkStats: NetworkStats }) {
           : version === "unknown"
             ? "#374151"
             : CHART_COLORS[(i + 2) % CHART_COLORS.length],
-        sub: `${count} (${((count / networkStats.totalValidators) * 100).toFixed(1)}%)`,
+        sub: `${count} (${(networkStats.totalValidators > 0 ? (count / networkStats.totalValidators) * 100 : 0).toFixed(1)}%)`,
       }));
   }, [networkStats]);
 

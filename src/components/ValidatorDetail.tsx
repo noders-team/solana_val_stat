@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, TrilliumData, TrilliumEpochReward } from "@/lib/types";
@@ -153,6 +153,9 @@ function ProgressBar({
 
 function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxEpochCredits: Record<number, number> }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  // Unique per-instance prefix so SVG gradient ids never collide if two charts
+  // render on the same page. Strip ":" for SVG url() reference compatibility.
+  const gid = useId().replace(/:/g, "");
 
   if (data.length < 2) return null;
 
@@ -187,23 +190,23 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
         onMouseLeave={() => setHoverIndex(null)}
       >
         <defs>
-          <linearGradient id="barEarned" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-barEarned`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
           </linearGradient>
-          <linearGradient id="barEarnedHover" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-barEarnedHover`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
           </linearGradient>
-          <linearGradient id="barEarnedDim" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-barEarnedDim`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
           </linearGradient>
-          <linearGradient id="barCapacity" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-barCapacity`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
           </linearGradient>
-          <linearGradient id="barCapacityHover" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-barCapacityHover`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
           </linearGradient>
@@ -232,10 +235,10 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
           const earnY = padTop + chartH - earnH;
           const isHovered = hoverIndex === i;
           const hasSomeHover = hoverIndex !== null;
-          const capFill = isHovered ? "url(#barCapacityHover)" : "url(#barCapacity)";
-          let earnFill = "url(#barEarned)";
-          if (isHovered) earnFill = "url(#barEarnedHover)";
-          else if (hasSomeHover) earnFill = "url(#barEarnedDim)";
+          const capFill = isHovered ? `url(#${gid}-barCapacityHover)` : `url(#${gid}-barCapacity)`;
+          let earnFill = `url(#${gid}-barEarned)`;
+          if (isHovered) earnFill = `url(#${gid}-barEarnedHover)`;
+          else if (hasSomeHover) earnFill = `url(#${gid}-barEarnedDim)`;
           return (
             <g key={i}>
               <rect x={x} y={capY} width={barW} height={capH} rx={rx} fill={capFill} className="transition-all duration-150" />
@@ -302,6 +305,8 @@ function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxE
 
 function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: number; maxCredits: number }[] }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  // Unique per-instance prefix for SVG gradient ids (see CreditChart).
+  const gid = useId().replace(/:/g, "");
 
   if (batches.length < 2) return null;
 
@@ -355,23 +360,23 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
         onMouseLeave={() => setHoverIndex(null)}
       >
         <defs>
-          <linearGradient id="batchEarned" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-batchEarned`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
           </linearGradient>
-          <linearGradient id="batchEarnedHover" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-batchEarnedHover`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
           </linearGradient>
-          <linearGradient id="batchEarnedDim" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-batchEarnedDim`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
           </linearGradient>
-          <linearGradient id="batchCapacity" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-batchCapacity`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
           </linearGradient>
-          <linearGradient id="batchCapacityHover" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${gid}-batchCapacityHover`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
           </linearGradient>
@@ -399,10 +404,10 @@ function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: num
           const earnY = padTop + chartH - earnH;
           const isHovered = hoverIndex === i;
           const hasSomeHover = hoverIndex !== null;
-          const capFill = isHovered ? "url(#batchCapacityHover)" : "url(#batchCapacity)";
-          let earnFill = "url(#batchEarned)";
-          if (isHovered) earnFill = "url(#batchEarnedHover)";
-          else if (hasSomeHover) earnFill = "url(#batchEarnedDim)";
+          const capFill = isHovered ? `url(#${gid}-batchCapacityHover)` : `url(#${gid}-batchCapacity)`;
+          let earnFill = `url(#${gid}-batchEarned)`;
+          if (isHovered) earnFill = `url(#${gid}-batchEarnedHover)`;
+          else if (hasSomeHover) earnFill = `url(#${gid}-batchEarnedDim)`;
           return (
             <g key={i}>
               <rect x={x} y={capY} width={barW} height={capH} rx={rx} fill={capFill} className="transition-all duration-150" />
@@ -1124,8 +1129,8 @@ export default function ValidatorDetail({
                       </tr>
                     </thead>
                     <tbody>
-                      {[...trilliumData.epochRewards].sort((a, b) => (b.epoch ?? 0) - (a.epoch ?? 0)).map((entry) => (
-                        <tr key={entry.epoch ?? Math.random()} className="text-gray-300 border-t border-gray-800/50">
+                      {[...trilliumData.epochRewards].sort((a, b) => (b.epoch ?? 0) - (a.epoch ?? 0)).map((entry, i) => (
+                        <tr key={entry.epoch ?? `idx-${i}`} className="text-gray-300 border-t border-gray-800/50">
                           <td className="py-1 pr-4 text-orange-400">E{entry.epoch ?? "?"}</td>
                           <td className="py-1 pr-4 text-right">{entry.rewards != null ? entry.rewards.toFixed(4) : "—"}</td>
                           <td className="py-1 pr-4 text-right">{entry.mev_earned != null ? entry.mev_earned.toFixed(4) : "—"}</td>

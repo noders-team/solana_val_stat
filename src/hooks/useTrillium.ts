@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect } from "react";
 import type { TrilliumData } from "@/lib/types";
 
 const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
@@ -9,49 +9,43 @@ export function useTrillium(identityPubkey: string | null) {
   const [data, setData] = useState<TrilliumData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cancelledRef = useRef(false);
-
-  const fetchData = useCallback((pubkey: string, isInitial: boolean) => {
-    if (isInitial) setLoading(true);
-    setError(null);
-
-    fetch(`/api/trillium/${pubkey}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((json: TrilliumData) => {
-        if (!cancelledRef.current) {
-          setData(json);
-          if (isInitial) setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!cancelledRef.current) {
-          setError(err.message);
-          if (isInitial) setLoading(false);
-        }
-      });
-  }, []);
 
   useEffect(() => {
     if (!identityPubkey) return;
 
-    cancelledRef.current = false;
+    // Each effect run owns an abort controller. A pubkey change or unmount
+    // aborts the in-flight request so a slow/stale response can never overwrite
+    // fresher data or update an unmounted component.
+    const controller = new AbortController();
 
-    // Initial fetch
-    fetchData(identityPubkey, true);
+    const run = async (isInitial: boolean) => {
+      if (isInitial) setLoading(true);
+      try {
+        const res = await fetch(`/api/trillium/${identityPubkey}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json: TrilliumData = await res.json();
+        if (controller.signal.aborted) return;
+        setData(json);
+        setError(null);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        if (isInitial && !controller.signal.aborted) setLoading(false);
+      }
+    };
 
-    // Auto-refresh every 5 minutes
-    const interval = setInterval(() => {
-      fetchData(identityPubkey, false);
-    }, REFRESH_INTERVAL);
+    void run(true);
+
+    const interval = setInterval(() => void run(false), REFRESH_INTERVAL);
 
     return () => {
-      cancelledRef.current = true;
+      controller.abort();
       clearInterval(interval);
     };
-  }, [identityPubkey, fetchData]);
+  }, [identityPubkey]);
 
   return { data, loading, error };
 }

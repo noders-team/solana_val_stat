@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useWallet, useConnection } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { buildStakeTransaction, STAKE_RENT_EXEMPT } from "@/lib/staking";
@@ -17,7 +17,10 @@ interface Props {
 
 type Status = "idle" | "building" | "signing" | "confirming" | "success" | "error";
 
-const FEE_RESERVE = 0.05; // SOL reserved for tx fees + rent
+// Reserve for transaction fees only. The stake account's rent-exempt minimum is
+// funded from the staked amount itself, so it must NOT be double-counted here.
+// Base fee is ~0.000005 SOL; 0.01 leaves ample headroom for priority fees.
+const FEE_RESERVE = 0.01;
 
 export default function StakeForm({
   votePubkey,
@@ -37,6 +40,9 @@ export default function StakeForm({
   const [status, setStatus] = useState<Status>("idle");
   const [txSignature, setTxSignature] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Synchronous guard against double-submit (state updates are async and would
+  // let a rapid double-click launch two concurrent stake transactions).
+  const submittingRef = useRef(false);
 
   // Fetch balance (connection goes through /api/rpc proxy — no CORS issues)
   const fetchBalance = useCallback(async () => {
@@ -56,17 +62,35 @@ export default function StakeForm({
     fetchBalance();
   }, [fetchBalance]);
 
+  // Reset all transient state when the network changes so a stale balance,
+  // error, or amount from the previous network is never shown or acted upon.
+  useEffect(() => {
+    setBalance(null);
+    setAmount("");
+    setStatus("idle");
+    setTxSignature(null);
+    setErrorMsg(null);
+  }, [network]);
+
   const maxStake = balance !== null ? Math.max(balance - FEE_RESERVE, 0) : 0;
-  const amountNum = parseFloat(amount) || 0;
+  const amountNum = Math.max(parseFloat(amount) || 0, 0);
   const isValid =
     amountNum >= STAKE_RENT_EXEMPT && amountNum <= maxStake && connected && !!signTransaction;
 
   const handleStake = async () => {
+    // Synchronous re-entrancy guard: blocks a second concurrent call from a
+    // rapid double-click before React re-renders and disables the button.
+    if (submittingRef.current) return;
     if (!publicKey || !signTransaction || !isValid) return;
+    submittingRef.current = true;
 
     setStatus("building");
     setErrorMsg(null);
     setTxSignature(null);
+
+    // Track the signature locally — React state is async, so reading the
+    // `txSignature` state inside the catch below would always see null.
+    let sentSig: string | null = null;
 
     try {
       const { transaction, stakeAccount, blockhash, lastValidBlockHeight } =
@@ -77,32 +101,42 @@ export default function StakeForm({
       const signed = await signTransaction(transaction);
 
       setStatus("confirming");
-      const sig = await connection.sendRawTransaction(signed.serialize(), {
+      sentSig = await connection.sendRawTransaction(signed.serialize(), {
         skipPreflight: false,
         preflightCommitment: "confirmed",
       });
-      setTxSignature(sig);
+      setTxSignature(sentSig);
 
       // Use blockhash-based confirmation (respects lastValidBlockHeight instead of fixed 30s timeout)
       const result = await connection.confirmTransaction(
-        { signature: sig, blockhash, lastValidBlockHeight },
+        { signature: sentSig, blockhash, lastValidBlockHeight },
         "confirmed",
       );
 
       if (result.value.err) {
-        throw new Error(`Transaction failed: ${JSON.stringify(result.value.err)}`);
+        // Transaction was confirmed on-chain but failed — this is a real
+        // failure, not a timeout, so report it explicitly (not via catch).
+        setTxSignature(sentSig);
+        setErrorMsg(`Transaction failed: ${JSON.stringify(result.value.err)}`);
+        setStatus("error");
+        return;
       }
 
       setStatus("success");
     } catch (err: unknown) {
-      // If we already have a signature, the tx was sent — treat timeout as likely success
-      if (txSignature) {
+      // If the transaction was already submitted, a later failure is most likely
+      // a confirmation timeout rather than a rejection — treat it as success and
+      // surface the signature so the user can verify on-chain.
+      if (sentSig) {
+        setTxSignature(sentSig);
         setStatus("success");
         return;
       }
       const msg = err instanceof Error ? err.message : "Transaction failed";
       setErrorMsg(msg);
       setStatus("error");
+    } finally {
+      submittingRef.current = false;
     }
   };
 

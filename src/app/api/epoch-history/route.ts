@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as db from "@/lib/db";
 import type { Network } from "@/lib/types";
+import { isValidPubkey } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,6 +20,12 @@ export async function GET(request: Request) {
     }
 
     if (votePubkey) {
+      if (!isValidPubkey(votePubkey)) {
+        return NextResponse.json(
+          { error: "Invalid votePubkey format" },
+          { status: 400 },
+        );
+      }
       const history = db.loadValidatorEpochHistory(votePubkey, network);
       return NextResponse.json({ network, votePubkey, history });
     }

@@ -144,7 +144,7 @@ export default function NetworkStatsBar({ stats, epochInfo }: Props) {
         <StatCard
           label="Validators"
           value={formatNumber(stats.activeValidators)}
-          sub={`${stats.delinquentValidators} delinquent (${((stats.delinquentValidators / stats.totalValidators) * 100).toFixed(1)}%)`}
+          sub={`${stats.delinquentValidators} delinquent (${(stats.totalValidators > 0 ? (stats.delinquentValidators / stats.totalValidators) * 100 : 0).toFixed(1)}%)`}
         />
 
         <StatCard

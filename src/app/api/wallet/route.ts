@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Connection, PublicKey, StakeProgram } from "@solana/web3.js";
 import type { Network } from "@/lib/types";
+import { isValidPubkey } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export async function GET(request: Request) {
   if (!address) {
     return NextResponse.json({ error: "address required" }, { status: 400 });
   }
+  if (!isValidPubkey(address)) {
+    return NextResponse.json({ error: "invalid address format" }, { status: 400 });
+  }
   if (network !== "testnet" && network !== "mainnet") {
     return NextResponse.json({ error: "invalid network" }, { status: 400 });
   }
@@ -27,15 +31,19 @@ export async function GET(request: Request) {
     const pubkey = new PublicKey(address);
     const connection = new Connection(RPC_URLS[network], "confirmed");
 
-    // Fetch balance + stake accounts in parallel
-    const [lamports, stakeAccountsRaw] = await Promise.all([
+    // Fetch balance + stake accounts + epoch info in parallel
+    const [lamports, stakeAccountsRaw, epochInfo] = await Promise.all([
       connection.getBalance(pubkey, "confirmed"),
       connection.getParsedProgramAccounts(StakeProgram.programId, {
         filters: [{ memcmp: { offset: 12, bytes: address } }],
       }),
+      connection.getEpochInfo("confirmed"),
     ]);
 
     const balance = lamports / LAMPORTS_PER_SOL;
+    const currentEpoch = epochInfo.epoch;
+    // u64::MAX sentinel meaning "not deactivating / not activated".
+    const U64_MAX = 18446744073709551615;
 
     const stakeAccounts = stakeAccountsRaw.map((acc) => {
       const data = acc.account.data;
@@ -47,8 +55,12 @@ export async function GET(request: Request) {
         if (delegation) {
           votePubkey = delegation.voter ?? null;
           const deactivationEpoch = Number(delegation.deactivationEpoch);
-          if (deactivationEpoch < Number.MAX_SAFE_INTEGER && deactivationEpoch !== 18446744073709551615) {
+          const activationEpoch = Number(delegation.activationEpoch);
+          if (deactivationEpoch < Number.MAX_SAFE_INTEGER && deactivationEpoch !== U64_MAX) {
             status = "deactivating";
+          } else if (activationEpoch >= currentEpoch) {
+            // Stake delegated this epoch (or later) is still warming up.
+            status = "activating";
           } else {
             status = "active";
           }

@@ -303,6 +303,11 @@ export function loadIdentities(network: Network): Map<string, StoredIdentity> | 
 
 // --- Batch Buffer ---
 
+// Hard cap on retained snapshots per (network, epoch). loadBatchSnapshots only
+// reads the most recent ~24, but epochs can run for days during outages, so this
+// prevents unbounded row growth within a single epoch.
+const BATCH_BUFFER_MAX_ROWS = 300;
+
 interface BatchRow {
   id: number;
   network: string;
@@ -329,6 +334,17 @@ export function saveBatchSnapshot(
       `INSERT INTO batch_buffer (network, epoch, timestamp, max_credits, entries_json)
        VALUES (?, ?, ?, ?, ?)`
     ).run(network, epoch, timestamp, maxCredits, JSON.stringify(entriesObj));
+
+    // Trim to the most recent BATCH_BUFFER_MAX_ROWS rows for this epoch.
+    d.prepare(
+      `DELETE FROM batch_buffer
+       WHERE network = ? AND epoch = ?
+         AND id NOT IN (
+           SELECT id FROM batch_buffer
+           WHERE network = ? AND epoch = ?
+           ORDER BY timestamp DESC LIMIT ?
+         )`
+    ).run(network, epoch, network, epoch, BATCH_BUFFER_MAX_ROWS);
   } catch (err) {
     console.error("[db] saveBatchSnapshot error:", err);
   }

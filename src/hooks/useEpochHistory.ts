@@ -36,48 +36,46 @@ export function useEpochHistory(data: ValidatorsResponse | null) {
 
     const history = loadHistory(data.network);
 
-    // Check if we already have this epoch
-    const existing = history.find((h) => h.epoch === data.epochInfo.epoch);
-    if (existing) {
-      // Update the existing snapshot with newer data
-      existing.timestamp = data.timestamp;
-      existing.totalStake = data.networkStats.totalStake;
-      existing.activeValidators = data.networkStats.activeValidators;
-      existing.entries = data.validators.slice(0, 200).map((v) => ({
-        votePubkey: v.votePubkey,
-        credits: v.currentEpochCredits,
-        stake: v.activatedStake,
-        skipRate: v.skipRate,
-        commission: v.commission,
-      }));
-      saveHistory(data.network, history);
+    const entries = data.validators.slice(0, 200).map((v) => ({
+      votePubkey: v.votePubkey,
+      credits: v.currentEpochCredits,
+      stake: v.activatedStake,
+      skipRate: v.skipRate,
+      commission: v.commission,
+    }));
+
+    // Update existing snapshot immutably (never mutate the parsed objects in place).
+    const existingIndex = history.findIndex(
+      (h) => h.epoch === data.epochInfo.epoch,
+    );
+    if (existingIndex !== -1) {
+      const updated = history.map((h, i) =>
+        i === existingIndex
+          ? {
+              ...h,
+              timestamp: data.timestamp,
+              totalStake: data.networkStats.totalStake,
+              activeValidators: data.networkStats.activeValidators,
+              entries,
+            }
+          : h,
+      );
+      saveHistory(data.network, updated);
       return;
     }
 
-    // Add new epoch snapshot
+    // Append new epoch snapshot, keeping only the latest N epochs.
     const snapshot: EpochSnapshot = {
       epoch: data.epochInfo.epoch,
       network: data.network,
       timestamp: data.timestamp,
       totalStake: data.networkStats.totalStake,
       activeValidators: data.networkStats.activeValidators,
-      entries: data.validators.slice(0, 200).map((v) => ({
-        votePubkey: v.votePubkey,
-        credits: v.currentEpochCredits,
-        stake: v.activatedStake,
-        skipRate: v.skipRate,
-        commission: v.commission,
-      })),
+      entries,
     };
 
-    history.push(snapshot);
-
-    // Keep only the latest N epochs
-    while (history.length > MAX_EPOCHS) {
-      history.shift();
-    }
-
-    saveHistory(data.network, history);
+    const updated = [...history, snapshot].slice(-MAX_EPOCHS);
+    saveHistory(data.network, updated);
   }, [data]);
 
   const getValidatorHistory = useCallback(

@@ -18,7 +18,13 @@ export async function buildStakeTransaction(
 ): Promise<{ transaction: Transaction; stakeAccount: Keypair; blockhash: string; lastValidBlockHeight: number }> {
   const stakeAccount = Keypair.generate();
   const lamports = Math.round(amountSOL * LAMPORTS_PER_SOL);
-  const voteKey = new PublicKey(votePubkey);
+
+  let voteKey: PublicKey;
+  try {
+    voteKey = new PublicKey(votePubkey);
+  } catch {
+    throw new Error("Invalid vote account address");
+  }
 
   const { blockhash, lastValidBlockHeight } =
     await connection.getLatestBlockhash("confirmed");

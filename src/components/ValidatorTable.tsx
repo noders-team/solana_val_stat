@@ -252,7 +252,13 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
           aVal = a.estimatedAPY ?? -1;
           bVal = b.estimatedAPY ?? -1;
           break;
-case "voteLagSlots":
+        case "creditEfficiency":
+          // Nullable — coerce null to -1 so it sorts below real values instead
+          // of comparing as null (which makes every comparison return 0).
+          aVal = a.creditEfficiency ?? -1;
+          bVal = b.creditEfficiency ?? -1;
+          break;
+        case "voteLagSlots":
           aVal = a.voteLagSlots;
           bVal = b.voteLagSlots;
           break;
@@ -511,6 +517,15 @@ case "voteLagSlots":
               <tr
                 key={v.votePubkey}
                 onClick={() => setSelectedValidator(v)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedValidator(v);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`View details for validator ${v.name || v.votePubkey}`}
                 className={`border-t border-gray-800/50 bg-[#0d1117] hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow group ${
                   v.delinquent ? "opacity-60" : ""
                 }`}

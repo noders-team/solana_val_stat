@@ -3,6 +3,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { fetchValidatorsData } from "@/lib/solana";
 import * as db from "@/lib/db";
 import type { Network, SingleValidatorResponse } from "@/lib/types";
+import { isValidPubkey } from "@/lib/validation";
 
 const RPC_URLS: Record<Network, string> = {
   testnet: "https://api.testnet.solana.com",
@@ -45,6 +46,13 @@ export async function GET(
     const { identity } = await params;
     const { searchParams } = new URL(request.url);
     const networkParam = searchParams.get("network") as Network | null;
+
+    if (!isValidPubkey(identity)) {
+      return NextResponse.json(
+        { error: "Invalid validator identity format" },
+        { status: 400 },
+      );
+    }
 
     if (networkParam && networkParam !== "testnet" && networkParam !== "mainnet") {
       return NextResponse.json(

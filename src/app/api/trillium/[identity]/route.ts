@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchTrilliumData } from "@/lib/trillium";
+import { isValidPubkey } from "@/lib/validation";
 
 export async function GET(
   _request: Request,
@@ -7,10 +8,18 @@ export async function GET(
 ) {
   const { identity } = await params;
 
-  if (!identity || identity.length < 32) {
+  if (!isValidPubkey(identity)) {
     return NextResponse.json({ error: "Invalid identity" }, { status: 400 });
   }
 
-  const data = await fetchTrilliumData(identity);
-  return NextResponse.json(data);
+  try {
+    const data = await fetchTrilliumData(identity);
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error("Trillium API error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch Trillium data" },
+      { status: 500 },
+    );
+  }
 }

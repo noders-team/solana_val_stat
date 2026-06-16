@@ -42,7 +42,7 @@ export async function fetchTrilliumData(identityPubkey: string): Promise<Trilliu
     const timeout = setTimeout(() => controller.abort(), 10_000);
 
     const res = await fetch(
-      `https://api.trillium.so/validator_rewards/${identityPubkey}`,
+      `https://api.trillium.so/validator_rewards/${encodeURIComponent(identityPubkey)}`,
       { signal: controller.signal }
     );
     clearTimeout(timeout);

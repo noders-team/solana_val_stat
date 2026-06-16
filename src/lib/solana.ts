@@ -23,6 +23,10 @@ const identityCache: Record<Network, { data: Map<string, ValidatorIdentity> | nu
   mainnet: { data: null, timestamp: 0 },
 };
 const IDENTITY_CACHE_TTL = 10 * 60_000; // 10 minutes (avoid rate limits)
+// Deduplicates concurrent identity refreshes per network so two simultaneous
+// requests don't both launch the multi-page validators.app fetch (which would
+// double the request volume and risk tripping the rate limit it tries to avoid).
+const inFlightIdentities: Partial<Record<Network, Promise<Map<string, ValidatorIdentity>>>> = {};
 
 // TVC batch tracking — 5-minute credit snapshots, 2-hour ring buffer
 const BATCH_INTERVAL_MS = 5 * 60_000;
@@ -116,6 +120,22 @@ async function fetchValidatorIdentities(network: Network): Promise<Map<string, V
     return cached.data;
   }
 
+  // Coalesce concurrent refreshes onto a single in-flight fetch per network.
+  const existing = inFlightIdentities[network];
+  if (existing) return existing;
+
+  const promise = fetchIdentitiesUncached(network, cached.data, now).finally(() => {
+    delete inFlightIdentities[network];
+  });
+  inFlightIdentities[network] = promise;
+  return promise;
+}
+
+async function fetchIdentitiesUncached(
+  network: Network,
+  staleData: Map<string, ValidatorIdentity> | null,
+  now: number,
+): Promise<Map<string, ValidatorIdentity>> {
   const token = process.env.VALIDATORS_APP_TOKEN;
   if (!token) {
     console.warn("VALIDATORS_APP_TOKEN not set, skipping identity fetch");
@@ -186,9 +206,9 @@ async function fetchValidatorIdentities(network: Network): Promise<Map<string, V
     identityCache[network] = { data: identityMap, timestamp: now };
     // Persist to SQLite
     db.saveIdentities(network, identityMap);
-  } else if (cached.data && cached.data.size > 0) {
-    console.log(`Keeping stale identity cache for ${network} (${cached.data.size} entries)`);
-    return cached.data;
+  } else if (staleData && staleData.size > 0) {
+    console.log(`Keeping stale identity cache for ${network} (${staleData.size} entries)`);
+    return staleData;
   } else {
     // Try loading from SQLite as last resort
     const dbIdentities = db.loadIdentities(network);
@@ -252,10 +272,17 @@ function getClientType(version: string): "agave" | "firedancer" | "unknown" {
   return "agave";
 }
 
-// Compare two version strings numerically (e.g. "3.1.10" > "3.1.8")
+// Compare two version strings numerically (e.g. "3.1.10" > "3.1.8").
+// Pre-release suffixes are stripped so "3.1.10-rc1" parses to [3,1,10] instead
+// of producing NaN (which silently breaks all comparisons).
 function compareSemver(a: string, b: string): number {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
+  const parse = (v: string) =>
+    v.split("-")[0].split(".").map((n) => {
+      const num = parseInt(n, 10);
+      return Number.isNaN(num) ? 0 : num;
+    });
+  const pa = parse(a);
+  const pb = parse(b);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const diff = (pa[i] || 0) - (pb[i] || 0);
     if (diff !== 0) return diff;
@@ -389,10 +416,14 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     ...voteAccountsResult.delinquent.map((v) => ({ ...v, delinquent: true })),
   ];
 
-  const totalStakeLamports = allAccounts.reduce(
-    (sum, v) => sum + v.activatedStake,
-    0
+  // Sum lamports as BigInt: total network stake (~4e17 lamports on mainnet)
+  // exceeds Number.MAX_SAFE_INTEGER (9e15), so a plain number sum accumulates
+  // rounding error that skews stakePercent.
+  const totalStakeLamportsBig = allAccounts.reduce(
+    (sum, v) => sum + BigInt(Math.round(v.activatedStake)),
+    BigInt(0)
   );
+  const totalStakeLamports = Number(totalStakeLamportsBig);
   const totalStake = totalStakeLamports / LAMPORTS_PER_SOL;
 
   // Inflation rate: use from RPC or fallback
@@ -429,10 +460,12 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
         ? ((leaderSlots - blocksProduced) / leaderSlots) * 100
         : null;
 
-    // Credit efficiency: % of epoch slots the validator voted on
+    // Credit efficiency: % of epoch slots the validator voted on.
+    // Uses slotIndex + 1 (slots are 0-indexed) to match projectedEpochCredits,
+    // and clamps to 100 since a validator votes at most once per slot.
     const creditEfficiency =
       epochInfo.slotIndex > 0
-        ? (currentEpochCredits / epochInfo.slotIndex) * 100
+        ? Math.min((currentEpochCredits / (epochInfo.slotIndex + 1)) * 100, 100)
         : null;
 
     // Vote lag: how many slots behind the validator's last vote is
@@ -483,7 +516,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
   for (const v of validators) {
     v.tvcPercent =
-      maxCredits > 0 && v.currentEpochCredits > 0
+      maxCredits > 0
         ? Math.min((v.currentEpochCredits / maxCredits) * 100, 100)
         : null;
     v.missedCredits =
@@ -518,22 +551,11 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     }
   }
 
-  // Compute superminority
+  // Compute superminority. superminoritySet holds indices into `validators`,
+  // so it is the single source of truth for both the flags and the count.
   const { superminoritySet, nakamotoCoefficient, superminorityStakePercent } =
     computeSuperminority(validators);
-  // Map back: indices match the validators array
-  const sortedByStakeDesc = validators
-    .map((v, i) => ({ index: i, stake: v.stakePercent }))
-    .sort((a, b) => b.stake - a.stake);
-
-  let cumStake = 0;
-  const superminorityIndices = new Set<number>();
-  for (const item of sortedByStakeDesc) {
-    cumStake += item.stake;
-    superminorityIndices.add(item.index);
-    if (cumStake >= 33.33) break;
-  }
-  for (const idx of superminorityIndices) {
+  for (const idx of superminoritySet) {
     validators[idx].inSuperminority = true;
   }
 
@@ -584,7 +606,10 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     delinquentValidators: validators.filter((v) => v.delinquent).length,
     totalStake,
     epoch: epochInfo.epoch,
-    epochProgress: (epochInfo.slotIndex / epochInfo.slotsInEpoch) * 100,
+    epochProgress:
+      epochInfo.slotsInEpoch > 0
+        ? (epochInfo.slotIndex / epochInfo.slotsInEpoch) * 100
+        : 0,
     avgSkipRate,
     avgCommission,
     epochEtaSeconds,
@@ -593,7 +618,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     medianCommission,
     top10StakePercent,
     top20StakePercent,
-    superminorityCount: superminorityIndices.size,
+    superminorityCount: superminoritySet.size,
     superminorityStakePercent,
     versionDistribution,
     latestVersions,
