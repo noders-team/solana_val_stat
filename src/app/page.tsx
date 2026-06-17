@@ -10,12 +10,8 @@ import ValidatorTable from "@/components/ValidatorTable";
 import ValidatorModal from "@/components/ValidatorModal";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import ConnectWalletButton from "@/components/ConnectWalletButton";
-import type { Network, ValidatorData } from "@/lib/types";
-
-const NETWORKS: { key: Network; label: string; rpc: string }[] = [
-  { key: "mainnet", label: "Mainnet", rpc: "api.mainnet-beta.solana.com" },
-  { key: "testnet", label: "Testnet", rpc: "api.testnet.solana.com" },
-];
+import type { ValidatorData } from "@/lib/types";
+import { NETWORK_LIST } from "@/lib/networks";
 
 export default function Home() {
   const { network, setNetwork } = useNetwork();
@@ -25,7 +21,7 @@ export default function Home() {
   // Track epoch history in localStorage
   useEpochHistory(data);
 
-  const currentNet = NETWORKS.find((n) => n.key === network)!;
+  const currentNet = NETWORK_LIST.find((n) => n.key === network)!;
 
   return (
     <main className="max-w-[1400px] mx-auto px-4 py-6 relative z-10">
@@ -70,7 +66,7 @@ export default function Home() {
 
       {/* Network Tabs */}
       <div className="flex items-center gap-1 mb-6 bg-[#141824] rounded-xl p-1 w-fit">
-        {NETWORKS.map((net) => (
+        {NETWORK_LIST.map((net) => (
           <button
             key={net.key}
             onClick={() => setNetwork(net.key)}
@@ -166,7 +162,7 @@ export default function Home() {
       <footer className="mt-12 pb-6 border-t border-gray-800 pt-6">
         <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-gray-600">
           <span>
-            Data source: Solana {currentNet.label} RPC ({currentNet.rpc})
+            Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})
           </span>
           <span>Auto-refresh every 60s</span>
         </div>

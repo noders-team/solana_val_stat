@@ -6,12 +6,8 @@ import Image from "next/image";
 import { useNetwork } from "@/context/NetworkContext";
 import ValidatorDetail from "@/components/ValidatorDetail";
 import { useTrillium } from "@/hooks/useTrillium";
-import type { Network, SingleValidatorResponse } from "@/lib/types";
-
-const NETWORKS: { key: Network; label: string }[] = [
-  { key: "mainnet", label: "Mainnet" },
-  { key: "testnet", label: "Testnet" },
-];
+import type { SingleValidatorResponse } from "@/lib/types";
+import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
 const REFRESH_INTERVAL = 60_000;
 
@@ -22,7 +18,10 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
   const [error, setError] = useState<string | null>(null);
 
   // Trillium data — mainnet only
-  const trilliumIdentity = network === "mainnet" && data?.validator.nodePubkey ? data.validator.nodePubkey : null;
+  const trilliumIdentity =
+    NETWORKS[network].supportsTrillium && data?.validator.nodePubkey
+      ? data.validator.nodePubkey
+      : null;
   const { data: trilliumData, loading: trilliumLoading } = useTrillium(trilliumIdentity);
 
   const fetchData = useCallback(async () => {
@@ -93,7 +92,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
 
       {/* Network Tabs */}
       <div className="flex items-center gap-1 mb-6 bg-[#141824] rounded-xl p-1 w-fit">
-        {NETWORKS.map((net) => (
+        {NETWORK_LIST.map((net) => (
           <button
             key={net.key}
             onClick={() => setNetwork(net.key)}
