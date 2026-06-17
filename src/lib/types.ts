@@ -253,6 +253,7 @@ export interface AlpenglowStats {
   avgSlotMs: number | null;
   totalRev: number;
   priorityFees: number;
+  tipDeposits: number;
   totalCu: number;
   userTx: number;
 }

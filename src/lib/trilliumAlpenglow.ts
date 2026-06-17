@@ -124,6 +124,7 @@ export async function fetchAlpenglowLive(): Promise<AlpenglowLiveData> {
         avgSlotMs: toNum(sMetrics.avg_slot_ms),
         totalRev: toNum(sMetrics.total_rev) ?? 0,
         priorityFees: toNum(sMetrics.priority_fees) ?? 0,
+        tipDeposits: toNum(sMetrics.tip_deposits) ?? 0,
         totalCu: toNum(sMetrics.total_cu) ?? 0,
         userTx: toNum(sMetrics.user_tx) ?? 0,
       },

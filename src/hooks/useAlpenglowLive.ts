@@ -12,6 +12,7 @@ export function useAlpenglowLive(enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       setData(null);
+      setLoading(false);
       return;
     }
     const fetchData = async () => {
