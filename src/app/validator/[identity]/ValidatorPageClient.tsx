@@ -66,7 +66,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href={`/${network}`}
             className="text-gray-500 hover:text-white transition-colors text-sm flex items-center gap-1"
           >
             &larr; Dashboard
@@ -126,7 +126,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6">
           <p className="text-red-400 text-sm">{error}</p>
-          <Link href="/" className="text-red-300 text-xs underline mt-1 inline-block">
+          <Link href={`/${network}`} className="text-red-300 text-xs underline mt-1 inline-block">
             Back to dashboard
           </Link>
         </div>

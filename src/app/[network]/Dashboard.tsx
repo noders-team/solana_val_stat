@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useValidators } from "@/hooks/useValidators";
 import { useEpochHistory } from "@/hooks/useEpochHistory";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
@@ -14,8 +15,8 @@ import ConnectWalletButton from "@/components/ConnectWalletButton";
 import type { ValidatorData } from "@/lib/types";
 import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
-export default function Home() {
-  const { network, setNetwork } = useNetwork();
+export default function Dashboard() {
+  const { network } = useNetwork();
   const { data, loading, error, refetch } = useValidators(network);
   const [headerValidator, setHeaderValidator] = useState<ValidatorData | null>(null);
 
@@ -85,9 +86,9 @@ export default function Home() {
       {/* Network Tabs */}
       <div className="flex items-center gap-1 mb-6 bg-[#141824] rounded-xl p-1 w-fit">
         {NETWORK_LIST.map((net) => (
-          <button
+          <Link
             key={net.key}
-            onClick={() => setNetwork(net.key)}
+            href={`/${net.key}`}
             className={`px-3 sm:px-5 py-2 text-sm font-medium rounded-lg transition-all ${
               network === net.key
                 ? "bg-[#1a1f2e] text-white shadow-md"
@@ -102,7 +103,7 @@ export default function Home() {
               />
               {net.label}
             </span>
-          </button>
+          </Link>
         ))}
       </div>
 
