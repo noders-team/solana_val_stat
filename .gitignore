@@ -45,3 +45,4 @@ next-env.d.ts
 
 # Pencil design working files (use `git add -f` to track intentionally)
 *.pen
+.playwright-mcp/

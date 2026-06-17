@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useNetwork } from "@/context/NetworkContext";
 import ValidatorDetail from "@/components/ValidatorDetail";
 import { useTrillium } from "@/hooks/useTrillium";
+import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import type { SingleValidatorResponse } from "@/lib/types";
 import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
@@ -23,6 +24,13 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
       ? data.validator.nodePubkey
       : null;
   const { data: trilliumData, loading: trilliumLoading } = useTrillium(trilliumIdentity);
+
+  // Alpenglow live data — alpenglow only
+  const { data: agLive } = useAlpenglowLive(NETWORKS[network].alpenglowLive);
+  const agValidator =
+    agLive?.validators.find(
+      (v) => v.identityPubkey === data?.validator.nodePubkey,
+    ) ?? undefined;
 
   const fetchData = useCallback(async () => {
     try {
@@ -154,6 +162,8 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
             trilliumLoading={trilliumLoading}
             voteAccountBalance={data.voteAccountBalance}
             identityBalance={data.identityBalance}
+            alpenglowLive={agValidator}
+            alpenglowCluster={agLive?.cluster ?? undefined}
           />
         </div>
       )}

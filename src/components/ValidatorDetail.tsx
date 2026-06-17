@@ -3,7 +3,7 @@
 import { useState, useRef, useId } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, TrilliumData, TrilliumEpochReward } from "@/lib/types";
+import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, TrilliumData, TrilliumEpochReward, AlpenglowValidatorLive, AlpenglowCluster } from "@/lib/types";
 import StakeForm from "@/components/StakeForm";
 import { useNetwork } from "@/context/NetworkContext";
 import { NETWORKS } from "@/lib/networks";
@@ -36,6 +36,8 @@ export interface ValidatorDetailProps {
   trilliumLoading?: boolean;
   voteAccountBalance?: number | null;
   identityBalance?: number | null;
+  alpenglowLive?: AlpenglowValidatorLive;
+  alpenglowCluster?: AlpenglowCluster | null;
 }
 
 function InlineAddress({ label, value }: { label: string; value: string }) {
@@ -549,6 +551,8 @@ export default function ValidatorDetail({
   trilliumLoading,
   voteAccountBalance,
   identityBalance,
+  alpenglowLive: ag,
+  alpenglowCluster: agCluster,
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
   const { network } = useNetwork();
@@ -1146,6 +1150,146 @@ export default function ValidatorDetail({
                     </tbody>
                   </table>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* --- Alpenglow Live Sections (alpenglow only) --- */}
+          {ag && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  Revenue (live)
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  Alpenglow · 15m
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <StatBlock
+                  label="Total Revenue"
+                  value={ag.totalRev != null ? `${ag.totalRev.toFixed(4)} SOL` : "—"}
+                  color="text-orange-400"
+                  tooltip="Total revenue earned over the last 15-minute window (Alpenglow live)."
+                />
+                <StatBlock
+                  label="Priority Fees"
+                  value={ag.priorityFees != null ? `${ag.priorityFees.toFixed(4)} SOL` : "—"}
+                  tooltip="Priority fees earned over the last 15-minute window."
+                />
+                <StatBlock
+                  label="Tip Deposits"
+                  value={ag.tipDeposits != null ? `${ag.tipDeposits.toFixed(4)} SOL` : "—"}
+                  tooltip="Tip deposits received over the last 15-minute window."
+                />
+                <StatBlock
+                  label="Rev / Block"
+                  value={ag.revPerBlock != null ? `${ag.revPerBlock.toFixed(6)} SOL` : "—"}
+                  tooltip="Average revenue per block produced."
+                />
+              </div>
+            </div>
+          )}
+
+          {ag && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-0.5 h-4 bg-[#14f195] rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  Performance & Latency
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  Alpenglow · live
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <StatBlock
+                  label="Avg Latency"
+                  value={ag.avgLatency != null ? `${ag.avgLatency.toFixed(0)} ms` : "—"}
+                  tooltip="Average vote latency in milliseconds (Alpenglow live)."
+                />
+                <StatBlock
+                  label="Avg Slot Time"
+                  value={ag.avgSlotMs != null ? `${ag.avgSlotMs.toFixed(0)} ms` : "—"}
+                  tooltip="Average slot production time in milliseconds."
+                />
+                <StatBlock
+                  label="Skip Rate"
+                  value={ag.epochSkipRate != null ? `${ag.epochSkipRate.toFixed(2)}%` : "—"}
+                  color={
+                    ag.epochSkipRate == null
+                      ? "text-gray-500"
+                      : ag.epochSkipRate > 30
+                        ? "text-red-400"
+                        : ag.epochSkipRate > 10
+                          ? "text-yellow-400"
+                          : "text-green-400"
+                  }
+                  tooltip="Epoch skip rate over the live window."
+                />
+                <StatBlock
+                  label="Blocks"
+                  value={ag.blocks != null ? ag.blocks.toLocaleString() : "—"}
+                  tooltip="Blocks produced in the live window."
+                />
+                <StatBlock
+                  label="Votes Cast"
+                  value={ag.votesCast != null ? ag.votesCast.toLocaleString() : "—"}
+                  tooltip="Votes cast in the live window."
+                />
+                <StatBlock
+                  label="Finality p50 (5m)"
+                  value={agCluster?.finalityP50Ms5m != null ? `${agCluster.finalityP50Ms5m.toFixed(0)} ms` : "—"}
+                  tooltip="Cluster-wide median finality lag over the last 5 minutes."
+                />
+                <StatBlock
+                  label="Finality p95 (5m)"
+                  value={agCluster?.finalityP95Ms5m != null ? `${agCluster.finalityP95Ms5m.toFixed(0)} ms` : "—"}
+                  tooltip="Cluster-wide 95th percentile finality lag over the last 5 minutes."
+                />
+              </div>
+            </div>
+          )}
+
+          {ag && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-0.5 h-4 bg-gray-500 rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  Infrastructure
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  Alpenglow · live
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <StatBlock
+                  label="ASN"
+                  value={ag.asName ?? "—"}
+                  tooltip="Autonomous system / network provider name."
+                />
+                <StatBlock
+                  label="Metro"
+                  value={ag.metro ?? "—"}
+                  tooltip="Metro area where the validator is hosted."
+                />
+                <StatBlock
+                  label="Version"
+                  value={ag.version ?? "—"}
+                  tooltip="Reported software version."
+                />
+                <StatBlock
+                  label="Client"
+                  value={ag.clientType ?? "—"}
+                  tooltip="Validator client type."
+                />
+                <StatBlock
+                  label="BAM"
+                  value={ag.isBam ? "Yes" : "No"}
+                  color={ag.isBam ? "text-orange-400" : "text-white"}
+                  tooltip="Whether the validator runs Jito BAM."
+                />
               </div>
             </div>
           )}
