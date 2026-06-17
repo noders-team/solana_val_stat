@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, TrilliumData, TrilliumEpochReward } from "@/lib/types";
 import StakeForm from "@/components/StakeForm";
+import { useNetwork } from "@/context/NetworkContext";
+import { NETWORKS } from "@/lib/networks";
 
 const CLIENT_TYPE_NAMES: Record<number, string> = {
   0: "Solana Labs",
@@ -549,6 +551,8 @@ export default function ValidatorDetail({
   identityBalance,
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
+  const { network } = useNetwork();
+  const stakingEnabled = NETWORKS[network].supportsStaking;
 
   // Trillium latest epoch (API returns descending order — pick max epoch)
   const tLatest: TrilliumEpochReward | null =
@@ -681,21 +685,22 @@ export default function ValidatorDetail({
                   Full Details &rarr;
                 </Link>
               )}
-              {!showStakeForm ? (
-                <button
-                  onClick={() => setShowStakeForm(true)}
-                  className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#14f195]/10 border border-[#14f195]/30 text-[#14f195] hover:bg-[#14f195]/20"
-                >
-                  Stake SOL
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowStakeForm(false)}
-                  className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-gray-800 border border-gray-700 text-gray-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-              )}
+              {stakingEnabled &&
+                (!showStakeForm ? (
+                  <button
+                    onClick={() => setShowStakeForm(true)}
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#14f195]/10 border border-[#14f195]/30 text-[#14f195] hover:bg-[#14f195]/20"
+                  >
+                    Stake SOL
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowStakeForm(false)}
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-gray-800 border border-gray-700 text-gray-400 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                ))}
             </div>
           </div>
         </div>
@@ -1251,7 +1256,7 @@ export default function ValidatorDetail({
           )}
 
           {/* Inline Stake Form */}
-          {showStakeForm && (
+          {stakingEnabled && showStakeForm && (
             <div className="mt-2">
               <StakeForm
                 votePubkey={v.votePubkey}
