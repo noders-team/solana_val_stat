@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import type { Network } from "@/lib/types";
+import { getRpcUrl, isValidNetwork } from "@/lib/networks";
 
 export const dynamic = "force-dynamic";
-
-const RPC_URLS: Record<Network, string> = {
-  testnet: "https://api.testnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
-};
 
 // Default-deny: only the JSON-RPC methods the in-browser wallet flow needs are
 // proxied. Everything else (e.g. getProgramAccounts) is rejected so the proxy
@@ -72,7 +68,7 @@ export async function POST(request: Request) {
   const { searchParams } = new URL(request.url);
   const network = (searchParams.get("network") || "mainnet") as Network;
 
-  if (network !== "testnet" && network !== "mainnet") {
+  if (!isValidNetwork(network)) {
     return NextResponse.json({ error: "invalid network" }, { status: 400 });
   }
 
@@ -98,7 +94,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "method not allowed" }, { status: 403 });
     }
 
-    const res = await fetch(RPC_URLS[network], {
+    const res = await fetch(getRpcUrl(network), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,

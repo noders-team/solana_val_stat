@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchValidatorsData } from "@/lib/solana";
 import type { Network } from "@/lib/types";
+import { isValidNetwork } from "@/lib/networks";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -10,9 +11,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const network = (searchParams.get("network") || "testnet") as Network;
 
-    if (network !== "testnet" && network !== "mainnet") {
+    if (!isValidNetwork(network)) {
       return NextResponse.json(
-        { error: "Invalid network. Use 'testnet' or 'mainnet'" },
+        { error: "Invalid network" },
         { status: 400 }
       );
     }

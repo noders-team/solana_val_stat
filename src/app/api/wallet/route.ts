@@ -2,13 +2,9 @@ import { NextResponse } from "next/server";
 import { Connection, PublicKey, StakeProgram } from "@solana/web3.js";
 import type { Network } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
+import { getRpcUrl, isValidNetwork } from "@/lib/networks";
 
 export const dynamic = "force-dynamic";
-
-const RPC_URLS: Record<Network, string> = {
-  testnet: "https://api.testnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
-};
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -23,13 +19,13 @@ export async function GET(request: Request) {
   if (!isValidPubkey(address)) {
     return NextResponse.json({ error: "invalid address format" }, { status: 400 });
   }
-  if (network !== "testnet" && network !== "mainnet") {
+  if (!isValidNetwork(network)) {
     return NextResponse.json({ error: "invalid network" }, { status: 400 });
   }
 
   try {
     const pubkey = new PublicKey(address);
-    const connection = new Connection(RPC_URLS[network], "confirmed");
+    const connection = new Connection(getRpcUrl(network), "confirmed");
 
     // Fetch balance + stake accounts + epoch info in parallel
     const [lamports, stakeAccountsRaw, epochInfo] = await Promise.all([

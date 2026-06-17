@@ -4,11 +4,7 @@ import { fetchValidatorsData } from "@/lib/solana";
 import * as db from "@/lib/db";
 import type { Network, SingleValidatorResponse } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
-
-const RPC_URLS: Record<Network, string> = {
-  testnet: "https://api.testnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
-};
+import { NETWORKS, getRpcUrl, isValidNetwork } from "@/lib/networks";
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -18,7 +14,7 @@ async function fetchAccountBalances(
   nodePubkey: string,
 ): Promise<{ voteAccountBalance: number | null; identityBalance: number | null }> {
   try {
-    const connection = new Connection(RPC_URLS[network], "confirmed");
+    const connection = new Connection(getRpcUrl(network), "confirmed");
     const [voteBal, idBal] = await Promise.all([
       connection.getBalance(new PublicKey(votePubkey)).catch(() => null),
       connection.getBalance(new PublicKey(nodePubkey)).catch(() => null),
@@ -54,9 +50,9 @@ export async function GET(
       );
     }
 
-    if (networkParam && networkParam !== "testnet" && networkParam !== "mainnet") {
+    if (networkParam && !isValidNetwork(networkParam)) {
       return NextResponse.json(
-        { error: "Invalid network. Use 'testnet' or 'mainnet'" },
+        { error: "Invalid network" },
         { status: 400 },
       );
     }
@@ -64,7 +60,7 @@ export async function GET(
     // Strategy: try in-memory (via fetchValidatorsData) → SQLite → force fetch
     const networksToSearch: Network[] = networkParam
       ? [networkParam]
-      : ["testnet", "mainnet"];
+      : (Object.keys(NETWORKS) as Network[]);
 
     for (const net of networksToSearch) {
       // Try from the live cache (triggers RPC if stale, falls back to SQLite)

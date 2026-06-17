@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import * as db from "@/lib/db";
 import type { Network } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
+import { isValidNetwork } from "@/lib/networks";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,9 +13,9 @@ export async function GET(request: Request) {
     const network = (searchParams.get("network") || "testnet") as Network;
     const votePubkey = searchParams.get("votePubkey");
 
-    if (network !== "testnet" && network !== "mainnet") {
+    if (!isValidNetwork(network)) {
       return NextResponse.json(
-        { error: "Invalid network. Use 'testnet' or 'mainnet'" },
+        { error: "Invalid network" },
         { status: 400 },
       );
     }
