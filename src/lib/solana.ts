@@ -144,6 +144,8 @@ async function fetchIdentitiesUncached(
     return new Map();
   }
 
+  // Only reached when supportsIdentity is true. validators.app supports only
+  // mainnet/testnet today; any future identity-bearing network must map here.
   const appNetwork = network === "mainnet" ? "mainnet" : "testnet";
   const baseUrl = `${VALIDATORS_APP_BASE}/${appNetwork}.json`;
   const identityMap = new Map<string, ValidatorIdentity>();

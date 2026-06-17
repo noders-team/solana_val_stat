@@ -125,7 +125,7 @@ export function loadValidatorByNodePubkey(
         .prepare("SELECT data_json, network FROM validator_snapshots WHERE node_pubkey = ? AND network = ?")
         .get(nodePubkey, network) as typeof row;
     } else {
-      // Search both networks, prefer testnet
+      // Search all networks, most recently updated first
       row = d
         .prepare("SELECT data_json, network FROM validator_snapshots WHERE node_pubkey = ? ORDER BY updated_at DESC LIMIT 1")
         .get(nodePubkey) as typeof row;
