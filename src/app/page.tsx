@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useValidators } from "@/hooks/useValidators";
 import { useEpochHistory } from "@/hooks/useEpochHistory";
+import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import { useNetwork } from "@/context/NetworkContext";
 import NetworkStatsBar from "@/components/NetworkStatsBar";
 import ValidatorTable from "@/components/ValidatorTable";
@@ -11,7 +12,7 @@ import ValidatorModal from "@/components/ValidatorModal";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import ConnectWalletButton from "@/components/ConnectWalletButton";
 import type { ValidatorData } from "@/lib/types";
-import { NETWORK_LIST } from "@/lib/networks";
+import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
 export default function Home() {
   const { network, setNetwork } = useNetwork();
@@ -20,6 +21,23 @@ export default function Home() {
 
   // Track epoch history in localStorage
   useEpochHistory(data);
+
+  // Alpenglow live data — alpenglow only
+  const { data: agLive } = useAlpenglowLive(NETWORKS[network].alpenglowLive);
+  const agByPubkey = new Map(
+    agLive?.validators.map((vl) => [vl.identityPubkey, vl]) ?? [],
+  );
+
+  // Enrich table rows with live name/icon when the validator's own fields are missing.
+  const validatorsForTable =
+    network === "alpenglow" && agLive && data
+      ? data.validators.map((v) => {
+          const live = agByPubkey.get(v.nodePubkey);
+          return live && (!v.name || !v.avatarUrl)
+            ? { ...v, name: v.name ?? live.name, avatarUrl: v.avatarUrl ?? live.iconUrl }
+            : v;
+        })
+      : (data?.validators ?? []);
 
   const currentNet = NETWORK_LIST.find((n) => n.key === network)!;
 
@@ -140,8 +158,82 @@ export default function Home() {
             validators={data.validators}
             networkStats={data.networkStats}
           />
+
+          {/* Alpenglow live cluster panel */}
+          {network === "alpenglow" && agLive && agLive.cluster && (
+            <div className="bg-[#1a1f2e] rounded-xl border border-gray-700/50 p-4 mb-4">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
+                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                  Alpenglow Cluster
+                </div>
+                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                  {agLive.cluster.consensusType || "—"}
+                </span>
+                {agLive.stale && (
+                  <span className="text-[9px] px-2 py-0.5 rounded border bg-yellow-500/10 border-yellow-500/30 text-yellow-400">
+                    live data delayed
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                  <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">Finality p50 (5m)</div>
+                  <div className="text-sm font-semibold text-white">
+                    {agLive.cluster.finalityP50Ms5m != null ? `${agLive.cluster.finalityP50Ms5m.toFixed(0)} ms` : "—"}
+                  </div>
+                </div>
+                <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                  <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">Finality p95 (5m)</div>
+                  <div className="text-sm font-semibold text-white">
+                    {agLive.cluster.finalityP95Ms5m != null ? `${agLive.cluster.finalityP95Ms5m.toFixed(0)} ms` : "—"}
+                  </div>
+                </div>
+                <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                  <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">Epoch Progress</div>
+                  <div className="text-sm font-semibold text-[#14f195]">
+                    {agLive.epoch?.pctComplete != null ? `${agLive.epoch.pctComplete.toFixed(1)}%` : "—"}
+                  </div>
+                </div>
+                <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                  <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">Recent TPS</div>
+                  <div className="text-sm font-semibold text-white">
+                    {agLive.epoch?.recentTps != null ? agLive.epoch.recentTps.toLocaleString() : "—"}
+                  </div>
+                </div>
+                <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+                  <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">Anomalies</div>
+                  <div className={`text-sm font-semibold ${agLive.anomalies.length > 0 ? "text-yellow-400" : "text-white"}`}>
+                    {agLive.anomalies.length}
+                  </div>
+                </div>
+              </div>
+              {agLive.anomalies.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {agLive.anomalies.slice(0, 3).map((a) => (
+                    <div key={a.id} className="flex items-center gap-2 text-[10px] font-mono">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[8px] uppercase ${
+                          a.severity === "critical" || a.severity === "high"
+                            ? "bg-red-500/10 text-red-400"
+                            : a.severity === "medium" || a.severity === "warning"
+                              ? "bg-yellow-500/10 text-yellow-400"
+                              : "bg-gray-700/50 text-gray-400"
+                        }`}
+                      >
+                        {a.severity || "info"}
+                      </span>
+                      <span className="text-gray-300 truncate">{a.message}</span>
+                      {a.leaderName && <span className="text-gray-600 flex-shrink-0">· {a.leaderName}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <ValidatorTable
-            validators={data.validators}
+            validators={validatorsForTable}
             networkStats={data.networkStats}
             epochInfo={data.epochInfo}
           />
