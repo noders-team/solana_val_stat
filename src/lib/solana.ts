@@ -513,20 +513,37 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     };
   });
 
-  // Compute TVC %: relative to best ACTIVE validator in current epoch
+  // Compute TVC %: relative to best ACTIVE validator in current epoch.
+  // Alpenglow vote credits are stake-weighted (≈ proportional to stake), so a
+  // raw credits/best ratio would just measure stake size. For such networks the
+  // basis is credits-per-stake, which normalizes out stake and yields a true
+  // performance metric. Classic networks keep raw credits.
+  const stakeWeighted = NETWORKS[network].stakeWeightedCredits;
+  const creditBasis = (v: ValidatorData): number => {
+    if (!stakeWeighted) return v.currentEpochCredits;
+    return v.activatedStake > 0 ? v.currentEpochCredits / v.activatedStake : 0;
+  };
+  const activeBasis = validators
+    .filter((v) => !v.delinquent)
+    .map(creditBasis);
+  const maxBasis = activeBasis.length > 0 ? Math.max(...activeBasis) : 0;
   const activeCredits = validators
     .filter((v) => !v.delinquent)
     .map((v) => v.currentEpochCredits);
   const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
   for (const v of validators) {
     v.tvcPercent =
-      maxCredits > 0
-        ? Math.min((v.currentEpochCredits / maxCredits) * 100, 100)
+      maxBasis > 0
+        ? Math.min((creditBasis(v) / maxBasis) * 100, 100)
         : null;
+    // "Missed credits" (max - credits) is meaningless on stake-weighted networks
+    // (it would just reflect the stake gap to the largest validator).
     v.missedCredits =
-      maxCredits > 0
-        ? Math.max(maxCredits - v.currentEpochCredits, 0)
-        : null;
+      stakeWeighted
+        ? null
+        : maxCredits > 0
+          ? Math.max(maxCredits - v.currentEpochCredits, 0)
+          : null;
     v.projectedEpochCredits =
       epochInfo.slotIndex > 0
         ? Math.round((v.currentEpochCredits / (epochInfo.slotIndex + 1)) * epochInfo.slotsInEpoch)
