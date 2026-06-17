@@ -1,11 +1,7 @@
 import { Connection } from "@solana/web3.js";
 import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
 import * as db from "./db";
-
-const RPC_URLS: Record<Network, string> = {
-  testnet: "https://api.testnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
-};
+import { NETWORKS, getRpcUrl } from "./networks";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -15,12 +11,14 @@ const SLOT_TIME_SECONDS = 0.4; // average Solana slot time
 const cache: Record<Network, { data: ValidatorsResponse | null; timestamp: number }> = {
   testnet: { data: null, timestamp: 0 },
   mainnet: { data: null, timestamp: 0 },
+  alpenglow: { data: null, timestamp: 0 },
 };
 const CACHE_TTL = 60_000;
 
 const identityCache: Record<Network, { data: Map<string, ValidatorIdentity> | null; timestamp: number }> = {
   testnet: { data: null, timestamp: 0 },
   mainnet: { data: null, timestamp: 0 },
+  alpenglow: { data: null, timestamp: 0 },
 };
 const IDENTITY_CACHE_TTL = 10 * 60_000; // 10 minutes (avoid rate limits)
 // Deduplicates concurrent identity refreshes per network so two simultaneous
@@ -46,6 +44,7 @@ const batchBuffer: Record<Network, {
 }> = {
   testnet: { snapshots: [], lastSnapshotTimestamp: 0, lastEpoch: 0 },
   mainnet: { snapshots: [], lastSnapshotTimestamp: 0, lastEpoch: 0 },
+  alpenglow: { snapshots: [], lastSnapshotTimestamp: 0, lastEpoch: 0 },
 };
 
 function maybeRecordBatch(
@@ -114,6 +113,9 @@ interface ValidatorsAppEntry {
 }
 
 async function fetchValidatorIdentities(network: Network): Promise<Map<string, ValidatorIdentity>> {
+  // Networks without an identity source (e.g. Alpenglow) get no names/avatars;
+  // returning empty here also prevents falling back to another network's data.
+  if (!NETWORKS[network].supportsIdentity) return new Map();
   const now = Date.now();
   const cached = identityCache[network];
   if (cached.data && now - cached.timestamp < IDENTITY_CACHE_TTL) {
@@ -388,7 +390,7 @@ function loadFromSqlite(network: Network): ValidatorsResponse {
 
 async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const now = Date.now();
-  const connection = new Connection(RPC_URLS[network], "confirmed");
+  const connection = new Connection(getRpcUrl(network), "confirmed");
 
   const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult, rpcVersionResult] =
     await Promise.all([
@@ -584,7 +586,10 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const rpcVersion = rpcVersionResult?.["solana-core"] ?? null;
 
   const { distribution: versionDistribution, latestVersions } =
-    computeVersionDistribution(validators, rpcVersion);
+    computeVersionDistribution(
+      validators,
+      NETWORKS[network].supportsIdentity ? rpcVersion : null,
+    );
 
   // Epoch ETA
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
