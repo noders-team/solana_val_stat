@@ -12,6 +12,8 @@ export interface NetworkConfig {
   supportsStaking: boolean;
   /** Trillium rewards data is available. */
   supportsTrillium: boolean;
+  /** Trillium Alpenglow live cluster data is available. */
+  alpenglowLive: boolean;
 }
 
 export const NETWORKS: Record<Network, NetworkConfig> = {
@@ -22,6 +24,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: true,
+    alpenglowLive: false,
   },
   testnet: {
     key: "testnet",
@@ -30,6 +33,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: false,
+    alpenglowLive: false,
   },
   alpenglow: {
     key: "alpenglow",
@@ -38,6 +42,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsIdentity: false,
     supportsStaking: false,
     supportsTrillium: false,
+    alpenglowLive: true,
   },
 };
 

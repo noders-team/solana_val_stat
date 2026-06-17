@@ -203,3 +203,75 @@ export interface TrilliumData {
   fetchedAt: number;
   stale?: boolean;
 }
+
+// --- Alpenglow live cluster types ---
+
+export interface AlpenglowValidatorLive {
+  identityPubkey: string;
+  voteAccount: string | null;
+  name: string | null;
+  iconUrl: string | null;
+  version: string | null;
+  clientType: string | null;
+  activatedStake: number;
+  currentEpochCredits: number;
+  epochSkipRate: number | null;
+  blocks: number;
+  votesCast: number;
+  totalRev: number;
+  priorityFees: number;
+  tipDeposits: number;
+  revPerBlock: number;
+  avgLatency: number | null;
+  avgSlotMs: number | null;
+  asName: string | null;
+  metro: string | null;
+  isBam: boolean;
+  delinquent: boolean;
+}
+
+export interface AlpenglowCluster {
+  consensusType: string;
+  alpenglowFeatureActive: boolean;
+  finalityP50Ms5m: number | null;
+  finalityP95Ms5m: number | null;
+  finalityP50Ms1h: number | null;
+  finalityP95Ms1h: number | null;
+  epoch: number;
+  blockHeight: number;
+}
+
+export interface AlpenglowEpoch {
+  blocksThisEpoch: number;
+  pctComplete: number;
+  recentSlotMs: number | null;
+  recentTps: number | null;
+}
+
+export interface AlpenglowStats {
+  blocks: number;
+  avgSlotMs: number | null;
+  totalRev: number;
+  priorityFees: number;
+  totalCu: number;
+  userTx: number;
+}
+
+export interface AlpenglowAnomaly {
+  id: number;
+  detectedAt: string;
+  kind: string;
+  severity: string;
+  message: string;
+  leaderName: string | null;
+}
+
+export interface AlpenglowLiveData {
+  validators: AlpenglowValidatorLive[];
+  cluster: AlpenglowCluster | null;
+  epoch: AlpenglowEpoch | null;
+  stats: AlpenglowStats | null;
+  anomalies: AlpenglowAnomaly[];
+  fetchedAt: number;
+  stale?: boolean;
+}
