@@ -175,6 +175,19 @@ export default function Home() {
                     live data delayed
                   </span>
                 )}
+                <a
+                  href="https://trillium.so"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-auto flex-shrink-0 opacity-50 hover:opacity-80 transition-opacity"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="https://trillium.so/images/fueled-by-trillium.png"
+                    alt="Fueled by Trillium"
+                    className="h-3.5"
+                  />
+                </a>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 <div className="bg-[#0d1117] rounded-lg px-3 py-2">

@@ -1165,6 +1165,7 @@ export default function ValidatorDetail({
                 <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
                   Alpenglow · 15m
                 </span>
+                <TrilliumBadge />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <StatBlock
@@ -1202,6 +1203,7 @@ export default function ValidatorDetail({
                 <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
                   Alpenglow · live
                 </span>
+                <TrilliumBadge />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <StatBlock
@@ -1262,6 +1264,7 @@ export default function ValidatorDetail({
                 <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
                   Alpenglow · live
                 </span>
+                <TrilliumBadge />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <StatBlock
