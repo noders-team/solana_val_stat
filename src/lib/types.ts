@@ -1,3 +1,5 @@
+import type { Network } from "./networks";
+
 export interface ValidatorData {
   votePubkey: string;
   nodePubkey: string;
@@ -93,7 +95,7 @@ export type SortParam =
 
 export type SortDirection = "asc" | "desc";
 
-export type Network = "testnet" | "mainnet";
+export type { Network };
 
 export interface ValidatorsResponse {
   validators: ValidatorData[];
