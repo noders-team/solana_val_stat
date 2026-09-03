@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
-import { NETWORK_LIST, DEFAULT_NETWORK } from "./src/lib/networks";
 
-const networkPattern = NETWORK_LIST.map((n) => n.key).join("|");
+// Keep in sync with src/lib/networks.ts (NETWORK_LIST keys / DEFAULT_NETWORK).
+// This file must stay self-contained: the production deploy bundle ships
+// .next + configs only, without src/, so importing from src/ here crashes
+// `next start` on the server.
+const NETWORK_KEYS = ["mainnet", "testnet", "alpenglow"] as const;
+const DEFAULT_NETWORK = "mainnet";
+const networkPattern = NETWORK_KEYS.join("|");
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
