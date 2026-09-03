@@ -58,6 +58,9 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
   },
 };
 
+/** Network used when a URL carries no valid network segment. */
+export const DEFAULT_NETWORK: Network = "mainnet";
+
 // Display/tab order.
 export const NETWORK_LIST: NetworkConfig[] = [
   NETWORKS.mainnet,

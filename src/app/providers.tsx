@@ -5,8 +5,8 @@ import { NetworkProvider } from "@/context/NetworkContext";
 import { SolanaWalletProvider } from "@/context/WalletContext";
 
 export default function Providers({ children }: { children: ReactNode }) {
-  // NetworkProvider reads the URL via useSearchParams(), which must be inside a
-  // Suspense boundary to keep static generation working.
+  // Client-side URL hooks (usePathname in NetworkProvider, wallet adapter
+  // state) stay inside a Suspense boundary so static generation keeps working.
   return (
     <Suspense fallback={null}>
       <NetworkProvider>

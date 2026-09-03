@@ -683,7 +683,7 @@ export default function ValidatorDetail({
               <ExplorerLinks votePubkey={v.votePubkey} nodePubkey={v.nodePubkey} />
               {showFullPageLink && (
                 <Link
-                  href={`/validator/${v.nodePubkey}`}
+                  href={`/${network}/validator/${v.nodePubkey}`}
                   className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#9945ff]/10 border border-[#9945ff]/30 text-[#9945ff] hover:bg-[#9945ff]/20"
                 >
                   Full Details &rarr;

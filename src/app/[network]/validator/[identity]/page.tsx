@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isValidNetwork, NETWORKS } from "@/lib/networks";
 import ValidatorPageClient from "./ValidatorPageClient";
 
 interface PageProps {
-  params: Promise<{ identity: string }>;
+  params: Promise<{ network: string; identity: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { identity } = await params;
+  const { network, identity } = await params;
+  if (!isValidNetwork(network)) return {};
+  const label = NETWORKS[network].label;
   const shortId = identity.slice(0, 8) + "..." + identity.slice(-4);
 
   // Try to fetch validator data for richer metadata
   try {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-    const res = await fetch(`${baseUrl}/api/validator/${identity}?network=testnet`, {
+    const res = await fetch(`${baseUrl}/api/validator/${identity}?network=${network}`, {
       next: { revalidate: 60 },
     });
 
@@ -28,10 +32,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ].filter(Boolean).join(" | ");
 
       return {
-        title: `${name} — Solana Validator — NODERS`,
-        description: `Solana validator ${name}: ${description}`,
+        title: `${name} — Solana ${label} Validator — NODERS`,
+        description: `Solana ${label} validator ${name}: ${description}`,
         openGraph: {
-          title: `${name} — Solana Validator`,
+          title: `${name} — Solana ${label} Validator`,
           description,
         },
       };
@@ -41,13 +45,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   return {
-    title: `Validator ${shortId} — Solana — NODERS`,
-    description: `Solana validator statistics for ${shortId}`,
+    title: `Validator ${shortId} — Solana ${label} — NODERS`,
+    description: `Solana ${label} validator statistics for ${shortId}`,
   };
 }
 
 export default async function ValidatorPage({ params }: PageProps) {
-  const { identity } = await params;
-
+  const { network, identity } = await params;
+  if (!isValidNetwork(network)) notFound();
   return <ValidatorPageClient identity={identity} />;
 }
