@@ -19,6 +19,14 @@ const HEADER_TH = "bg-[#141824] px-2 sm:px-3 py-3 shadow-[0_1px_0_0_rgba(31,41,5
  * than the page), and sticky attaches to that wrapper instead of the viewport.
  * Instead the header is translated down by however far the table's top has
  * scrolled past the viewport top, clamped so it never leaves the table.
+ *
+ * Preferred path: a CSS scroll-driven animation (`.thead-follow` in
+ * globals.css) bound to the root scroller. The compositor moves the header in
+ * lockstep with the scroll, so there is no lag. JS only measures the table's
+ * document offset and height and publishes them as custom properties.
+ *
+ * Fallback (browsers without `animation-timeline`): a rAF-throttled scroll
+ * listener sets the transform directly. It trails fast scrolling by a frame.
  */
 function useFollowingHeader() {
   const theadRef = useRef<HTMLTableSectionElement>(null);
@@ -26,28 +34,67 @@ function useFollowingHeader() {
     const thead = theadRef.current;
     const table = thead?.parentElement;
     if (!thead || !table) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const rect = table.getBoundingClientRect();
-      const maxShift = Math.max(rect.height - thead.offsetHeight, 0);
-      const shift = Math.min(Math.max(-rect.top, 0), maxShift);
-      thead.style.transform = shift > 0 ? `translateY(${shift}px)` : "";
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    update();
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (frame) cancelAnimationFrame(frame);
-      thead.style.transform = "";
-    };
+    const useScrollTimeline =
+      typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
+    return useScrollTimeline
+      ? bindScrollTimelineHeader(thead, table)
+      : bindScrollListenerHeader(thead, table);
   }, []);
   return theadRef;
+}
+
+/** Scroll-driven-animation path: publish geometry, let CSS do the motion. */
+function bindScrollTimelineHeader(thead: HTMLElement, table: HTMLElement): () => void {
+  const measure = () => {
+    const rect = table.getBoundingClientRect();
+    const top = Math.round(rect.top + window.scrollY);
+    const maxShift = Math.max(Math.round(rect.height - thead.offsetHeight), 0);
+    thead.style.setProperty("--follow-start", `${top}px`);
+    // A zero-length range is degenerate; keep it at least 1px so the
+    // animation stays well-defined (the shift itself is 0 then anyway).
+    thead.style.setProperty("--follow-end", `${top + Math.max(maxShift, 1)}px`);
+    thead.style.setProperty("--follow-shift", `${maxShift}px`);
+  };
+  thead.classList.add("thead-follow");
+  const observer = new ResizeObserver(measure);
+  // The table's document offset moves whenever anything above it resizes,
+  // so watch the whole body, not just the table.
+  observer.observe(document.body);
+  observer.observe(table);
+  window.addEventListener("resize", measure);
+  measure();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", measure);
+    thead.classList.remove("thead-follow");
+    for (const name of ["--follow-start", "--follow-end", "--follow-shift"]) {
+      thead.style.removeProperty(name);
+    }
+  };
+}
+
+/** Fallback path: move the header from a scroll listener. */
+function bindScrollListenerHeader(thead: HTMLElement, table: HTMLElement): () => void {
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const rect = table.getBoundingClientRect();
+    const maxShift = Math.max(rect.height - thead.offsetHeight, 0);
+    const shift = Math.min(Math.max(-rect.top, 0), maxShift);
+    thead.style.transform = shift > 0 ? `translateY(${shift}px)` : "";
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  update();
+  return () => {
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    if (frame) cancelAnimationFrame(frame);
+    thead.style.transform = "";
+  };
 }
 
 interface Props {

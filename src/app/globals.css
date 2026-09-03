@@ -301,3 +301,21 @@ body::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===== Validator table: header follows the page scroll =====
+   Driven by the root scroller on the compositor (no JS lag). The custom
+   properties are set by useFollowingHeader in ValidatorTable.tsx:
+   --follow-start  scroll offset at which the table's top reaches the viewport top
+   --follow-end    scroll offset at which the header reaches the table's bottom
+   --follow-shift  the distance between the two (table height − header height) */
+@supports (animation-timeline: scroll()) {
+  .thead-follow {
+    animation: thead-follow linear both;
+    animation-timeline: scroll(root block);
+    animation-range: var(--follow-start, 0px) var(--follow-end, 1px);
+  }
+  @keyframes thead-follow {
+    from { transform: translateY(0); }
+    to { transform: translateY(var(--follow-shift, 0px)); }
+  }
+}
