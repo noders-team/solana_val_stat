@@ -1,8 +1,54 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import type { ValidatorData, SortParam, SortDirection, NetworkStats, EpochInfo } from "@/lib/types";
 import ValidatorModal from "./ValidatorModal";
+
+/**
+ * Header cells get a solid background because the header is shifted over the
+ * rows while the page scrolls (see useFollowingHeader). The box-shadow draws
+ * the row's bottom border, which the shifted header would otherwise lose.
+ */
+const HEADER_TH = "bg-[#141824] px-2 sm:px-3 py-3 shadow-[0_1px_0_0_rgba(31,41,55,1)]";
+
+/**
+ * Keeps the <thead> visible while the page scrolls through the table.
+ *
+ * CSS `position: sticky` cannot be used here: the table lives in an
+ * `overflow-x-auto` wrapper (needed below ~1240px, where the table is wider
+ * than the page), and sticky attaches to that wrapper instead of the viewport.
+ * Instead the header is translated down by however far the table's top has
+ * scrolled past the viewport top, clamped so it never leaves the table.
+ */
+function useFollowingHeader() {
+  const theadRef = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => {
+    const thead = theadRef.current;
+    const table = thead?.parentElement;
+    if (!thead || !table) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = table.getBoundingClientRect();
+      const maxShift = Math.max(rect.height - thead.offsetHeight, 0);
+      const shift = Math.min(Math.max(-rect.top, 0), maxShift);
+      thead.style.transform = shift > 0 ? `translateY(${shift}px)` : "";
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+      thead.style.transform = "";
+    };
+  }, []);
+  return theadRef;
+}
 
 interface Props {
   validators: ValidatorData[];
@@ -118,6 +164,7 @@ function FilterChip({
 }
 
 export default function ValidatorTable({ validators, networkStats, epochInfo }: Props) {
+  const theadRef = useFollowingHeader();
   const [sortParam, setSortParam] = useState<SortParam>("activatedStake");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [search, setSearch] = useState("");
@@ -490,15 +537,16 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-gray-800">
         <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-[#141824] text-gray-400 text-xs uppercase tracking-wider">
+          {/* relative + z-20 keeps the shifted header above the sticky Validator cells (z-10) */}
+          <thead ref={theadRef} className="relative z-20 will-change-transform">
+            <tr className="text-gray-400 text-xs uppercase tracking-wider">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   onClick={() => handleSort(col.key)}
-                  className={`px-2 sm:px-3 py-3 cursor-pointer hover:text-white transition-colors whitespace-nowrap ${
+                  className={`${HEADER_TH} cursor-pointer hover:text-white transition-colors whitespace-nowrap ${
                     col.align === "right" ? "text-right" : "text-left"
-                  } ${col.hideClass || ""}`}
+                  } ${col.key === "name" ? "sticky left-0 z-10" : ""} ${col.hideClass || ""}`}
                 >
                   {col.label}
                   <SortIcon
@@ -508,8 +556,8 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                   />
                 </th>
               ))}
-              <th className="px-2 sm:px-3 py-3 text-left hidden lg:table-cell">Version</th>
-              <th className="px-2 sm:px-3 py-3 text-left">Status</th>
+              <th className={`${HEADER_TH} text-left hidden lg:table-cell`}>Version</th>
+              <th className={`${HEADER_TH} text-left`}>Status</th>
             </tr>
           </thead>
           <tbody>
