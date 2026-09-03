@@ -134,8 +134,11 @@ body::after {
   position: relative;
   transition: background-color 0.2s ease;
 }
+/* Opaque on purpose: #0d1117 (the row base) tinted 4% with #14f195. A
+   translucent tint would let the fixed background grid/glow show through the
+   row and would be painted twice in the sticky Validator cell (bg-inherit). */
 .table-row-glow:hover {
-  background-color: rgba(20, 241, 149, 0.04) !important;
+  background-color: #0d1a1c !important;
 }
 .table-row-glow::after {
   content: "";

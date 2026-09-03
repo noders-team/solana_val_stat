@@ -621,7 +621,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 role="button"
                 tabIndex={0}
                 aria-label={`View details for validator ${v.name || v.votePubkey}`}
-                className={`border-t border-gray-800/50 bg-[#0d1117] hover:bg-[#1a1f2e]/80 transition-colors cursor-pointer table-row-glow group ${
+                className={`border-t border-gray-800/50 bg-[#0d1117] transition-colors cursor-pointer table-row-glow group ${
                   v.delinquent ? "opacity-60" : ""
                 }`}
               >
@@ -631,6 +631,9 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 </td>
 
                 {/* Validator Identity */}
+                {/* Sticky cell: opaque bg (columns slide under it on horizontal scroll).
+                    Inherits the row bg, which is opaque in both states (see
+                    .table-row-glow in globals.css), so no double tint. */}
                 <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-inherit">
                   <div className="flex items-center gap-2.5">
                     <Avatar url={v.avatarUrl} name={v.name} />
