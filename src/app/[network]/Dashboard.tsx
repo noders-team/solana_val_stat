@@ -25,20 +25,9 @@ export default function Dashboard() {
 
   // Alpenglow live data — alpenglow only
   const { data: agLive } = useAlpenglowLive(NETWORKS[network].alpenglowLive);
-  const agByPubkey = new Map(
-    agLive?.validators.map((vl) => [vl.identityPubkey, vl]) ?? [],
-  );
-
-  // Enrich table rows with live name/icon when the validator's own fields are missing.
-  const validatorsForTable =
-    network === "alpenglow" && agLive && data
-      ? data.validators.map((v) => {
-          const live = agByPubkey.get(v.nodePubkey);
-          return live && (!v.name || !v.avatarUrl)
-            ? { ...v, name: v.name ?? live.name, avatarUrl: v.avatarUrl ?? live.iconUrl }
-            : v;
-        })
-      : (data?.validators ?? []);
+  // Alpenglow rows already carry Trillium name/icon/version: the API merges
+  // them server-side (fetchAlpenglowIdentities in solana.ts).
+  const validatorsForTable = data?.validators ?? [];
 
   const currentNet = NETWORK_LIST.find((n) => n.key === network)!;
 

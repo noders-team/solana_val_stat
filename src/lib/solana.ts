@@ -2,6 +2,7 @@ import { Connection } from "@solana/web3.js";
 import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
 import * as db from "./db";
 import { NETWORKS, getRpcUrl } from "./networks";
+import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -112,10 +113,42 @@ interface ValidatorsAppEntry {
   total_score: number | null;
 }
 
+/**
+ * Identity data for Alpenglow comes from Trillium's live API (name, icon,
+ * software version) since validators.app does not index that cluster.
+ * fetchAlpenglowLive has its own 60s cache and stale fallback; on a hard
+ * failure the table simply shows pubkeys, same as before this source existed.
+ */
+async function fetchAlpenglowIdentities(): Promise<Map<string, ValidatorIdentity>> {
+  try {
+    const live = await fetchAlpenglowLive();
+    return new Map(
+      live.validators.map((v) => [
+        v.identityPubkey,
+        {
+          name: v.name,
+          avatarUrl: v.iconUrl,
+          website: null,
+          details: null,
+          softwareVersion: v.version,
+          dataCenterKey: null,
+          totalScore: null,
+        },
+      ]),
+    );
+  } catch (err) {
+    console.error("Failed to fetch Alpenglow identities from Trillium:", err);
+    return new Map();
+  }
+}
+
 async function fetchValidatorIdentities(network: Network): Promise<Map<string, ValidatorIdentity>> {
-  // Networks without an identity source (e.g. Alpenglow) get no names/avatars;
-  // returning empty here also prevents falling back to another network's data.
-  if (!NETWORKS[network].supportsIdentity) return new Map();
+  // Networks without validators.app coverage: use the Alpenglow live source
+  // when available, otherwise no names/avatars. Returning early also prevents
+  // falling back to another network's data.
+  if (!NETWORKS[network].supportsIdentity) {
+    return NETWORKS[network].alpenglowLive ? fetchAlpenglowIdentities() : new Map();
+  }
   const now = Date.now();
   const cached = identityCache[network];
   if (cached.data && now - cached.timestamp < IDENTITY_CACHE_TTL) {
@@ -606,11 +639,11 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   // getVersion() returns { "solana-core": "3.1.10", "feature-set": ... }
   const rpcVersion = rpcVersionResult?.["solana-core"] ?? null;
 
+  // Only treat the RPC version as "latest" when validators actually report
+  // versions; otherwise it would be a latest version nobody is on.
+  const hasVersionData = validators.some((v) => v.softwareVersion !== null);
   const { distribution: versionDistribution, latestVersions } =
-    computeVersionDistribution(
-      validators,
-      NETWORKS[network].supportsIdentity ? rpcVersion : null,
-    );
+    computeVersionDistribution(validators, hasVersionData ? rpcVersion : null);
 
   // Epoch ETA
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
