@@ -15,8 +15,12 @@ export interface NetworkConfig {
   /** Trillium Alpenglow live cluster data is available. */
   alpenglowLive: boolean;
   /**
-   * Vote credits are stake-weighted (Alpenglow), not 1-per-slot. TVC% must be
-   * computed from credits-per-stake so it measures performance, not stake size.
+   * Vote credits are stake-weighted (≈ proportional to stake), not per-slot.
+   * When true, TVC% is computed from credits-per-stake so it measures
+   * performance, not stake size. Alpenglow emitted such credits in mid-2026
+   * (epochs before the cluster reset); since the reset (epoch ~5, Sept 2026)
+   * its credits are classic per-slot ones, so the flag is off. Verify with
+   * corr(credits, stake) across validators before flipping it back.
    */
   stakeWeightedCredits: boolean;
 }
@@ -50,7 +54,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsStaking: false,
     supportsTrillium: false,
     alpenglowLive: true,
-    stakeWeightedCredits: true,
+    stakeWeightedCredits: false,
   },
 };
 

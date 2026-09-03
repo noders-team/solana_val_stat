@@ -514,10 +514,12 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   });
 
   // Compute TVC %: relative to best ACTIVE validator in current epoch.
-  // Alpenglow vote credits are stake-weighted (≈ proportional to stake), so a
-  // raw credits/best ratio would just measure stake size. For such networks the
-  // basis is credits-per-stake, which normalizes out stake and yields a true
-  // performance metric. Classic networks keep raw credits.
+  // On networks whose vote credits are stake-weighted (≈ proportional to
+  // stake) a raw credits/best ratio would just measure stake size, so the basis
+  // there is credits-per-stake. Networks with classic per-slot credits (all of
+  // them at the moment, see `stakeWeightedCredits` in networks.ts) use raw
+  // credits; applying stake normalization to per-slot credits would invert the
+  // metric and penalize large validators.
   const stakeWeighted = NETWORKS[network].stakeWeightedCredits;
   const creditBasis = (v: ValidatorData): number => {
     if (!stakeWeighted) return v.currentEpochCredits;
