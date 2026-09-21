@@ -14,6 +14,8 @@ export interface NetworkConfig {
   supportsTrillium: boolean;
   /** Trillium Alpenglow live cluster data is available. */
   alpenglowLive: boolean;
+  /** Stake pools exist on mainnet only; the /pools section is gated on this. */
+  supportsPools: boolean;
   /**
    * Vote credits are stake-weighted (≈ proportional to stake), not per-slot.
    * When true, TVC% is computed from credits-per-stake so it measures
@@ -34,6 +36,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsStaking: true,
     supportsTrillium: true,
     alpenglowLive: false,
+    supportsPools: true,
     stakeWeightedCredits: false,
   },
   testnet: {
@@ -44,6 +47,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsStaking: true,
     supportsTrillium: false,
     alpenglowLive: false,
+    supportsPools: false,
     stakeWeightedCredits: false,
   },
   alpenglow: {
@@ -54,6 +58,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsStaking: false,
     supportsTrillium: false,
     alpenglowLive: true,
+    supportsPools: false,
     stakeWeightedCredits: false,
   },
 };
