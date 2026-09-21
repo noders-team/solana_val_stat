@@ -1069,10 +1069,16 @@ kind: pool
 mint: vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7
 application: invite
 criteria:
-  - id: zero_commission
+  - id: zero_base_commission
     kind: auto
     rule: { field: commission, op: "==", value: 0 }
-    note: Elite Performance bucket is about half the pool and requires zero base and zero MEV commission
+    note: Elite Performance bucket is about half the pool and requires zero base commission
+    source_url: https://docs.thevault.finance/delegation/delegation-faqs
+    verified_at: 2026-09-21
+  - id: zero_mev_commission
+    kind: auto
+    rule: { field: mev_commission_bps, op: "==", value: 0 }
+    note: the same bucket separately requires zero MEV commission
     source_url: https://docs.thevault.finance/delegation/delegation-faqs
     verified_at: 2026-09-21
   - id: allowlist_vote
@@ -1107,9 +1113,11 @@ criteria:
     source_url: https://stake-docs.solblaze.org/protocol/delegation-strategy
     verified_at: 2026-09-21
   - id: large_validator_zero_fee
-    kind: auto
-    rule: { field: commission, op: "==", value: 0 }
-    note: validators above 50k SOL must run 0% commission and 0% MEV commission
+    kind: attested
+    note: validators above 50000 SOL must run 0% commission and 0% MEV commission.
+      The rule model compares one field at a time and cannot express a threshold
+      that only applies above a stake level, so an unconditional rule here would
+      falsely block small validators, whom tier 1 allows up to 3%
     source_url: https://stake-docs.solblaze.org/protocol/delegation-strategy
     verified_at: 2026-09-21
 ```
