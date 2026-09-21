@@ -110,11 +110,13 @@ const inFlightPoolIndex: Partial<Record<Network, Promise<PoolIndex>>> = {};
  * which is safe: the promise is cleared the instant it settles (success or
  * failure, via .finally — a rejection must not poison the network forever),
  * so it never survives past the request(s) that started it. If an epoch
- * rollover happens mid-fetch, this promise still resolves to the epoch it
- * was fetching for; the next caller compares its own fresh `fetchEpoch()`
- * result against the cached epoch in getPoolIndex and triggers a new fetch
- * if they differ, so a stale in-flight result can never be served across an
- * epoch boundary.
+ * rollover happens mid-fetch, a caller who joins the in-flight fetch after
+ * the rollover receives the epoch-N result instead of triggering a second
+ * concurrent fetch — harmless, since the cache row is honestly tagged epoch
+ * N and adjacent-epoch pool membership rarely differs, but it is a stale
+ * result served across the boundary. The next call to getPoolIndex (after
+ * this promise settles) sees the epoch mismatch and refetches, so the
+ * staleness cannot outlive a single in-flight fetch.
  */
 function fetchAndCacheIndex(network: Network, rpc: string, epoch: number): Promise<PoolIndex> {
   const existing = inFlightPoolIndex[network];
