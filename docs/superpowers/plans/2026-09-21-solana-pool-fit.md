@@ -224,8 +224,8 @@ const res = await fetch(RPC, {
 const { result } = await res.json();
 const keep = new Set([
   "Jito4APyf642JPZPx3hGc6WWJ8zPKtRbRs4P815Awbb",
-  "Fu9BYC6tWBo1KMxRRPb3vGLPuhEsjECiJf8ZRLaTkg3d",
-  "jagEdDepWUgexiPmr9pjw7gsgor6jLZ8QgJZRvftjdM",
+  "Fu9BYC6tWBo1KMKaP3CFoKfRhqv9akmy3DuYwnCyWiyC",
+  "jagEdDepWUgexiu4jxojcRWcVKKwFqgZBBuAoGu2BxM",
 ]);
 // каждому пулу нужен его validator_list
 const b58 = (await import("@solana/web3.js")).PublicKey;
@@ -665,6 +665,7 @@ function fixtureDir(files: Record<string, string>): string {
 const VALID = `
 pool: jito
 label: Jito (JitoSOL)
+kind: pool
 mint: J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn
 application: none
 criteria:
@@ -695,6 +696,7 @@ describe("loadRegistry", () => {
       "bad.yaml": `
 pool: bad
 label: Bad
+kind: pool
 mint: J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn
 application: none
 criteria:
@@ -712,6 +714,7 @@ criteria:
       "bad.yaml": `
 pool: bad
 label: Bad
+kind: pool
 mint: J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn
 application: none
 criteria:
@@ -779,15 +782,27 @@ export const criterionSchema = z
     path: ["rule"],
   });
 
-export const poolEntrySchema = z.object({
-  pool: z.string().min(1),
-  label: z.string().min(1),
-  mint: z.string().min(32),
-  /** How a validator gets considered: nothing to do, a form, or an invite. */
-  application: z.enum(["none", "form", "invite"]),
-  application_url: z.string().url().optional(),
-  criteria: z.array(criterionSchema),
-});
+export const poolEntrySchema = z
+  .object({
+    pool: z.string().min(1),
+    label: z.string().min(1),
+    /**
+     * An SPL stake pool has a mint we can match on-chain. A delegation program
+     * (Marinade's own program, the Foundation's Firedancer DP) has neither, and
+     * must not carry a placeholder mint — that would make the snapshot's mint
+     * lookup match the wrong pool.
+     */
+    kind: z.enum(["pool", "program"]),
+    mint: z.string().min(32).optional(),
+    /** How a validator gets considered: nothing to do, a form, or an invite. */
+    application: z.enum(["none", "form", "invite"]),
+    application_url: z.string().url().optional(),
+    criteria: z.array(criterionSchema),
+  })
+  .refine((e) => e.kind !== "pool" || e.mint !== undefined, {
+    message: "a pool entry requires a mint",
+    path: ["mint"],
+  });
 
 export type Rule = z.infer<typeof ruleSchema>;
 export type PoolCriterion = z.infer<typeof criterionSchema>;
@@ -946,7 +961,8 @@ Expected: FAIL — в реестре только `jito`
 ```yaml
 pool: stke
 label: STKE SOL (SOL Strategies)
-mint: STKEn1NUHpNQ9tKBhKbXxHPqPzgNHTDBFCMWrkVxJ3S
+kind: pool
+mint: stke7uu3fXHsGqKVVjKnkmj65LRPVrqr4bLG2SJg7rh
 application: none
 criteria:
   - id: selection_metric
@@ -966,7 +982,7 @@ criteria:
 ```yaml
 pool: marinade
 label: Marinade (SAM)
-mint: mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So
+kind: program
 application: none
 criteria:
   - id: funded_bond
@@ -991,6 +1007,7 @@ criteria:
 ```yaml
 pool: jpool
 label: JPool (jSOL)
+kind: pool
 mint: 7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn
 application: form
 application_url: https://forms.gle/JhKfVrsivv1d1dSY9
@@ -1026,6 +1043,7 @@ criteria:
 ```yaml
 pool: vault
 label: The Vault (vSOL)
+kind: pool
 mint: vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7
 application: invite
 criteria:
@@ -1051,6 +1069,7 @@ criteria:
 ```yaml
 pool: blazestake
 label: BlazeStake (bSOL)
+kind: pool
 mint: bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1
 application: none
 criteria:
@@ -1077,7 +1096,8 @@ criteria:
 ```yaml
 pool: jagpool
 label: JagPool (jagSOL)
-mint: jag58eRBC1c88ok7tNRfWfNZgvHkBRSf7nQZfgnbTfG
+kind: pool
+mint: jag58eRBC1c88LaAsRPspTMvoKJPbnzw9p9fREzHqyV
 application: form
 application_url: https://docs.jagpool.xyz/
 criteria:
@@ -1098,7 +1118,8 @@ criteria:
 ```yaml
 pool: dynosol
 label: dynoSOL (Brew Labs)
-mint: DYNoSoLmEjnVpVxBgvLqQVAHWuMjHRzHWJBwhpyjVQnK
+kind: pool
+mint: DYNoyS3x5qgbccZg7RPXagm4xQzfnm5iwd9o8pMyJtdE
 application: form
 criteria:
   - id: min_stake
@@ -1124,7 +1145,8 @@ criteria:
 ```yaml
 pool: phase
 label: Phase Delegation (pdSOL / AeroPool)
-mint: pdSoLcRRfZGHUJKqrHkXMkTGX5S5Yt2zHEPUTBXGVKt
+kind: pool
+mint: aeroXvCT6tjGVNyTvZy86tFDwE4sYsKCh7FbNDcrcxF
 application: form
 application_url: https://aeropool.io/apply
 criteria:
@@ -1145,7 +1167,8 @@ criteria:
 ```yaml
 pool: shinobi
 label: Shinobi (xSHIN)
-mint: xSHiNc8RBMfvLBLGeqGXVFZQtGrwvghCLYQMkPBoGkT
+kind: pool
+mint: xSoL18r4U1k2ALa4yF857VDZJqCKecLtty92nscre3o
 application: none
 criteria:
   - id: vote_latency
@@ -1164,7 +1187,8 @@ criteria:
 ```yaml
 pool: doublezero
 label: DoubleZero (dzSOL)
-mint: GekfjEMpAqLVCVcTJZcVrCCRXTMKuC5vKZpvv9aRMR5n
+kind: pool
+mint: Gekfj7SL2fVpTDxJZmeC46cTYxinjB6gkAnb6EGT6mnn
 application: none
 criteria:
   - id: publishing_leader_shreds
@@ -1183,7 +1207,7 @@ criteria:
 ```yaml
 pool: firedancer
 label: Firedancer Delegation Program
-mint: So11111111111111111111111111111111111111112
+kind: program
 application: form
 criteria:
   - id: sfdp_member
@@ -1207,6 +1231,7 @@ criteria:
 ```yaml
 pool: jito
 label: Jito (JitoSOL)
+kind: pool
 mint: J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn
 application: none
 criteria:
@@ -1286,7 +1311,8 @@ const NODERS: ValidatorMetrics = {
 };
 
 const stke: PoolEntry = {
-  pool: "stke", label: "STKE SOL", mint: "STKEn1NUHpNQ9tKBhKbXxHPqPzgNHTDBFCMWrkVxJ3S",
+  pool: "stke", label: "STKE SOL", kind: "pool",
+  mint: "stke7uu3fXHsGqKVVjKnkmj65LRPVrqr4bLG2SJg7rh",
   application: "none",
   criteria: [{
     id: "selection_metric", kind: "auto",
@@ -1604,7 +1630,8 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   const byMint = new Map(memberships.map((m) => [m.poolMint, m]));
 
   const verdicts = input.registry.map((entry) =>
-    evaluatePool(entry, input.metrics, byMint.get(entry.mint)),
+    // A kind: program entry has no mint, so it can never hold pool membership.
+    evaluatePool(entry, input.metrics, entry.mint ? byMint.get(entry.mint) : undefined),
   );
 
   const registryHash = createHash("sha256")
@@ -1780,8 +1807,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test:cov
+      - run: npm run build
       # Fails the build when a curated criterion has not been re-checked in 90 days.
-      - run: npx tsx cli/pool-fit.ts registry:stale 90
+      - run: node dist/cli/pool-fit.js registry:stale 90
 ```
 
 - [ ] **Step 2: Написать README**
