@@ -714,9 +714,25 @@ export async function GET(request: Request) {
 
 - [ ] **Step 4: Реализовать вердикты**
 
-`src/app/api/pools/[vote]/route.ts` — та же форма, плюс: валидация `vote` как base58 длиной 43–44 символа (иначе 400); получение метрик валидатора тем же путём, каким их берёт существующий роут `/api/validator/[identity]`; вызов `getPoolIndex` и `verdictsFor`; ответ `{ voteAccount, epoch, verdicts }`.
+`src/app/api/pools/[vote]/route.ts` — та же форма, плюс: валидация `vote` как base58 длиной 43–44 символа (иначе 400); поиск валидатора по vote account среди `loadValidatorSnapshots(network)` (таблица `validator_snapshots` ключуется по `vote_pubkey`, так что поиск по нему корректен); вызов `getPoolIndex` и `verdictsFor`; ответ `{ voteAccount, epoch, verdicts }`. Если валидатор в снапшотах не найден — 404.
 
-Метрики обязаны передаваться в `ValidatorMetrics` с `undefined` для полей, которых нет в источнике — подстановка «худших» значений создаёт ложные блокировки, и именно на этом пакет уже терял раунд. Поля: `activated_stake`, `commission`, `mev_commission_bps`, `epochs_active`, `skip_rate`, `vote_success`, `wiz_score_30d_mean`, `superminority`, `is_jito`.
+**Отображение метрик — точный список, отклонения запрещены.** Перепись полей реестра показала, что `auto`-правила используют десять полей, а `ValidatorData` в SolStat покрывает не все. Передавать `undefined` для непокрытых обязательно: подстановка «худших» значений создаёт ложные блокировки, и пакет на этом уже терял раунд.
+
+| Поле `ValidatorMetrics` | Источник в `ValidatorData` |
+|---|---|
+| `activated_stake` | `activatedStake` |
+| `commission` | `commission` |
+| `skip_rate` | `skipRate` |
+| `superminority` | `inSuperminority` |
+| `mev_commission_bps` | **`undefined`** — у SolStat нет |
+| `epochs_active` | **`undefined`** — у SolStat нет |
+| `is_jito` | **`undefined`** — у SolStat нет |
+| `vote_success` | **`undefined`** — см. запрет ниже |
+| `wiz_score_30d_mean` | **`undefined`** — см. запрет ниже |
+
+**Запрещено под видом этих полей передавать похожие.** `ValidatorData.totalScore` — это оценка validators.app, а не Wiz Score от Stakewiz; критерий STKE сравнивает с 90.83, то есть с порогом ранга 80 именно в шкале Stakewiz, и подстановка чужой шкалы даст уверенно неверный вердикт. `creditEfficiency` и `tvcPercent` семантически близки к `vote_success`, но не равны ему. Ни одно из трёх не подставлять.
+
+Следствие, которое надо принять осознанно: восемь из пятнадцати `auto`-критериев окажутся измеренными, семь — «не измерено». Это честный результат на имеющихся данных, а не недоделка. Полную картину даёт Task 8.
 
 - [ ] **Step 5: Запустить тесты**
 
@@ -819,6 +835,59 @@ Expected: зелено
 ```bash
 git add -A
 git commit -m "feat: show pool verdicts on the validator page"
+```
+
+---
+
+---
+
+### Task 8: Метрики Stakewiz для полноты вердиктов
+
+**Files:**
+- Create: `src/lib/validatorMetrics.ts`
+- Modify: `src/lib/db.ts` (таблица кэша метрик), `src/app/api/pools/[vote]/route.ts`
+- Test: `tests/validator-metrics.test.ts`
+
+**Interfaces:**
+- Consumes: `savePoolIndex`-подобный паттерн кэша из Task 3; `ValidatorMetrics` из пакета.
+- Produces: `getValidatorMetrics(network: Network, voteAccount: string): Promise<ValidatorMetrics>`.
+
+**Зачем задача существует.** После Task 5 семь из пятнадцати машинных критериев остаются неизмеренными, потому что `ValidatorData` в SolStat не содержит `mev_commission_bps`, `epochs_active`, `is_jito`, и не содержит Wiz Score в шкале Stakewiz. Именно из-за последнего STKE — единственный канал с реальной блокировкой у нашего валидатора — показывает «не измерено» вместо «не хватает 11 432 SOL до порога». Эта задача возвращает ту самую конкретику, ради которой инструмент и делался.
+
+- [ ] **Step 1: Написать падающий тест**
+
+`tests/validator-metrics.test.ts` должен покрыть: маппинг ответа Stakewiz в `ValidatorMetrics`; передачу `undefined` для отсутствующего в ответе поля (а не «худшего» значения); пустую или пробельную строку, приходящую как `undefined`; сохранение настоящего нуля как `0`; кэш-хит без повторного сетевого вызова; и очистку in-flight записи при отказе. Сеть подменяется через `vi.stubGlobal("fetch", …)` с восстановлением в `afterEach` — в сеть тесты не ходят.
+
+- [ ] **Step 2: Запустить тест, убедиться что падает**
+
+Run: `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 22 && npx vitest run tests/validator-metrics.test.ts`
+Expected: FAIL — модуль не существует
+
+- [ ] **Step 3: Реализовать загрузку и маппинг**
+
+Взять за образец `loadMetrics` в `cli/pool-fit.ts` пакета — там этот маппинг уже написан и уже проходил ревью, включая правку, запретившую подстановку худших значений. Скопировать семантику, не изобретая свою: отсутствующее, `null`, нечисловое и пробельное становится `undefined`; настоящий `0` остаётся `0`.
+
+- [ ] **Step 4: Добавить кэш метрик**
+
+Метрики меняются каждую эпоху, поэтому кэшировать в SQLite по паре (network, voteAccount) с полем epoch и тем же коалесингом in-flight запросов, что в `getPoolIndex` — Stakewiz отвечает на один валидатор быстро, но страница валидатора и страница пулов могут запросить одновременно.
+
+- [ ] **Step 5: Подключить к роуту**
+
+В `src/app/api/pools/[vote]/route.ts` заменить метрики из `ValidatorData` на `getValidatorMetrics`, оставив `activated_stake` и `commission` из локальных данных, если Stakewiz недоступен. При полном отказе Stakewiz роут обязан отвечать вердиктами на неполных метриках, а не 500 — «не измерено» полезнее ошибки.
+
+- [ ] **Step 6: Проверить вживую**
+
+```bash
+curl -s "http://localhost:3000/api/pools/94EhHE7MaKHq4p8oFADeyizDjwYwgFn1YBYGky8mR35z?network=mainnet" \
+  | python3 -c "import json,sys,collections; d=json.load(sys.stdin); print(collections.Counter(v['status'] for v in d['verdicts']))"
+```
+Expected: `Counter({'in': 6, 'eligible': 5, 'blocked': 1})` — то же распределение, что даёт CLI, и STKE со статусом `blocked`.
+
+- [ ] **Step 7: Коммит**
+
+```bash
+git add -A
+git commit -m "feat: fetch Stakewiz metrics so pool verdicts are fully measured"
 ```
 
 ---
