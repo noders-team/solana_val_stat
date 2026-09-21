@@ -10,12 +10,13 @@ let db: Database.Database | null = null;
 function getDb(): Database.Database {
   if (db) return db;
 
-  const dataDir = path.join(process.cwd(), "data");
+  const dbFile = process.env.SOLSTAT_DB_PATH ?? path.join(process.cwd(), "data", "validators.db");
+  const dataDir = path.dirname(dbFile);
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
-  db = new Database(path.join(dataDir, "validators.db"));
+  db = new Database(dbFile);
   db.pragma("journal_mode = WAL");
   db.pragma("busy_timeout = 5000");
 
@@ -68,6 +69,13 @@ function getDb(): Database.Database {
     CREATE TABLE IF NOT EXISTS trillium_cache (
       identity_pubkey TEXT PRIMARY KEY,
       data_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS pool_index_cache (
+      network TEXT PRIMARY KEY,
+      epoch INTEGER NOT NULL,
+      payload_json TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     );
   `);
@@ -420,6 +428,40 @@ export function loadTrilliumCache(identity: string): { data: TrilliumData; updat
     return { data: JSON.parse(row.data_json) as TrilliumData, updatedAt: row.updated_at };
   } catch (err) {
     console.error("[db] loadTrilliumCache error:", err);
+    return null;
+  }
+}
+
+// --- Pool Index Cache ---
+
+export function savePoolIndex(network: Network, epoch: number, payload: unknown): void {
+  try {
+    const d = getDb();
+    d.prepare(
+      `INSERT INTO pool_index_cache (network, epoch, payload_json, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(network) DO UPDATE SET
+         epoch = excluded.epoch,
+         payload_json = excluded.payload_json,
+         updated_at = excluded.updated_at`
+    ).run(network, epoch, JSON.stringify(payload), Date.now());
+  } catch (err) {
+    console.error("[db] savePoolIndex error:", err);
+  }
+}
+
+export function loadPoolIndex(
+  network: Network,
+): { epoch: number; payload: unknown; updatedAt: number } | null {
+  try {
+    const d = getDb();
+    const row = d
+      .prepare("SELECT epoch, payload_json, updated_at FROM pool_index_cache WHERE network = ?")
+      .get(network) as { epoch: number; payload_json: string; updated_at: number } | undefined;
+    if (!row) return null;
+    return { epoch: row.epoch, payload: JSON.parse(row.payload_json), updatedAt: row.updated_at };
+  } catch (err) {
+    console.error("[db] loadPoolIndex error:", err);
     return null;
   }
 }
