@@ -96,6 +96,42 @@ function fromJsonSafe(value: unknown): unknown {
   return value;
 }
 
+// Coalesces concurrent cold-cache refreshes onto a single in-flight fetch per
+// network — the same idiom as inFlightIdentities in solana.ts. Without this,
+// every concurrent visitor misses the cache at the same instant on every
+// epoch rollover (roughly every 2.5 days, since the cache key is the epoch)
+// and each runs the ~17.5MB getProgramAccounts call: a stampede against the
+// RPC endpoint at exactly the moment the page is already slowest.
+const inFlightPoolIndex: Partial<Record<Network, Promise<PoolIndex>>> = {};
+
+/**
+ * Runs the fetch/build/cache-write, coalescing concurrent callers for the
+ * same network onto one in-flight promise. Keyed on network only, not epoch,
+ * which is safe: the promise is cleared the instant it settles (success or
+ * failure, via .finally — a rejection must not poison the network forever),
+ * so it never survives past the request(s) that started it. If an epoch
+ * rollover happens mid-fetch, this promise still resolves to the epoch it
+ * was fetching for; the next caller compares its own fresh `fetchEpoch()`
+ * result against the cached epoch in getPoolIndex and triggers a new fetch
+ * if they differ, so a stale in-flight result can never be served across an
+ * epoch boundary.
+ */
+function fetchAndCacheIndex(network: Network, rpc: string, epoch: number): Promise<PoolIndex> {
+  const existing = inFlightPoolIndex[network];
+  if (existing) return existing;
+
+  const promise = (async () => {
+    const accounts = await fetchPoolAccounts(rpc, SPL_STAKE_POOL_PROGRAM_ID);
+    const index = buildPoolIndex(accounts);
+    savePoolIndex(network, epoch, toJsonSafe(index));
+    return index;
+  })().finally(() => {
+    delete inFlightPoolIndex[network];
+  });
+  inFlightPoolIndex[network] = promise;
+  return promise;
+}
+
 /**
  * Reads the pool index from cache, refetching only when the cached epoch is
  * behind the chain. getProgramAccounts on this program returns ~17.5MB in about
@@ -108,8 +144,5 @@ export async function getPoolIndex(network: Network): Promise<PoolIndex> {
   const cached = loadPoolIndex(network);
   if (cached && cached.epoch === epoch) return fromJsonSafe(cached.payload) as PoolIndex;
 
-  const accounts = await fetchPoolAccounts(rpc, SPL_STAKE_POOL_PROGRAM_ID);
-  const index = buildPoolIndex(accounts);
-  savePoolIndex(network, epoch, toJsonSafe(index));
-  return index;
+  return fetchAndCacheIndex(network, rpc, epoch);
 }

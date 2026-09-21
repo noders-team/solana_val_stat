@@ -138,4 +138,51 @@ describe("getPoolIndex", () => {
       raw.close();
     }
   });
+
+  it("coalesces two concurrent cold-cache calls into a single fetchPoolAccounts call", async () => {
+    const poolFit = await import("solana-pool-fit");
+    const fetchEpoch = vi.mocked(poolFit.fetchEpoch);
+    const fetchPoolAccounts = vi.mocked(poolFit.fetchPoolAccounts);
+    const buildPoolIndex = vi.mocked(poolFit.buildPoolIndex);
+    fetchEpoch.mockResolvedValue(1039);
+    fetchPoolAccounts.mockResolvedValue([]);
+    // A fresh object per call, not a fixed mockReturnValue: if the guard were
+    // missing and buildPoolIndex ran twice, `first` and `second` below would
+    // be two distinct objects and toBe(second) would catch it.
+    buildPoolIndex.mockImplementation(() => fakeIndex());
+
+    const { getPoolIndex } = await import("@/lib/pools");
+
+    // Two callers arriving before either resolves — the scenario at an
+    // epoch rollover on a public dashboard with concurrent visitors.
+    const [first, second] = await Promise.all([
+      getPoolIndex("mainnet"),
+      getPoolIndex("mainnet"),
+    ]);
+
+    expect(fetchPoolAccounts).toHaveBeenCalledTimes(1);
+    expect(first).toBe(second);
+  });
+
+  it("clears the in-flight entry after a rejected fetch, so the next call retries", async () => {
+    const poolFit = await import("solana-pool-fit");
+    const fetchEpoch = vi.mocked(poolFit.fetchEpoch);
+    const fetchPoolAccounts = vi.mocked(poolFit.fetchPoolAccounts);
+    const buildPoolIndex = vi.mocked(poolFit.buildPoolIndex);
+    fetchEpoch.mockResolvedValue(1039);
+    buildPoolIndex.mockImplementation(() => fakeIndex());
+    fetchPoolAccounts.mockRejectedValueOnce(new Error("RPC down"));
+    fetchPoolAccounts.mockResolvedValueOnce([]);
+
+    const { getPoolIndex } = await import("@/lib/pools");
+
+    await expect(getPoolIndex("mainnet")).rejects.toThrow("RPC down");
+    expect(fetchPoolAccounts).toHaveBeenCalledTimes(1);
+
+    // If the in-flight entry were not cleared on rejection, this call would
+    // hang on (or re-reject from) the dead promise instead of retrying.
+    const index = await getPoolIndex("mainnet");
+    expect(fetchPoolAccounts).toHaveBeenCalledTimes(2);
+    expect(index.pools).toHaveLength(1);
+  });
 });
