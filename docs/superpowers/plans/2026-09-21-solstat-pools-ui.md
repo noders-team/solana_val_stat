@@ -407,7 +407,7 @@ git commit -m "feat: cache the stake pool index per epoch in SQLite"
 
 **Interfaces:**
 - Consumes: `bundledRegistryDir`, `loadRegistry`, `buildPoolIndex`, `findMemberships`, `evaluatePool`, `fetchPoolAccounts`, `fetchEpoch`, `SPL_STAKE_POOL_PROGRAM_ID` из пакета; `savePoolIndex`/`loadPoolIndex` из Task 3.
-- Produces: `getPoolCatalogue(): PoolCatalogueEntry[]`, `getPoolIndex(network: Network): Promise<IndexedPoolLite[]>`, `getVerdicts(network: Network, voteAccount: string, metrics: ValidatorMetrics): Promise<PoolVerdict[]>`, тип `PoolCatalogueEntry`.
+- Produces: `getPoolCatalogue(): PoolCatalogueEntry[]`; `getPoolIndex(network: Network): Promise<PoolIndex>` (асинхронная, ходит в сеть только при промахе кэша); `verdictsFor(index: PoolIndex, metrics: ValidatorMetrics): PoolVerdict[]` (чистая, сети не касается — именно поэтому её можно тестировать на фикстуре); тип `PoolCatalogueEntry`. `PoolIndex`, `PoolVerdict`, `ValidatorMetrics` импортируются из пакета и здесь не переобъявляются.
 
 - [ ] **Step 1: Записать фикстуру индекса**
 
@@ -739,8 +739,9 @@ git commit -m "feat: add pools catalogue and verdict API routes"
 - [ ] **Step 4: Проверить вживую**
 
 ```bash
-npm run dev &
-sleep 10
+# Сервер разработки может быть уже поднят на :3000. Поднимать второй незачем —
+# Turbopack подхватывает изменения, включая переключение ветки.
+curl -s -o /dev/null --max-time 3 http://localhost:3000/ || { npm run dev & sleep 12; }
 for u in /mainnet/pools /testnet/pools; do
   echo "$u -> $(curl -s -o /dev/null -w '%{http_code}' -L http://localhost:3000$u)"
 done
