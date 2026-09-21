@@ -780,11 +780,16 @@ Expected: FAIL — `Cannot find module '../src/registry/load.js'`
 import { z } from "zod";
 
 /** Comparison available to `kind: auto` criteria. */
-export const ruleSchema = z.object({
-  field: z.string().min(1),
-  op: z.enum([">=", "<=", ">", "<", "==", "!="]),
-  value: z.union([z.number(), z.string(), z.boolean()]),
-});
+export const ruleSchema = z
+  .object({
+    field: z.string().min(1),
+    op: z.enum([">=", "<=", ">", "<", "==", "!="]),
+    value: z.union([z.number(), z.string(), z.boolean()]),
+  })
+  .refine((r) => ![">=", "<=", ">", "<"].includes(r.op) || typeof r.value === "number", {
+    message: "an ordering operator requires a numeric value",
+    path: ["value"],
+  });
 
 /**
  * Every criterion carries its own provenance. The date lives on the field,
@@ -1448,10 +1453,22 @@ export function evaluateRule(
   switch (rule.op) {
     case "==": return actual === rule.value;
     case "!=": return actual !== rule.value;
-    case ">=": return Number(actual) >= Number(rule.value);
-    case "<=": return Number(actual) <= Number(rule.value);
-    case ">": return Number(actual) > Number(rule.value);
-    case "<": return Number(actual) < Number(rule.value);
+    default: break;
+  }
+
+  // Ordering operators coerce. A value that is not a number yields NaN, and every
+  // comparison against NaN is false — which the caller would record as a measured
+  // failure and report as a blocker the operator never actually had. An
+  // incomparable value is unmeasured, not failed.
+  const left = Number(actual);
+  const right = Number(rule.value);
+  if (Number.isNaN(left) || Number.isNaN(right)) return null;
+
+  switch (rule.op) {
+    case ">=": return left >= right;
+    case "<=": return left <= right;
+    case ">": return left > right;
+    case "<": return left < right;
   }
 }
 ```
