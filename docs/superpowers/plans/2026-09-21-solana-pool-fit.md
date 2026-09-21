@@ -1124,9 +1124,10 @@ application: form
 application_url: https://docs.jagpool.xyz/
 criteria:
   - id: stake_or_sfdp
-    kind: auto
-    rule: { field: activated_stake, op: ">=", value: 40000 }
-    note: SFDP membership also satisfies this
+    kind: attested
+    note: either 40000 SOL staked or SFDP membership qualifies; the rule model
+      evaluates one field at a time and carries no SFDP metric, so an auto rule
+      on stake alone would falsely block an SFDP member below the threshold
     source_url: https://docs.jagpool.xyz/
     verified_at: 2026-09-21
   - id: regional_presence
@@ -1178,9 +1179,9 @@ criteria:
     source_url: https://aeropool.io/apply
     verified_at: 2026-09-21
   - id: commission_guidance
-    kind: auto
-    rule: { field: commission, op: "<=", value: 5 }
-    note: 5% inflation and 10% MEV are guidance, not a hard requirement
+    kind: attested
+    note: 5% inflation and 10% MEV are guidance, not a hard requirement, so this
+      must not produce a blocked verdict
     source_url: https://aeropool.io/apply
     verified_at: 2026-09-21
 ```
