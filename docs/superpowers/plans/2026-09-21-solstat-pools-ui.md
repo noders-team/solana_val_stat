@@ -291,7 +291,7 @@ git commit -m "chore: add solana-pool-fit dependency, vitest and supportsPools f
 
 `tests/db-pools.test.ts`:
 ```typescript
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -299,7 +299,12 @@ import { join } from "node:path";
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "solstat-db-"));
+  // SOLSTAT_DB_PATH is the full path to the database FILE, not its directory.
   process.env.SOLSTAT_DB_PATH = join(dir, "test.db");
+  // db.ts caches the connection in a module-level singleton, and vitest isolates
+  // per file rather than per test — without this reset every test after the first
+  // would keep using the first temp database and the env var would look ignored.
+  vi.resetModules();
 });
 afterEach(() => {
   delete process.env.SOLSTAT_DB_PATH;
@@ -354,7 +359,24 @@ Expected: FAIL — `savePoolIndex` не экспортирован
     );
 ```
 
-Если путь к базе в `db.ts` захардкожен, вынести его в `process.env.SOLSTAT_DB_PATH ?? <текущее значение>` — без этого тест не сможет работать на временной базе. Существующее поведение при незаданной переменной обязано остаться прежним.
+**Правка пути к базе — самое рискованное изменение во всём плане.** Сейчас `getDb()` в `src/lib/db.ts` делает так:
+
+```typescript
+  const dataDir = path.join(process.cwd(), "data");
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+  db = new Database(path.join(dataDir, "validators.db"));
+```
+
+Переменная `SOLSTAT_DB_PATH` задаёт **полный путь к файлу** базы, а не каталог. Реализация обязана вывести каталог из этого пути и создать именно его, иначе получится `test.db/validators.db`:
+
+```typescript
+  const dbFile = process.env.SOLSTAT_DB_PATH ?? path.join(process.cwd(), "data", "validators.db");
+  const dataDir = path.dirname(dbFile);
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+  db = new Database(dbFile);
+```
+
+При незаданной переменной путь обязан совпадать с текущим до символа: `<cwd>/data/validators.db`. Живая база там уже лежит и занимает 5.1 МБ — ошибка здесь означает, что прод потеряет данные из вида и начнёт с пустой базы. Соединение кэшируется в синглтоне `db` на уровне модуля, поэтому переменная читается один раз за процесс; это нормально для прода и именно поэтому тест вызывает `vi.resetModules()`.
 
 - [ ] **Step 4: Добавить save/load**
 
