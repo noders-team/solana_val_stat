@@ -278,7 +278,11 @@ describe("decodeValidatorList", () => {
     expect(list).not.toBeNull();
     expect(list!.entries.length).toBe(list!.len);
     expect(list!.entries.length).toBeGreaterThan(600);
-    for (const e of list!.entries) expect(e.voteAccount).toHaveLength(44);
+    // base58 of a 32-byte key is 43 or 44 chars: log58(2**256) is about 43.7.
+    for (const e of list!.entries) {
+      expect(e.voteAccount.length).toBeGreaterThanOrEqual(43);
+      expect(e.voteAccount.length).toBeLessThanOrEqual(44);
+    }
   });
 
   it("finds NODERS with the known active stake", () => {
@@ -288,7 +292,9 @@ describe("decodeValidatorList", () => {
       (e) => e.voteAccount === "94EhHE7MaKHq4p8oFADeyizDjwYwgFn1YBYGky8mR35z",
     );
     expect(me).toBeDefined();
-    expect(Number(me!.activeStakeLamports / 1_000_000_000n)).toBe(31_901);
+    // Round rather than truncate: the on-chain value is 31_900_567_455_946
+    // lamports, and Tasks 2 and 6 assert the rounded 31_901.
+    expect(Math.round(Number(me!.activeStakeLamports) / 1e9)).toBe(31_901);
   });
 });
 ```
