@@ -430,7 +430,7 @@ export function decodeValidatorList(data: Buffer): ValidatorList | null {
 - [ ] **Step 8: Запустить тесты, убедиться что проходят**
 
 Run: `npx vitest run tests/decode.test.ts`
-Expected: PASS, 4 теста
+Expected: PASS, все тесты зелёные
 
 - [ ] **Step 9: Коммит**
 
@@ -630,7 +630,7 @@ export function findMemberships(index: PoolIndex, voteAccount: string): Membersh
 - [ ] **Step 5: Запустить тесты, убедиться что проходят**
 
 Run: `npx vitest run`
-Expected: PASS, 8 тестов
+Expected: PASS, все тесты зелёные
 
 - [ ] **Step 6: Коммит**
 
@@ -891,7 +891,7 @@ export function findStale(
 - [ ] **Step 6: Запустить тесты, убедиться что проходят**
 
 Run: `npx vitest run`
-Expected: PASS, 13 тестов
+Expected: PASS, все тесты зелёные
 
 - [ ] **Step 7: Коммит**
 
@@ -1272,7 +1272,7 @@ criteria:
 - [ ] **Step 4: Запустить тесты, убедиться что проходят**
 
 Run: `npx vitest run`
-Expected: PASS, 17 тестов
+Expected: PASS, все тесты зелёные
 
 - [ ] **Step 5: Коммит**
 
@@ -1519,7 +1519,7 @@ export function evaluatePool(
 - [ ] **Step 5: Запустить тесты, убедиться что проходят**
 
 Run: `npx vitest run`
-Expected: PASS, 26 тестов
+Expected: PASS, все тесты зелёные
 
 - [ ] **Step 6: Коммит**
 
@@ -1768,7 +1768,7 @@ if (command === "check" && arg) {
 - [ ] **Step 5: Запустить все тесты с покрытием**
 
 Run: `npx vitest run --coverage`
-Expected: PASS, 31 тест, покрытие ≥80% по всем четырём метрикам
+Expected: PASS, все тесты зелёные, покрытие ≥80% по всем четырём метрикам
 
 - [ ] **Step 6: Проверить CLI вживую**
 
