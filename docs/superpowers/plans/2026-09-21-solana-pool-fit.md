@@ -515,6 +515,20 @@ export interface RawAccount {
 }
 
 /**
+ * RPC URLs routinely carry credentials: an `api-key` query parameter (Helius),
+ * a token path segment (QuickNode), a key in the path (Alchemy). This package is
+ * public and its errors end up pasted into bug reports, so an error must never
+ * contain the URL itself — the host alone identifies which endpoint failed.
+ */
+function describeEndpoint(rpcUrl: string): string {
+  try {
+    return new URL(rpcUrl).host;
+  } catch {
+    return "the configured RPC endpoint";
+  }
+}
+
+/**
  * The only function in this package that touches the network.
  * Everything downstream is a pure function over RawAccount[], which is what
  * keeps the test suite offline.
@@ -535,7 +549,9 @@ export async function fetchPoolAccounts(
   });
 
   if (!res.ok) {
-    throw new Error(`RPC ${rpcUrl} returned HTTP ${res.status} for program ${programId}`);
+    throw new Error(
+      `RPC ${describeEndpoint(rpcUrl)} returned HTTP ${res.status} for program ${programId}`,
+    );
   }
 
   const body = (await res.json()) as { result?: RawAccount[]; error?: { message: string } };
