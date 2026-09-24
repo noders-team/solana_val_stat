@@ -57,13 +57,13 @@ function InlineAddress({ label, value }: { label: string; value: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 group bg-canvas border border-brand/20 hover:border-brand/40 rounded px-2 py-1 transition-colors"
+      className="inline-address flex items-center gap-1.5 group bg-canvas border border-brand/20 hover:border-brand/40 rounded px-2 py-1 transition-colors"
       title="Click to copy"
     >
       <span className="text-brand/60 text-[10px] uppercase tracking-wider flex-shrink-0 w-10 text-left">
         {label}
       </span>
-      <span className="font-mono text-[11px] text-ink group-hover:text-ink transition-colors truncate max-w-[180px] sm:max-w-none">
+      <span className="inline-address-value font-mono text-[11px] text-ink group-hover:text-ink transition-colors truncate max-w-[180px] sm:max-w-none">
         {value}
       </span>
       <span className={`text-[10px] w-3 ${copied ? "text-brand" : "text-transparent group-hover:text-muted"} transition-colors`}>
@@ -362,7 +362,7 @@ export default function ValidatorDetail({
           </div>
 
           {/* Right: addresses + actions */}
-          <div className="flex-shrink-0 flex flex-col items-start sm:items-end gap-1 w-full sm:w-auto">
+          <div className="detail-addresses flex-shrink-0 flex flex-col items-start sm:items-end gap-1">
             <InlineAddress label="Vote" value={v.votePubkey} />
             <InlineAddress label="Identity" value={v.nodePubkey} />
             <div className="flex items-center gap-2 mt-0.5">
