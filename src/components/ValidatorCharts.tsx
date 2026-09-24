@@ -61,11 +61,11 @@ export function TvcBatchChart({ batches }: { batches: Batch[] }) {
     <div className="tvc-plot">
       <div className="tvc-axis"><span>{high.toFixed(1)}%</span><span>{((high+low)/2).toFixed(1)}%</span><span>{low.toFixed(1)}%</span></div>
       <svg viewBox="0 0 800 144" preserveAspectRatio="none" aria-label="Interval TVC compared with the network best">
-        {[high, (high+low)/2, low].map(value => <line key={value} x1="0" x2="800" y1={y(value)} y2={y(value)} stroke="#e7ece8" />)}
-        <line x1="0" x2="800" y1={y(100)} y2={y(100)} stroke="#9caea3" strokeDasharray="5 5" />
-        <path d={path} stroke="#24634c" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" />
+        {[high, (high+low)/2, low].map(value => <line key={value} x1="0" x2="800" y1={y(value)} y2={y(value)} stroke="var(--color-line-soft)" />)}
+        <line x1="0" x2="800" y1={y(100)} y2={y(100)} stroke="var(--color-brand-soft)" strokeDasharray="5 5" />
+        <path d={path} stroke="var(--color-chart)" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" />
         {points.map(point => <g key={point.timestamp}>
-          {point.percent !== null && <circle cx={x(point.timestamp)} cy={y(point.percent)} r={active.timestamp === point.timestamp ? 4 : 2} fill="#24634c" />}
+          {point.percent !== null && <circle cx={x(point.timestamp)} cy={y(point.percent)} r={active.timestamp === point.timestamp ? 4 : 2} fill="var(--color-chart)" />}
           <rect x={x(point.timestamp)-9} y="0" width="18" height="144" fill="transparent" tabIndex={0} role="button" aria-label={`${time(point.timestamp)}, TVC ${point.percent === null ? "unavailable" : `${point.percent.toFixed(2)}%`}`} onFocus={() => setSelected(point.timestamp)} onMouseEnter={() => setSelected(point.timestamp)} onClick={() => setSelected(point.timestamp)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(point.timestamp); } }} />
         </g>)}
       </svg>

@@ -436,7 +436,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 setShowDelinquent(e.target.checked);
                 setPage(0);
               }}
-              className="appearance-none w-4 h-4 rounded border border-line bg-surface checked:bg-brand checked:border-brand focus:ring-[#14f195] focus:ring-offset-0 relative cursor-pointer
+              className="appearance-none w-4 h-4 rounded border border-line bg-surface checked:bg-brand-fill checked:border-brand-fill focus:ring-brand focus:ring-offset-0 relative cursor-pointer
                 after:content-[''] after:absolute after:inset-0 after:flex after:items-center after:justify-center
                 checked:after:content-['✓'] after:text-[10px] after:text-white after:font-bold after:leading-4 after:text-center"
             />
@@ -454,7 +454,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
           >
             {showFilters ? "Hide filters" : "Show filters"}
             {activeFiltersCount > 0 && (
-              <span className="bg-brand text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+              <span className="bg-brand-fill text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                 {activeFiltersCount}
               </span>
             )}
