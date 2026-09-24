@@ -61,8 +61,12 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
     return () => clearInterval(interval);
   }, [fetchData]);
 
+  if (loading && !data && !error) {
+    return <main className="site-page validator-profile-page page-initial-loading"><BrandLoader label="Loading validator profile…" /></main>;
+  }
+
   return (
-    <main className={`site-page validator-profile-page${loading && !data ? " page-initial-loading" : ""}`}>
+    <main className="site-page validator-profile-page validator-profile-ready">
       {/* Header */}
       <div className="profile-page-toolbar">
         <div className="profile-page-context">
@@ -111,9 +115,6 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
           </Link>
         </div>
       )}
-
-      {/* Initial loading */}
-      {loading && !data && <BrandLoader />}
 
       {/* Content */}
       {data && (

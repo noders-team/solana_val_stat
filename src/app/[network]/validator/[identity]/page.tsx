@@ -53,5 +53,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ValidatorPage({ params }: PageProps) {
   const { network, identity } = await params;
   if (!isValidNetwork(network)) notFound();
-  return <ValidatorPageClient identity={identity} />;
+  return <ValidatorPageClient key={`${network}-${identity}`} identity={identity} />;
 }

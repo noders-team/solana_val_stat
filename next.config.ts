@@ -10,6 +10,9 @@ const networkPattern = NETWORK_KEYS.join("|");
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "prod-validators.nyc3.digitaloceanspaces.com" }],
+  },
   async redirects() {
     return [
       // Each network has its own path; the root goes to the default network.
