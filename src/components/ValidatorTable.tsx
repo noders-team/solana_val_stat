@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import type { ValidatorData, SortParam, SortDirection, NetworkStats, EpochInfo } from "@/lib/types";
 import ValidatorModal from "./ValidatorModal";
+import ValidatorAvatar from "./ValidatorAvatar";
 
 /**
  * Header cells get a solid background because the header is shifted over the
@@ -150,26 +151,6 @@ function SortIcon({
     <span className="text-brand ml-1">
       {direction === "asc" ? "\u25B2" : "\u25BC"}
     </span>
-  );
-}
-
-function Avatar({ url, name }: { url: string | null; name: string | null }) {
-  if (url) {
-    return (
-      <img
-        src={url}
-        alt={name || "validator"}
-        className="w-7 h-7 rounded-full flex-shrink-0 bg-subtle object-cover"
-        onError={(e) => {
-          (e.target as HTMLImageElement).style.display = "none";
-        }}
-      />
-    );
-  }
-  return (
-    <div className="w-7 h-7 rounded-full flex-shrink-0 bg-gradient-to-br from-brand/30 to-brand-soft/30 flex items-center justify-center text-[10px] text-ink font-bold">
-      {(name || "?")[0].toUpperCase()}
-    </div>
   );
 }
 
@@ -643,7 +624,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                     .table-row-glow in globals.css), so no double tint. */}
                 <td className="px-2 sm:px-3 py-3 sticky left-0 z-10 bg-inherit">
                   <div className="flex items-center gap-2.5">
-                    <Avatar url={v.avatarUrl} name={v.name} />
+                    <ValidatorAvatar url={v.avatarUrl} name={v.name} size={28} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-ink text-xs font-medium truncate max-w-[120px] sm:max-w-[180px]">

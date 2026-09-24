@@ -6,5 +6,6 @@ import type { ReactNode } from "react";
 export default function RouteFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
-  return <div key={pathname} className="route-frame">{children}</div>;
+  const isValidatorProfile = pathname.split("/")[2] === "validator";
+  return <div key={pathname} className={`route-frame${isValidatorProfile ? " route-frame-validator" : ""}`}>{children}</div>;
 }

@@ -18,7 +18,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
     <Link href="/mainnet/pools" className="pool-back-link">All stake pools</Link>
     <header className="pool-overview-header">
       <div className="pool-overview-identity">
-      <div className={`pool-logo${pool === "firedancer" ? " pool-logo-wide" : pool === "doublezero" ? " pool-logo-wordmark" : ""}`}><Image src={profile.logo} alt="" width={100} height={48} unoptimized /></div>
+      <div className={`pool-logo${pool === "firedancer" ? " pool-logo-wide" : pool === "doublezero" ? " pool-logo-wordmark" : ""}`}><Image src={profile.logo} alt="" width={100} height={48} unoptimized={/\.(svg|ico)$/.test(profile.logo)} priority /></div>
       <div><p className="pool-detail-eyebrow">{profile.symbol} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</p><h1 className="page-title">{entry.label.replace(/\s*\(.*\)$/, "")}</h1></div>
       </div>
       <nav className="pool-detail-links" aria-label="Official pool links">{links.map(([url, label]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}</nav>

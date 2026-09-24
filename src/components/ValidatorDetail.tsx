@@ -1,6 +1,7 @@
 "use client";
 
 import BrandLoader from "@/components/BrandLoader";
+import ValidatorAvatar from "@/components/ValidatorAvatar";
 
 import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -297,20 +298,7 @@ export default function ValidatorDetail({
       <div className="detail-identity">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           {/* Avatar */}
-          {v.avatarUrl ? (
-            <img
-              src={v.avatarUrl}
-              alt={v.name || "validator"}
-              className="w-12 h-12 rounded-full bg-subtle object-cover flex-shrink-0"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          ) : (
-            <div className="w-12 h-12 rounded-full flex-shrink-0 bg-subtle flex items-center justify-center text-lg text-ink font-bold">
-              {(v.name || "?")[0].toUpperCase()}
-            </div>
-          )}
+          <ValidatorAvatar url={v.avatarUrl} name={v.name} size={48} eager />
 
           {/* Left: name + meta */}
           <div className="min-w-0 flex-1">

@@ -2,17 +2,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BrandLoader from "@/components/BrandLoader";
+import ValidatorAvatar from "@/components/ValidatorAvatar";
 
 type Member = { voteAccount: string; identity: string | null; name: string | null; avatarUrl: string | null; activeSol: number; transientSol: number };
 type Result = { status: "available" | "unavailable" | "unsupported"; epoch?: number; totalSol?: number; members?: Member[] };
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
-function MemberAvatar({ url, name }: { url: string | null; name: string }) {
-  const [failed, setFailed] = useState(false);
-  return <span className="pool-member-avatar" aria-hidden="true">
-    {url && !failed ? <img src={url} alt="" onError={() => setFailed(true)} /> : <span>{name.charAt(0).toUpperCase()}</span>}
-  </span>;
-}
 
 export default function PoolMembers({ pool }: { pool: string }) {
   const [result, setResult] = useState<Result | null>(null);
@@ -46,7 +40,7 @@ export default function PoolMembers({ pool }: { pool: string }) {
       <div className="pool-member-search-field"><label htmlFor="pool-member-search">Search validators</label><div><input id="pool-member-search" type="search" className="pool-member-search" placeholder="Name or address" value={query} onChange={e => { setQuery(e.target.value); setVisibleCount(25); }} />{query && <button type="button" onClick={() => setQuery("")}>Clear</button>}</div></div></div>
       <div className="pool-member-table"><table><thead><tr>{([ ["name", "Validator"], ["activeSol", "Active SOL"], ["transientSol", "Transient SOL"] ] as const).map(([key, label]) => <th key={key} aria-sort={sort.key === key ? sort.ascending ? "ascending" : "descending" : "none"}><button type="button" onClick={() => changeSort(key)}>{label}</button></th>)}</tr></thead><tbody>{members.slice(0, visibleCount).map(v => {
         const displayName = v.name || v.identity || v.voteAccount;
-        return <tr key={v.voteAccount} className="pool-member-row"><td><div className="pool-member-identity"><MemberAvatar url={v.avatarUrl} name={displayName} /><div className="pool-member-identity-text">{v.identity ? <Link className="pool-member-row-link" href={`/mainnet/validator/${v.identity}`} aria-label={`Open validator ${displayName}`}>{displayName}</Link> : <a className="pool-member-row-link" href={`https://explorer.solana.com/address/${v.voteAccount}`} target="_blank" rel="noopener noreferrer" aria-label={`Open vote account ${v.voteAccount} in Solana Explorer`}>{displayName}</a>}<small>{v.voteAccount}</small></div></div></td><td data-label="Active SOL">{number.format(v.activeSol)}</td><td data-label="Transient SOL">{number.format(v.transientSol)}</td></tr>;
+        return <tr key={v.voteAccount} className="pool-member-row"><td><div className="pool-member-identity"><ValidatorAvatar url={v.avatarUrl} name={displayName} /><div className="pool-member-identity-text">{v.identity ? <Link className="pool-member-row-link" href={`/mainnet/validator/${v.identity}`} aria-label={`Open validator ${displayName}`}>{displayName}</Link> : <a className="pool-member-row-link" href={`https://explorer.solana.com/address/${v.voteAccount}`} target="_blank" rel="noopener noreferrer" aria-label={`Open vote account ${v.voteAccount} in Solana Explorer`}>{displayName}</a>}<small>{v.voteAccount}</small></div></div></td><td data-label="Active SOL">{number.format(v.activeSol)}</td><td data-label="Transient SOL">{number.format(v.transientSol)}</td></tr>;
       })}</tbody></table></div>
       {members.length > visibleCount && <button className="pool-retry" onClick={() => setVisibleCount(count => count + 25)}>Show more validators ({Math.min(visibleCount, members.length)} of {members.length})</button>}
       <p className="pool-table-footnote">On-chain list, including validators with no active delegation. Names and logos come from the latest local snapshot. Rows without a known validator identity open the vote account in Solana Explorer.</p>

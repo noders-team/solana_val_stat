@@ -40,7 +40,7 @@ export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatal
       return <article key={entry.pool} className="pool-card">
         <Link href={`/mainnet/pools/${entry.pool}`} className="pool-card-heading">
           <div className={`pool-logo${entry.pool === "firedancer" ? " pool-logo-wide" : entry.pool === "doublezero" ? " pool-logo-wordmark" : ""}`}>
-            {profile?.logo && <Image src={profile.logo} alt={`${entry.label} logo`} width={["firedancer", "doublezero"].includes(entry.pool) ? 100 : 48} height={48} unoptimized />}
+            {profile?.logo && <Image src={profile.logo} alt={`${entry.label} logo`} width={["firedancer", "doublezero"].includes(entry.pool) ? 100 : 48} height={48} unoptimized={/\.(svg|ico)$/.test(profile.logo)} loading="lazy" decoding="async" />}
           </div>
           <div><h2>{entry.label.replace(/\s*\(.*\)$/, "")}</h2><span>{profile?.symbol ?? entry.kind} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</span></div>
         </Link>
