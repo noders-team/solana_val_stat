@@ -22,6 +22,7 @@ export interface PoolCatalogueEntry {
   kind: "pool" | "program";
   application: "none" | "form" | "invite";
   applicationUrl?: string;
+  criteria?: { id: string; sourceUrl: string }[];
   criteriaTotal: number;
   criteriaCounts: { auto: number; attested: number; human: number };
   oldestVerifiedAt: string;
@@ -46,6 +47,7 @@ export function getPoolCatalogue(): PoolCatalogueEntry[] {
       kind: entry.kind,
       application: entry.application,
       applicationUrl: entry.application_url,
+      criteria: entry.criteria.map((criterion) => ({ id: criterion.id, sourceUrl: criterion.source_url })),
       criteriaTotal: entry.criteria.length,
       criteriaCounts: counts,
       oldestVerifiedAt: entry.criteria.map((c) => c.verified_at).sort()[0] ?? "1970-01-01",
@@ -147,4 +149,8 @@ export async function getPoolIndex(network: Network): Promise<PoolIndex> {
   if (cached && cached.epoch === epoch) return fromJsonSafe(cached.payload) as PoolIndex;
 
   return fetchAndCacheIndex(network, rpc, epoch);
+}
+
+export function getPoolEntry(slug: string) {
+  return registry().find(entry => entry.pool === slug);
 }

@@ -155,8 +155,8 @@ export default function StakeForm({
     });
 
     return (
-      <div className="bg-[#0d1117] rounded-lg p-4 mt-4">
-        <div className="text-gray-400 text-xs mb-3">
+      <div className="bg-canvas rounded-lg p-4 mt-4">
+        <div className="text-ink text-xs mb-3">
           Connect your wallet to stake SOL with this validator.
         </div>
         <div className="flex flex-wrap gap-2">
@@ -165,7 +165,7 @@ export default function StakeForm({
               key={w.adapter.name}
               onClick={() => select(w.adapter.name)}
               disabled={connecting}
-              className="flex items-center gap-2 px-4 py-2 text-sm bg-[#1a1f2e] border border-[#14f195]/40 rounded-lg text-[#14f195] hover:bg-[#14f195]/10 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 text-sm bg-surface border border-brand/40 rounded-lg text-brand hover:bg-brand/10 transition-colors disabled:opacity-50"
             >
               {w.adapter.icon && (
                 <img src={w.adapter.icon} alt={w.adapter.name} className="w-4 h-4" />
@@ -174,13 +174,13 @@ export default function StakeForm({
             </button>
           ))}
           {installable.length === 0 && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-muted">
               No wallets detected.{" "}
               <a
                 href="https://phantom.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#14f195] hover:underline"
+                className="text-brand hover:underline"
               >
                 Install Phantom
               </a>
@@ -194,14 +194,14 @@ export default function StakeForm({
   // Success
   if (status === "success") {
     return (
-      <div className="bg-[#0d1117] rounded-lg p-4 mt-4">
+      <div className="bg-canvas rounded-lg p-4 mt-4">
         <div className="flex items-center gap-2 mb-2">
-          <span className="w-2 h-2 rounded-full bg-[#14f195]" />
-          <span className="text-[#14f195] text-sm font-medium">
+          <span className="w-2 h-2 rounded-full bg-brand" />
+          <span className="text-brand text-sm font-medium">
             Stake Successful!
           </span>
         </div>
-        <p className="text-gray-400 text-xs mb-2">
+        <p className="text-ink text-xs mb-2">
           {amountNum > 0 ? `Staked ${amountNum.toFixed(4)} SOL to ` : "Staked to "}
           {validatorName || votePubkey.slice(0, 8) + "..."}.
           Stake will activate at the start of the next epoch.
@@ -211,14 +211,14 @@ export default function StakeForm({
             href={explorerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-[#14f195] hover:underline font-mono break-all"
+            className="text-[11px] text-brand hover:underline font-mono break-all"
           >
             View on Solscan &#x2197;
           </a>
         )}
         <button
           onClick={onClose}
-          className="mt-3 text-xs text-gray-500 hover:text-gray-300 transition-colors"
+          className="mt-3 text-xs text-muted hover:text-ink transition-colors"
         >
           Close
         </button>
@@ -227,11 +227,11 @@ export default function StakeForm({
   }
 
   return (
-    <div className="bg-[#0d1117] rounded-lg p-4 mt-4">
+    <div className="bg-canvas rounded-lg p-4 mt-4">
       {/* Testnet warning */}
       {network === "testnet" && (
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-yellow-400 text-[11px]">
+          <span className="text-yellow-700 text-[11px]">
             You are on Testnet. Staked SOL has no real value.
           </span>
         </div>
@@ -240,7 +240,7 @@ export default function StakeForm({
       {/* Superminority warning */}
       {inSuperminority && (
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-yellow-400 text-[11px]">
+          <span className="text-yellow-700 text-[11px]">
             This validator already has a large amount of stake. To help decentralize the network, consider staking with a smaller validator instead.
           </span>
         </div>
@@ -249,18 +249,18 @@ export default function StakeForm({
       {/* Info row */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 text-center">
         <div>
-          <div className="text-gray-600 text-[9px] uppercase">Balance</div>
-          <div className="text-white text-xs sm:text-sm font-mono">
+          <div className="text-muted text-[11px] uppercase">Balance</div>
+          <div className="text-ink text-xs sm:text-sm font-mono">
             {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
           </div>
         </div>
         <div>
-          <div className="text-gray-600 text-[9px] uppercase">Commission</div>
-          <div className="text-white text-xs sm:text-sm font-mono">{commission}%</div>
+          <div className="text-muted text-[11px] uppercase">Commission</div>
+          <div className="text-ink text-xs sm:text-sm font-mono">{commission}%</div>
         </div>
         <div>
-          <div className="text-gray-600 text-[9px] uppercase">Est. APY</div>
-          <div className="text-[#14f195] text-xs sm:text-sm font-mono">
+          <div className="text-muted text-[11px] uppercase">Est. APY</div>
+          <div className="text-brand text-xs sm:text-sm font-mono">
             {estimatedAPY !== null ? `${estimatedAPY.toFixed(2)}%` : "N/A"}
           </div>
         </div>
@@ -277,12 +277,12 @@ export default function StakeForm({
           onChange={(e) => setAmount(e.target.value)}
           placeholder={`Min ${STAKE_RENT_EXEMPT} SOL`}
           disabled={status !== "idle" && status !== "error"}
-          className="w-full bg-[#1a1f2e] border border-gray-700 rounded-lg px-4 py-3 text-white text-sm font-mono focus:outline-none focus:border-[#14f195]/50 placeholder-gray-600 disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-full bg-surface border border-line rounded-lg px-4 py-3 text-ink text-sm font-mono focus:outline-none focus:border-brand/50 placeholder-muted disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         <button
           onClick={() => setAmount(maxStake.toFixed(4))}
           disabled={status !== "idle" && status !== "error"}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-[#14f195] bg-[#14f195]/10 px-2 py-1 rounded hover:bg-[#14f195]/20 transition-colors disabled:opacity-50"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-brand bg-brand/10 px-2 py-1 rounded hover:bg-brand/20 transition-colors disabled:opacity-50"
         >
           MAX
         </button>
@@ -290,12 +290,12 @@ export default function StakeForm({
 
       {/* Validation hints */}
       {amount && amountNum < STAKE_RENT_EXEMPT && (
-        <p className="text-red-400 text-[11px] mb-2">
+        <p className="text-red-700 text-[11px] mb-2">
           Minimum stake is {STAKE_RENT_EXEMPT} SOL (rent-exempt).
         </p>
       )}
       {amount && amountNum > maxStake && balance !== null && (
-        <p className="text-red-400 text-[11px] mb-2">
+        <p className="text-red-700 text-[11px] mb-2">
           Exceeds max ({maxStake.toFixed(4)} SOL). {FEE_RESERVE} SOL reserved for fees.
         </p>
       )}
@@ -303,7 +303,7 @@ export default function StakeForm({
       {/* Error message */}
       {status === "error" && errorMsg && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-red-400 text-[11px] break-all">{errorMsg}</span>
+          <span className="text-red-700 text-[11px] break-all">{errorMsg}</span>
         </div>
       )}
 
@@ -311,7 +311,7 @@ export default function StakeForm({
       <button
         onClick={handleStake}
         disabled={!isValid || (status !== "idle" && status !== "error")}
-        className="w-full py-3 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-[#14f195] text-[#0d1117] hover:bg-[#14f195]/90"
+        className="w-full py-3 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-brand text-white hover:bg-brand/90"
       >
         {status === "building"
           ? "Building Transaction..."
@@ -324,7 +324,7 @@ export default function StakeForm({
 
       <button
         onClick={onClose}
-        className="w-full mt-2 py-2 text-xs text-gray-500 hover:text-gray-300 transition-colors"
+        className="w-full mt-2 py-2 text-xs text-muted hover:text-ink transition-colors"
       >
         Cancel
       </button>

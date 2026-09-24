@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { NextConfig } from "next";
 
 // Keep in sync with src/lib/networks.ts (NETWORK_LIST keys / DEFAULT_NETWORK).
@@ -11,16 +10,6 @@ const networkPattern = NETWORK_KEYS.join("|");
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3"],
-  // solana-pool-fit is a `file:../solana-pool-fit` dependency, symlinked in
-  // node_modules from OUTSIDE this project's root (../solana-pool-fit).
-  // Plain Node (and thus vitest/tsc) follows the symlink fine, but both
-  // Next.js bundlers refuse to resolve files above their configured root:
-  // `experimental.externalDir` is webpack's escape hatch, `turbopack.root`
-  // is Turbopack's (this project runs Turbopack by default in dev/build).
-  // Without both, any route importing src/lib/pools.ts 500s with "Module
-  // not found: Can't resolve 'solana-pool-fit'".
-  experimental: { externalDir: true },
-  turbopack: { root: path.join(__dirname, "..") },
   async redirects() {
     return [
       // Each network has its own path; the root goes to the default network.

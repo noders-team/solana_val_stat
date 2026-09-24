@@ -19,7 +19,7 @@
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "solana-pool-fit": "file:../solana-pool-fit"
+    "solana-pool-fit": "file:vendor/solana-pool-fit-0.1.0.tgz"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

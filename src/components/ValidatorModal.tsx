@@ -54,22 +54,22 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
       onClick={onClose}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm modal-backdrop" />
+      <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm modal-backdrop" />
 
       {/* Modal wrapper — relative for close button positioning */}
       <div className="relative w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
         {/* Close button — outside modal, top-right corner */}
         <button
           onClick={onClose}
-          className="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-[#1a1f2e] border border-gray-600 text-gray-400 hover:text-white hover:border-gray-400 transition-colors shadow-lg"
+          aria-label="Close validator details"
+          className="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-surface border border-line text-ink hover:text-ink hover:border-brand transition-colors shadow-lg"
         >
           &#x2715;
         </button>
 
         {/* Modal content */}
         <div
-          className="bg-[#1a1f2e] rounded-t-2xl sm:rounded-2xl border border-gray-700/50 max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden shadow-2xl modal-content"
-          style={{ boxShadow: "0 0 40px rgba(20, 241, 149, 0.08), 0 25px 50px -12px rgba(0, 0, 0, 0.5)" }}
+          className="bg-surface rounded-t-2xl sm:rounded-2xl border border-line/50 max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden shadow-2xl modal-content"
         >
           <ValidatorDetail
             validator={validator}

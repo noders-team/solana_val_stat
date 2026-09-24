@@ -9,7 +9,7 @@ import ValidatorModal from "./ValidatorModal";
  * rows while the page scrolls (see useFollowingHeader). The box-shadow draws
  * the row's bottom border, which the shifted header would otherwise lose.
  */
-const HEADER_TH = "bg-[#141824] px-2 sm:px-3 py-3 shadow-[0_1px_0_0_rgba(31,41,55,1)]";
+const HEADER_TH = "bg-subtle px-2 sm:px-3 py-3 shadow-[0_1px_0_0_rgba(31,41,55,1)]";
 
 /**
  * Keeps the <thead> visible while the page scrolls through the table.
@@ -115,7 +115,7 @@ function truncateKey(key: string): string {
 
 function SkipRateBar({ rate }: { rate: number | null }) {
   if (rate === null)
-    return <span className="text-gray-500 text-xs">N/A</span>;
+    return <span className="text-muted text-xs">N/A</span>;
 
   let color = "bg-green-500";
   if (rate > 10) color = "bg-yellow-500";
@@ -123,7 +123,7 @@ function SkipRateBar({ rate }: { rate: number | null }) {
 
   return (
     <div className="flex items-center gap-2">
-      <div className="w-16 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+      <div className="w-16 h-1.5 bg-subtle rounded-full overflow-hidden">
         <div
           className={`h-full ${color} rounded-full`}
           style={{ width: `${Math.min(rate, 100)}%` }}
@@ -144,10 +144,10 @@ function SortIcon({
   direction: SortDirection;
 }) {
   if (column !== current) {
-    return <span className="text-gray-600 ml-1">&#x25B4;&#x25BE;</span>;
+    return <span className="text-muted ml-1">&#x25B4;&#x25BE;</span>;
   }
   return (
-    <span className="text-[#14f195] ml-1">
+    <span className="text-brand ml-1">
       {direction === "asc" ? "\u25B2" : "\u25BC"}
     </span>
   );
@@ -159,7 +159,7 @@ function Avatar({ url, name }: { url: string | null; name: string | null }) {
       <img
         src={url}
         alt={name || "validator"}
-        className="w-7 h-7 rounded-full flex-shrink-0 bg-gray-800 object-cover"
+        className="w-7 h-7 rounded-full flex-shrink-0 bg-subtle object-cover"
         onError={(e) => {
           (e.target as HTMLImageElement).style.display = "none";
         }}
@@ -167,7 +167,7 @@ function Avatar({ url, name }: { url: string | null; name: string | null }) {
     );
   }
   return (
-    <div className="w-7 h-7 rounded-full flex-shrink-0 bg-gradient-to-br from-[#14f195]/30 to-[#9945ff]/30 flex items-center justify-center text-[10px] text-gray-400 font-bold">
+    <div className="w-7 h-7 rounded-full flex-shrink-0 bg-gradient-to-br from-brand/30 to-brand-soft/30 flex items-center justify-center text-[10px] text-ink font-bold">
       {(name || "?")[0].toUpperCase()}
     </div>
   );
@@ -178,7 +178,7 @@ function DataCenterBadge({ dc }: { dc: string | null }) {
   const parts = dc.split("-");
   const location = parts.length >= 3 ? parts.slice(1).join("-") : dc;
   return (
-    <span className="text-[10px] text-gray-500 bg-gray-800/60 px-1.5 py-0.5 rounded">
+    <span className="text-[10px] text-muted bg-subtle/60 px-1.5 py-0.5 rounded">
       {location}
     </span>
   );
@@ -201,8 +201,8 @@ function FilterChip({
       onClick={onClick}
       className={`px-2.5 py-1 text-[11px] rounded-lg border transition-colors ${
         active
-          ? "bg-[#14f195]/10 border-[#14f195]/40 text-[#14f195]"
-          : "bg-[#1a1f2e] border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-500"
+          ? "bg-brand/10 border-brand/40 text-brand"
+          : "bg-surface border-line text-muted hover:text-ink hover:border-gray-500"
       }`}
     >
       {label}
@@ -372,7 +372,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  const namedCount = validators.filter((v) => v.name).length;
+  const namedCount = filtered.filter((v) => v.name).length;
   const activeFiltersCount = [
     commissionFilter !== "all",
     stakeSizeFilter !== "all",
@@ -396,30 +396,39 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
   return (
     <div>
       {/* Controls */}
-      <div className="flex flex-col gap-3 mb-4">
-        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-          <div className="relative flex-1 max-w-md">
-            <input
-              type="text"
-              placeholder="Search by name, key, or location..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
-              className="w-full bg-[#1a1f2e] border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#14f195] transition-colors"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
-              >
-                x
-              </button>
-            )}
+      <div className="validator-toolbar">
+        <div className="validator-toolbar-heading">
+          <h2>Validator directory</h2>
+          <span>{filtered.length} validators ({namedCount} named)</span>
+        </div>
+        <div className="validator-toolbar-actions">
+          <div className="validator-search">
+            <label htmlFor="validator-search">Search validators</label>
+            <div className="relative">
+              <input
+                id="validator-search"
+                type="text"
+                placeholder="Name, vote key, or location"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                className="w-full bg-surface border border-line rounded-lg px-4 py-2.5 text-base sm:text-sm text-ink placeholder-muted focus:outline-none focus:border-brand transition-colors"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="validator-search-clear"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer select-none">
+          <label className="validator-delinquent-toggle flex items-center gap-2 text-sm text-ink cursor-pointer select-none">
             <input
               type="checkbox"
               checked={showDelinquent}
@@ -427,40 +436,38 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 setShowDelinquent(e.target.checked);
                 setPage(0);
               }}
-              className="appearance-none w-4 h-4 rounded border border-gray-600 bg-[#1a1f2e] checked:bg-[#14f195] checked:border-[#14f195] focus:ring-[#14f195] focus:ring-offset-0 relative cursor-pointer
+              className="appearance-none w-4 h-4 rounded border border-line bg-surface checked:bg-brand checked:border-brand focus:ring-[#14f195] focus:ring-offset-0 relative cursor-pointer
                 after:content-[''] after:absolute after:inset-0 after:flex after:items-center after:justify-center
-                checked:after:content-['✓'] after:text-[10px] after:text-black after:font-bold after:leading-4 after:text-center"
+                checked:after:content-['✓'] after:text-[10px] after:text-white after:font-bold after:leading-4 after:text-center"
             />
-            Show delinquent
+            Include delinquent
           </label>
 
           <button
             onClick={() => setShowFilters(!showFilters)}
+            aria-expanded={showFilters}
             className={`px-3 py-2 text-sm rounded-lg border transition-colors flex items-center gap-1.5 ${
               showFilters || activeFiltersCount > 0
-                ? "bg-[#14f195]/10 border-[#14f195]/40 text-[#14f195]"
-                : "bg-[#1a1f2e] border-gray-700 text-gray-400 hover:text-white"
+                ? "bg-brand/10 border-brand/40 text-brand"
+                : "bg-surface border-line text-ink hover:text-ink"
             }`}
           >
-            Filters
+            {showFilters ? "Hide filters" : "Show filters"}
             {activeFiltersCount > 0 && (
-              <span className="bg-[#14f195] text-black text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+              <span className="bg-brand text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                 {activeFiltersCount}
               </span>
             )}
           </button>
 
-          <div className="text-sm text-gray-500">
-            {filtered.length} validators ({namedCount} named)
-          </div>
         </div>
 
         {/* Extended Filters */}
         {showFilters && (
-          <div className="bg-[#141824] rounded-xl p-4 border border-gray-800 space-y-3">
+          <div className="bg-subtle rounded-xl p-4 border border-line space-y-3">
             {/* Commission */}
             <div>
-              <div className="text-gray-500 text-[10px] uppercase tracking-wider mb-1.5">Commission</div>
+              <div className="text-muted text-[10px] uppercase tracking-wider mb-1.5">Commission</div>
               <div className="flex flex-wrap gap-1.5">
                 {([
                   ["all", "All"],
@@ -481,7 +488,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
 
             {/* Stake Size */}
             <div>
-              <div className="text-gray-500 text-[10px] uppercase tracking-wider mb-1.5">Stake Size</div>
+              <div className="text-muted text-[10px] uppercase tracking-wider mb-1.5">Stake Size</div>
               <div className="flex flex-wrap gap-1.5">
                 {([
                   ["all", "All"],
@@ -502,7 +509,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
 
             {/* Superminority */}
             <div>
-              <div className="text-gray-500 text-[10px] uppercase tracking-wider mb-1.5">Superminority</div>
+              <div className="text-muted text-[10px] uppercase tracking-wider mb-1.5">Superminority</div>
               <div className="flex flex-wrap gap-1.5">
                 {([
                   ["all", "All"],
@@ -521,7 +528,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
 
             {/* Version */}
             <div>
-              <div className="text-gray-500 text-[10px] uppercase tracking-wider mb-1.5">Version</div>
+              <div className="text-muted text-[10px] uppercase tracking-wider mb-1.5">Version</div>
               <div className="flex flex-wrap gap-1.5">
                 <FilterChip
                   label="All"
@@ -542,7 +549,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
             {/* Data Center Country */}
             {dataCenters.length > 0 && (
               <div>
-                <div className="text-gray-500 text-[10px] uppercase tracking-wider mb-1.5">Country</div>
+                <div className="text-muted text-[10px] uppercase tracking-wider mb-1.5">Country</div>
                 <div className="flex flex-wrap gap-1.5">
                   <FilterChip
                     label="All"
@@ -572,7 +579,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                   setSuperminorityFilter("all");
                   setPage(0);
                 }}
-                className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                className="text-xs text-red-700 hover:text-red-700 transition-colors"
               >
                 Reset all filters
               </button>
@@ -582,16 +589,16 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-sm">
           {/* relative + z-20 keeps the shifted header above the sticky Validator cells (z-10) */}
           <thead ref={theadRef} className="relative z-20 will-change-transform">
-            <tr className="text-gray-400 text-xs uppercase tracking-wider">
+            <tr className="text-ink text-xs uppercase tracking-wider">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   onClick={() => handleSort(col.key)}
-                  className={`${HEADER_TH} cursor-pointer hover:text-white transition-colors whitespace-nowrap ${
+                  className={`${HEADER_TH} cursor-pointer hover:text-ink transition-colors whitespace-nowrap ${
                     col.align === "right" ? "text-right" : "text-left"
                   } ${col.key === "name" ? "sticky left-0 z-10" : ""} ${col.hideClass || ""}`}
                 >
@@ -621,12 +628,12 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 role="button"
                 tabIndex={0}
                 aria-label={`View details for validator ${v.name || v.votePubkey}`}
-                className={`border-t border-gray-800/50 bg-[#0d1117] transition-colors cursor-pointer table-row-glow group ${
+                className={`border-t border-line/50 bg-canvas transition-colors cursor-pointer table-row-glow group ${
                   v.delinquent ? "opacity-60" : ""
                 }`}
               >
                 {/* Rank */}
-                <td className="px-2 sm:px-3 py-3 text-gray-500 text-xs hidden sm:table-cell">
+                <td className="px-2 sm:px-3 py-3 text-muted text-xs hidden sm:table-cell">
                   {page * PAGE_SIZE + idx + 1}
                 </td>
 
@@ -639,22 +646,22 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                     <Avatar url={v.avatarUrl} name={v.name} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white text-xs font-medium truncate max-w-[120px] sm:max-w-[180px]">
+                        <span className="text-ink text-xs font-medium truncate max-w-[120px] sm:max-w-[180px]">
                           {v.name || truncateKey(v.votePubkey)}
                         </span>
                         {v.inSuperminority && (
-                          <span className="text-[8px] bg-yellow-500/15 text-yellow-400 px-1 py-0.5 rounded font-medium" title="In superminority (top 33% stake)">
+                          <span className="text-[10px] bg-yellow-500/15 text-yellow-700 px-1 py-0.5 rounded font-medium" title="In superminority (top 33% stake)">
                             SM
                           </span>
                         )}
                         {v.totalScore !== null && v.totalScore >= 8 && (
-                          <span className="text-[9px] bg-[#14f195]/15 text-[#14f195] px-1 py-0.5 rounded font-medium">
+                          <span className="text-[11px] bg-brand/15 text-brand px-1 py-0.5 rounded font-medium">
                             {v.totalScore}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-gray-600 font-mono text-[10px]">
+                        <span className="text-muted font-mono text-[10px]">
                           {truncateKey(v.votePubkey)}
                         </span>
                         <DataCenterBadge dc={v.dataCenterKey} />
@@ -664,19 +671,19 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 </td>
 
                 {/* Stake */}
-                <td className="px-2 sm:px-3 py-3 text-right text-white font-mono text-xs hidden sm:table-cell">
+                <td className="px-2 sm:px-3 py-3 text-right text-ink font-mono text-xs hidden sm:table-cell">
                   {formatStake(v.activatedStake)}
                 </td>
 
                 {/* Stake % */}
-                <td className="px-2 sm:px-3 py-3 text-right text-gray-400 text-xs hidden md:table-cell">
+                <td className="px-2 sm:px-3 py-3 text-right text-ink text-xs hidden md:table-cell">
                   {v.stakePercent.toFixed(3)}%
                 </td>
 
                 {/* Commission */}
                 <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
                   <span
-                    className={`text-xs font-medium ${v.commission > 10 ? "text-yellow-400" : "text-gray-300"}`}
+                    className={`text-xs font-medium ${v.commission > 10 ? "text-yellow-700" : "text-ink"}`}
                   >
                     {v.commission}%
                   </span>
@@ -686,13 +693,13 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
                   {v.estimatedAPY !== null ? (
                     <span className={`text-xs font-semibold ${
-                      v.estimatedAPY >= 6 ? "text-green-400" :
-                      v.estimatedAPY >= 4 ? "text-white" : "text-yellow-400"
+                      v.estimatedAPY >= 6 ? "text-green-700" :
+                      v.estimatedAPY >= 4 ? "text-ink" : "text-yellow-700"
                     }`}>
                       {v.estimatedAPY.toFixed(2)}%
                     </span>
                   ) : (
-                    <span className="text-gray-600 text-xs">-</span>
+                    <span className="text-muted text-xs">-</span>
                   )}
                 </td>
 
@@ -702,30 +709,30 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                     <span
                       className={`text-xs font-semibold ${
                         v.tvcPercent >= 95
-                          ? "text-green-400"
+                          ? "text-green-700"
                           : v.tvcPercent >= 80
-                            ? "text-yellow-400"
-                            : "text-red-400"
+                            ? "text-yellow-700"
+                            : "text-red-700"
                       }`}
                     >
                       {v.tvcPercent.toFixed(1)}%
                     </span>
                   ) : (
-                    <span className="text-gray-600 text-xs">-</span>
+                    <span className="text-muted text-xs">-</span>
                   )}
                 </td>
 
                 {/* Vote Credits */}
                 <td className="px-2 sm:px-3 py-3 text-right font-mono text-xs hidden lg:table-cell">
-                  <span className="text-white">
+                  <span className="text-ink">
                     {v.currentEpochCredits.toLocaleString()}
                   </span>
                   {v.previousEpochCredits > 0 && (
                     <span
                       className={`ml-1 text-[10px] ${
                         v.epochCredits >= v.previousEpochCredits
-                          ? "text-green-500"
-                          : "text-red-400"
+                          ? "text-green-700"
+                          : "text-red-700"
                       }`}
                       title={`Last completed: ${v.epochCredits.toLocaleString()} vs prev: ${v.previousEpochCredits.toLocaleString()}`}
                     >
@@ -750,15 +757,15 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                   {v.softwareVersion ? (
                     <span className={`text-[10px] font-mono ${
                       networkStats.latestVersions.length > 0 && networkStats.latestVersions.includes(v.softwareVersion)
-                        ? "text-[#14f195]"
+                        ? "text-brand"
                         : networkStats.latestVersions.length > 0
-                          ? "text-yellow-500"
-                          : "text-gray-500"
+                          ? "text-yellow-700"
+                          : "text-muted"
                     }`}>
                       {v.softwareVersion}
                     </span>
                   ) : (
-                    <span className="text-gray-700 text-[10px]">-</span>
+                    <span className="text-muted text-[10px]">-</span>
                   )}
                 </td>
 
@@ -767,8 +774,8 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                   <span
                     className={`text-[10px] uppercase font-medium px-2 py-0.5 rounded-full ${
                       v.delinquent
-                        ? "bg-red-500/20 text-red-400"
-                        : "bg-green-500/20 text-green-400"
+                        ? "bg-red-500/20 text-red-700"
+                        : "bg-green-500/20 text-green-700"
                     }`}
                   >
                     {v.delinquent ? "delinquent" : "active"}
@@ -783,21 +790,21 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-muted">
             Page {page + 1} of {totalPages}
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="px-3 py-2 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="px-3 py-2 text-sm bg-surface rounded-lg border border-line text-ink hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               Previous
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
-              className="px-3 py-2 text-sm bg-[#1a1f2e] rounded-lg border border-gray-700 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="px-3 py-2 text-sm bg-surface rounded-lg border border-line text-ink hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               Next
             </button>

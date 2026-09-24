@@ -34,10 +34,10 @@ export function NetworkProvider({ children }: { children: ReactNode }) {
 
   const setNetwork = useCallback(
     (n: Network) => {
-      // On a validator page keep the validator and swap the network segment;
-      // otherwise navigate to that network's dashboard path.
+      // Preserve validator and resource routes when changing network.
       const id = validatorIdFromPath(pathname);
-      router.push(id ? `/${n}/validator/${id}` : `/${n}`);
+      const resourceRoute = pathname?.match(/^\/[^/]+(\/(?:tools|rpc-snapshots)(?:\/.*)?)$/);
+      router.push(id ? `/${n}/validator/${id}` : resourceRoute ? `/${n}${resourceRoute[1]}` : `/${n}`);
     },
     [pathname, router],
   );
