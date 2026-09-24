@@ -45,6 +45,7 @@ html[data-theme="dark"] {
   --color-selection: #376653;
   --color-selection-ink: #f2fff7;
 }
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-geist-sans), Arial, sans-serif; }
 .route-frame { flex: 1; animation: route-enter .22s ease-out; }
 @keyframes route-enter { from { opacity: .72; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
