@@ -15,13 +15,22 @@ function preferredTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+function applyTheme(next: Theme) {
+  const root = document.documentElement;
+  if (root.dataset.theme === next) return;
+  root.classList.add("theme-switching");
+  root.dataset.theme = next;
+  void root.offsetWidth;
+  requestAnimationFrame(() => root.classList.remove("theme-switching"));
+}
+
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     const sync = () => {
       const next = preferredTheme();
-      document.documentElement.dataset.theme = next;
+      applyTheme(next);
       setTheme(next);
     };
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -36,7 +45,7 @@ export default function ThemeToggle() {
 
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
+    applyTheme(next);
     setTheme(next);
     try { localStorage.setItem(storageKey, next); } catch { /* Keep the current page usable. */ }
   };
