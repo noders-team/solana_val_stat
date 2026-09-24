@@ -31,7 +31,7 @@ export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatal
   if (!catalogue.length) return <p className="text-muted text-sm">No pools in the catalogue.</p>;
   return <div>
     <div className="pool-catalogue-toolbar"><p>{entries.length} {entries.length === 1 ? "pool or delegation program" : "pools & delegation programs"}</p><div className="pool-catalogue-search"><label htmlFor="pool-search">Search pools</label><div><input id="pool-search" type="search" placeholder="Name or description" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={() => setQuery("")}>Clear</button>}</div></div></div>
-    <div className="pool-card-grid">{entries.map(entry => {
+    <div className="pool-card-grid">{entries.map((entry, index) => {
       const profile = POOL_PROFILES[entry.pool];
       const site = external(profile?.website);
       const docs = external(profile?.docs);
@@ -40,7 +40,7 @@ export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatal
       return <article key={entry.pool} className="pool-card">
         <Link href={`/mainnet/pools/${entry.pool}`} className="pool-card-heading">
           <div className={`pool-logo${entry.pool === "firedancer" ? " pool-logo-wide" : entry.pool === "doublezero" ? " pool-logo-wordmark" : ""}`}>
-            {profile?.logo && <Image src={profile.logo} alt={`${entry.label} logo`} width={["firedancer", "doublezero"].includes(entry.pool) ? 100 : 48} height={48} unoptimized={/\.(svg|ico)$/.test(profile.logo)} loading="lazy" decoding="async" />}
+            {profile?.logo && <Image src={profile.logo} alt={`${entry.label} logo`} width={["firedancer", "doublezero"].includes(entry.pool) ? 100 : 48} height={48} unoptimized loading={index < 3 ? "eager" : "lazy"} fetchPriority={index < 3 ? "high" : undefined} decoding="async" />}
           </div>
           <div><h2>{entry.label.replace(/\s*\(.*\)$/, "")}</h2><span>{profile?.symbol ?? entry.kind} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</span></div>
         </Link>

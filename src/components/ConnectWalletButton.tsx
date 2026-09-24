@@ -5,6 +5,7 @@ import { useWallet, useConnection } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { useNetwork } from "@/context/NetworkContext";
 import type { ValidatorData } from "@/lib/types";
+import ValidatorAvatar from "./ValidatorAvatar";
 
 interface StakeAccountInfo {
   pubkey: string;
@@ -267,17 +268,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {nodersValidator.avatarUrl ? (
-                      <img
-                        src={nodersValidator.avatarUrl}
-                        alt={nodersValidator.name || "NODERS"}
-                        className="w-6 h-6 rounded-full bg-subtle object-cover"
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand/30 to-brand-soft/30 flex items-center justify-center text-[10px] text-brand font-bold">
-                        N
-                      </div>
-                    )}
+                    <ValidatorAvatar url={nodersValidator.avatarUrl} name={nodersValidator.name || "NODERS"} size={28} />
                     <div>
                       <div className="text-brand text-xs font-medium">
                         {nodersValidator.name}
