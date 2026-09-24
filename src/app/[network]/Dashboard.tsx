@@ -194,6 +194,10 @@ export default function Dashboard() {
             networkStats={data.networkStats}
             epochInfo={data.epochInfo}
           /></div>
+          <div className="mt-6 flex flex-wrap justify-between gap-2 text-xs text-muted">
+            <span>Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})</span>
+            <span>Auto-refresh every 60s</span>
+          </div>
         </>
       )}
 
@@ -207,25 +211,6 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Footer */}
-      <footer className="mt-12 pb-6 border-t border-line pt-6">
-        <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-muted">
-          <span>
-            Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})
-          </span>
-          <span>Auto-refresh every 60s</span>
-        </div>
-        <div className="flex items-center gap-2 mt-4">
-          <img
-            src="https://github.com/noders-team/brand-kit/blob/main/logo/noders_logo_256.png?raw=true"
-            alt="NODERS"
-            className="w-6 h-6 rounded"
-          />
-          <span className="text-[11px] text-muted font-mono">
-            powered by <a href="https://noders.team" target="_blank" rel="noopener noreferrer" className="text-ink hover:text-ink transition-colors">NODERS LLC</a>
-          </span>
-        </div>
-      </footer>
     </main>
   );
 }

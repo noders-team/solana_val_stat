@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 import AppHeader from "@/components/AppHeader";
+import AppFooter from "@/components/AppFooter";
 import RouteFrame from "@/components/RouteFrame";
 
 const geistSans = Geist({
@@ -52,9 +53,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: `try{var saved=localStorage.getItem("solstat-theme");var dark=saved==="dark"||(saved!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}` }} />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col`}
       >
-        <Providers><AppHeader /><RouteFrame>{children}</RouteFrame></Providers>
+        <Providers><AppHeader /><RouteFrame>{children}</RouteFrame><AppFooter /></Providers>
       </body>
     </html>
   );

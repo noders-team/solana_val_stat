@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isValidNetwork, NETWORK_LIST } from "@/lib/networks";
-import { operatorToolGroups } from "@/lib/operator-tools";
+import OperatorToolDirectory from "@/components/OperatorToolDirectory";
 
 export function generateStaticParams() {
   return NETWORK_LIST.map((item) => ({ network: item.key }));
@@ -38,15 +38,6 @@ export default async function ValidatorToolsPage({ params }: { params: Promise<{
 
     <div className="tool-directory-note">External projects are maintained by their respective teams and do not run inside SolStat. Review version-specific documentation before applying server settings or deploying a client.</div>
 
-    <nav className="tool-directory-index" aria-label="Tool categories">{operatorToolGroups.map((group) => <a href={`#${group.id}`} key={group.id}>{group.title}<span>{group.tools.length}</span></a>)}</nav>
-
-    {operatorToolGroups.map((group, index) => <section className="tool-directory-section" key={group.id} id={group.id} aria-labelledby={`tool-group-${index}`}>
-      <div className="tool-directory-heading"><div><p className="tool-section-index">{String(index + 2).padStart(2, "0")} / OPEN SOURCE</p><h2 id={`tool-group-${index}`}>{group.title}</h2></div><p>{group.description}</p></div>
-      <div className="tool-directory-list">{group.tools.map((tool) => <article className="tool-directory-row" key={tool.name}>
-        <div className="tool-directory-identity"><span className="tool-directory-maker">{tool.maker}{tool.kind ? ` · ${tool.kind}` : ""}</span><h3>{tool.name}</h3><p>{tool.description}</p></div>
-        <div className="tool-directory-purpose">{tool.purpose}</div>
-        <a className="tool-directory-action" href={tool.source} target="_blank" rel="noopener noreferrer" aria-label={`${tool.name} source repository (opens in a new tab)`}>Source code</a>
-      </article>)}</div>
-    </section>)}
+    <OperatorToolDirectory />
   </main>;
 }
