@@ -1,0 +1,24 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import EpochCarousel, { selectEpochs } from "@/components/EpochCarousel";
+import type { ValidatorData } from "@/lib/types";
+
+describe("epoch carousel", () => {
+  it("sorts and limits to five, selecting the last completed epoch", () => {
+    const result = selectEpochs([[6,60],[2,20],[5,50],[1,10],[3,30],[4,40]],6);
+    expect(result.epochs.map(([id]) => id)).toEqual([2,3,4,5,6]);
+    expect(result.defaultEpoch).toBe(5);
+  });
+  it("handles a single current epoch", () => {
+    expect(selectEpochs([[9,1]],9).defaultEpoch).toBe(9);
+    expect(selectEpochs([],9).defaultEpoch).toBeUndefined();
+  });
+  it("does not substitute live stake for missing historical values", () => {
+    const validator = { epochCreditsHistory: [[10,100],[11,5]], activatedStake: 987654, commission: 8 } as ValidatorData;
+    const html = renderToStaticMarkup(createElement(EpochCarousel, { validator, currentEpoch:11, bestCredits:{10:100} }));
+    expect(html).toContain("Epoch 10");
+    expect(html).toContain("Not recorded");
+    expect(html).not.toContain("987,654");
+  });
+});

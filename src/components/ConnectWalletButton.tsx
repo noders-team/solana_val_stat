@@ -108,17 +108,17 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
     : false;
 
   const statusColors: Record<string, string> = {
-    active: "text-[#14f195]",
-    activating: "text-yellow-400",
-    deactivating: "text-orange-400",
-    inactive: "text-gray-500",
+    active: "text-brand",
+    activating: "text-yellow-700",
+    deactivating: "text-orange-700",
+    inactive: "text-muted",
   };
 
   const statusDots: Record<string, string> = {
-    active: "bg-[#14f195]",
+    active: "bg-brand",
     activating: "bg-yellow-400",
     deactivating: "bg-orange-400",
-    inactive: "bg-gray-600",
+    inactive: "bg-line",
   };
 
   // Not connected — show wallet picker
@@ -136,21 +136,21 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
         <button
           onClick={() => setDropdownOpen((o) => !o)}
           disabled={connecting}
-          className="px-4 py-2 text-sm bg-[#1a1f2e] border border-[#14f195]/40 rounded-lg text-[#14f195] hover:bg-[#14f195]/10 transition-colors disabled:opacity-50"
+          className="px-4 py-2 text-sm bg-surface border border-brand/40 rounded-lg text-brand hover:bg-brand/10 transition-colors disabled:opacity-50"
         >
           {connecting ? "Connecting..." : "Connect Wallet"}
         </button>
 
         {dropdownOpen && (
-          <div className="absolute right-0 mt-2 w-56 bg-[#1a1f2e] border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
+          <div className="absolute right-0 mt-2 w-56 bg-surface border border-line rounded-xl shadow-xl z-50 overflow-hidden">
             {installable.length === 0 && (
-              <div className="px-4 py-3 text-xs text-gray-500">
+              <div className="px-4 py-3 text-xs text-muted">
                 No wallets found.{" "}
                 <a
                   href="https://phantom.app"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#14f195] hover:underline"
+                  className="text-brand hover:underline"
                 >
                   Install Phantom
                 </a>
@@ -163,7 +163,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
                   select(w.adapter.name);
                   setDropdownOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-[#0d1117] transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-ink hover:bg-canvas transition-colors"
               >
                 {w.adapter.icon && (
                   <img
@@ -186,63 +186,63 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
     <div className="relative" ref={ref}>
       <button
         onClick={() => setDropdownOpen((o) => !o)}
-        className="flex items-center gap-2 px-3 py-2 text-sm bg-[#1a1f2e] border border-gray-700 rounded-lg hover:border-[#14f195]/50 transition-colors"
+        className="flex items-center gap-2 px-3 py-2 text-sm bg-surface border border-line rounded-lg hover:border-brand/50 transition-colors"
       >
-        <span className="w-2 h-2 rounded-full bg-[#14f195]" />
-        <span className="text-gray-300 font-mono text-xs">{truncated}</span>
+        <span className="w-2 h-2 rounded-full bg-brand" />
+        <span className="text-ink font-mono text-xs">{truncated}</span>
         {balance !== null && (
-          <span className="text-[#14f195] text-xs font-mono">
+          <span className="text-brand text-xs font-mono">
             {balance.toFixed(2)} SOL
           </span>
         )}
       </button>
 
       {dropdownOpen && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-[#1a1f2e] border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-surface border border-line rounded-xl shadow-xl z-50 overflow-hidden">
           {/* Balance section */}
-          <div className="px-4 pt-4 pb-3 border-b border-gray-800">
-            <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1">
+          <div className="px-4 pt-4 pb-3 border-b border-line">
+            <div className="text-muted text-[11px] uppercase tracking-wider mb-1">
               Wallet Balance
             </div>
-            <div className="text-white text-lg font-mono font-semibold">
+            <div className="text-ink text-lg font-mono font-semibold">
               {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
             </div>
-            <div className="text-gray-600 text-[10px] font-mono mt-0.5 break-all">
+            <div className="text-muted text-[10px] font-mono mt-0.5 break-all">
               {addr}
             </div>
           </div>
 
           {/* Active Stakes */}
-          <div className="px-4 py-3 border-b border-gray-800">
-            <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-2">
+          <div className="px-4 py-3 border-b border-line">
+            <div className="text-muted text-[11px] uppercase tracking-wider mb-2">
               Active Stakes {stakeAccounts.length > 0 && (
-                <span className="text-gray-600">
+                <span className="text-muted">
                   ({totalStaked.toFixed(2)} SOL total)
                 </span>
               )}
             </div>
             {stakesLoading ? (
-              <div className="text-gray-600 text-xs py-1">Loading stakes...</div>
+              <div className="text-muted text-xs py-1">Loading stakes...</div>
             ) : stakeAccounts.length === 0 ? (
-              <div className="text-gray-600 text-xs py-1">No active stake accounts</div>
+              <div className="text-muted text-xs py-1">No active stake accounts</div>
             ) : (
               <div className="space-y-1.5 max-h-40 overflow-y-auto">
                 {stakeAccounts.map((s) => (
                   <div
                     key={s.pubkey}
-                    className="flex items-center justify-between bg-[#0d1117] rounded-lg px-3 py-2 group"
+                    className="flex items-center justify-between bg-canvas rounded-lg px-3 py-2 group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${statusDots[s.status]}`} />
-                      <span className="text-gray-300 text-xs truncate max-w-[100px] sm:max-w-[140px]">
+                      <span className="text-ink text-xs truncate max-w-[100px] sm:max-w-[140px]">
                         {s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-white text-xs font-mono">
+                      <span className="text-ink text-xs font-mono">
                         {(s.lamports / LAMPORTS_PER_SOL).toFixed(2)}
                       </span>
-                      <span className={`text-[9px] uppercase ${statusColors[s.status]}`}>
+                      <span className={`text-[11px] uppercase ${statusColors[s.status]}`}>
                         {s.status}
                       </span>
                     </div>
@@ -254,12 +254,12 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
 
           {/* Recommended: NODERS */}
           {nodersValidator && !stakingToNoders && (
-            <div className="px-4 py-3 border-b border-gray-800">
-              <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-2">
+            <div className="px-4 py-3 border-b border-line">
+              <div className="text-muted text-[11px] uppercase tracking-wider mb-2">
                 Recommended Validator
               </div>
               <div
-                className="bg-[#14f195]/5 border border-[#14f195]/20 rounded-lg px-3 py-2.5 cursor-pointer hover:bg-[#14f195]/10 transition-colors"
+                className="bg-brand/5 border border-brand/20 rounded-lg px-3 py-2.5 cursor-pointer hover:bg-brand/10 transition-colors"
                 onClick={() => {
                   onSelectValidator?.(nodersValidator.votePubkey);
                   setDropdownOpen(false);
@@ -271,18 +271,18 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
                       <img
                         src={nodersValidator.avatarUrl}
                         alt={nodersValidator.name || "NODERS"}
-                        className="w-6 h-6 rounded-full bg-gray-800 object-cover"
+                        className="w-6 h-6 rounded-full bg-subtle object-cover"
                       />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#14f195]/30 to-[#9945ff]/30 flex items-center justify-center text-[10px] text-[#14f195] font-bold">
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand/30 to-brand-soft/30 flex items-center justify-center text-[10px] text-brand font-bold">
                         N
                       </div>
                     )}
                     <div>
-                      <div className="text-[#14f195] text-xs font-medium">
+                      <div className="text-brand text-xs font-medium">
                         {nodersValidator.name}
                       </div>
-                      <div className="text-gray-500 text-[10px]">
+                      <div className="text-muted text-[10px]">
                         {nodersValidator.commission}% comm.
                         {nodersValidator.estimatedAPY !== null && (
                           <> · {nodersValidator.estimatedAPY.toFixed(2)}% APY</>
@@ -290,7 +290,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
                       </div>
                     </div>
                   </div>
-                  <span className="text-[#14f195] text-[10px]">
+                  <span className="text-brand text-[10px]">
                     Stake &#x2197;
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
           <div>
             <button
               onClick={handleCopy}
-              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-[#0d1117] transition-colors"
+              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-ink hover:bg-canvas transition-colors"
             >
               {copied ? "Copied!" : "Copy Address"}
             </button>
@@ -311,7 +311,7 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
                 disconnect();
                 setDropdownOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-red-400 hover:bg-[#0d1117] transition-colors border-t border-gray-800"
+              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-red-700 hover:bg-canvas transition-colors border-t border-line"
             >
               Disconnect
             </button>

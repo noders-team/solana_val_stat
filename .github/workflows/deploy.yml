@@ -33,7 +33,7 @@ jobs:
       - name: Prepare deploy bundle
         run: |
           mkdir -p deploy_bundle
-          cp -r .next public deploy_bundle/
+          cp -r .next public vendor deploy_bundle/
           cp package.json package-lock.json next.config.ts tsconfig.json ecosystem.config.cjs deploy_bundle/
 
       - name: Setup SSH

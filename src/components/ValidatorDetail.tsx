@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, useRef, useId } from "react";
+import BrandLoader from "@/components/BrandLoader";
+
+import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, TrilliumData, TrilliumEpochReward, AlpenglowValidatorLive, AlpenglowCluster } from "@/lib/types";
+import { NetworkComparison, StakeSources } from "@/components/ValidatorInsights";
+import { TvcBatchChart } from "@/components/ValidatorCharts";
+import EpochCarousel from "@/components/EpochCarousel";
 import StakeForm from "@/components/StakeForm";
 import { useNetwork } from "@/context/NetworkContext";
 import { NETWORKS } from "@/lib/networks";
+import { formatCommissionPercent } from "@/lib/display-metrics";
 
 const CLIENT_TYPE_NAMES: Record<number, string> = {
   0: "Solana Labs",
@@ -51,16 +57,16 @@ function InlineAddress({ label, value }: { label: string; value: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 group bg-[#0d1117] border border-[#14f195]/20 hover:border-[#14f195]/40 rounded px-2 py-1 transition-colors"
+      className="flex items-center gap-1.5 group bg-canvas border border-brand/20 hover:border-brand/40 rounded px-2 py-1 transition-colors"
       title="Click to copy"
     >
-      <span className="text-[#14f195]/60 text-[8px] uppercase tracking-wider flex-shrink-0 w-10 text-left">
+      <span className="text-brand/60 text-[10px] uppercase tracking-wider flex-shrink-0 w-10 text-left">
         {label}
       </span>
-      <span className="font-mono text-[9px] text-gray-400 group-hover:text-gray-200 transition-colors truncate max-w-[180px] sm:max-w-none">
+      <span className="font-mono text-[11px] text-ink group-hover:text-ink transition-colors truncate max-w-[180px] sm:max-w-none">
         {value}
       </span>
-      <span className={`text-[8px] w-3 ${copied ? "text-[#14f195]" : "text-transparent group-hover:text-gray-500"} transition-colors`}>
+      <span className={`text-[10px] w-3 ${copied ? "text-brand" : "text-transparent group-hover:text-muted"} transition-colors`}>
         {copied ? "✓" : "⎘"}
       </span>
     </button>
@@ -98,8 +104,8 @@ function StatBlock({
   };
 
   return (
-    <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-      <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5 flex items-center gap-1">
+    <div className="detail-metric">
+      <div className="text-muted text-xs mb-2 flex items-center gap-1">
         {label}
         {tooltip && (
           <button
@@ -107,24 +113,27 @@ function StatBlock({
             type="button"
             onMouseEnter={handleMouseEnter}
             onMouseLeave={() => setShowTip(false)}
-            className="inline-flex items-center justify-center w-3 h-3 rounded-full bg-gray-800 text-gray-500 hover:text-gray-300 hover:bg-gray-700 text-[7px] font-bold transition-colors leading-none"
+            onFocus={handleMouseEnter}
+            onBlur={() => setShowTip(false)}
+            aria-label={`About ${label}`}
+            className="inline-flex items-center justify-center w-3 h-3 rounded-full bg-subtle text-muted hover:text-ink hover:bg-subtle text-[7px] font-bold transition-colors leading-none"
           >
             ?
           </button>
         )}
       </div>
-      <div className={`text-sm font-semibold ${color || "text-white"}`}>
+      <div className={`detail-metric-value ${color || "text-ink"}`}>
         {value}
       </div>
-      {sub && <div className="text-gray-600 text-[9px] mt-0.5">{sub}</div>}
+      {sub && <div className="text-muted text-[11px] mt-0.5">{sub}</div>}
       {comparison && (
-        <div className={`text-[9px] mt-0.5 ${comparison.color || "text-gray-500"}`}>
+        <div className={`text-[11px] mt-0.5 ${comparison.color || "text-muted"}`}>
           {comparison.label}: {comparison.value}
         </div>
       )}
       {showTip && tooltip && createPortal(
         <div
-          className="fixed z-[100] max-w-[260px] px-3 py-2 text-[11px] text-gray-300 bg-[#1a1f2e] border border-gray-600 rounded-lg leading-relaxed shadow-xl pointer-events-none"
+          className="fixed z-[100] max-w-[260px] px-3 py-2 text-[11px] text-ink bg-surface border border-line rounded-lg leading-relaxed shadow-xl pointer-events-none"
           style={{ top: tipPos.top, left: tipPos.left }}
         >
           {tooltip}
@@ -146,334 +155,11 @@ function ProgressBar({
 }) {
   const percent = max > 0 ? (value / max) * 100 : 0;
   return (
-    <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+    <div className="w-full h-2 bg-subtle rounded-full overflow-hidden">
       <div
         className={`h-full rounded-full ${color}`}
         style={{ width: `${Math.min(percent, 100)}%` }}
       />
-    </div>
-  );
-}
-
-function CreditChart({ data, maxEpochCredits }: { data: [number, number][]; maxEpochCredits: Record<number, number> }) {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  // Unique per-instance prefix so SVG gradient ids never collide if two charts
-  // render on the same page. Strip ":" for SVG url() reference compatibility.
-  const gid = useId().replace(/:/g, "");
-
-  if (data.length < 2) return null;
-
-  const values = data.map((d) => d[1]);
-  const epochs = data.map((d) => d[0]);
-  const maxPerEpoch = epochs.map((e) => maxEpochCredits[e] || values[epochs.indexOf(e)]);
-
-  const globalMax = Math.max(...maxPerEpoch, ...values);
-  const range = globalMax || 1;
-
-  const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-
-  const fmtK = (v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toString();
-
-  const W = 560;
-  const H = 100;
-  const padTop = 14;
-  const padBottom = 16;
-  const chartH = H - padTop - padBottom;
-  const barGap = 2;
-  const barW = Math.max((W - barGap * (values.length - 1)) / values.length, 3);
-  const step = barW + barGap;
-
-  const getBarH = (v: number) => Math.max((v / range) * chartH, 2);
-
-  return (
-    <div>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        preserveAspectRatio="xMidYMid meet"
-        onMouseLeave={() => setHoverIndex(null)}
-      >
-        <defs>
-          <linearGradient id={`${gid}-barEarned`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
-          </linearGradient>
-          <linearGradient id={`${gid}-barEarnedHover`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
-          </linearGradient>
-          <linearGradient id={`${gid}-barEarnedDim`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
-          </linearGradient>
-          <linearGradient id={`${gid}-barCapacity`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
-          </linearGradient>
-          <linearGradient id={`${gid}-barCapacityHover`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
-          </linearGradient>
-        </defs>
-
-        {[0, 0.5, 1].map((frac, i) => {
-          const y = padTop + chartH * (1 - frac);
-          const val = range * frac;
-          return (
-            <g key={i}>
-              <line x1={0} y1={y} x2={W} y2={y} stroke="rgba(255,255,255,0.035)" strokeWidth="1" />
-              <text x={W - 2} y={y - 3} fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="end" fontFamily="monospace">
-                {fmtK(Math.round(val))}
-              </text>
-            </g>
-          );
-        })}
-
-        {values.map((earned, i) => {
-          const epochMax = maxPerEpoch[i];
-          const x = i * step;
-          const rx = Math.min(barW / 2, 2);
-          const capH = getBarH(epochMax);
-          const capY = padTop + chartH - capH;
-          const earnH = getBarH(earned);
-          const earnY = padTop + chartH - earnH;
-          const isHovered = hoverIndex === i;
-          const hasSomeHover = hoverIndex !== null;
-          const capFill = isHovered ? `url(#${gid}-barCapacityHover)` : `url(#${gid}-barCapacity)`;
-          let earnFill = `url(#${gid}-barEarned)`;
-          if (isHovered) earnFill = `url(#${gid}-barEarnedHover)`;
-          else if (hasSomeHover) earnFill = `url(#${gid}-barEarnedDim)`;
-          return (
-            <g key={i}>
-              <rect x={x} y={capY} width={barW} height={capH} rx={rx} fill={capFill} className="transition-all duration-150" />
-              <rect x={x} y={earnY} width={barW} height={earnH} rx={rx} fill={earnFill} className="transition-all duration-150" />
-              {isHovered && (
-                <rect x={x - 1} y={earnY - 1} width={barW + 2} height={earnH + 2} rx={rx} fill="none" stroke="#14f195" strokeWidth="0.5" opacity="0.5" />
-              )}
-              <rect x={x - barGap / 2} y={0} width={barW + barGap} height={H} fill="transparent" onMouseEnter={() => setHoverIndex(i)} className="cursor-crosshair" />
-            </g>
-          );
-        })}
-
-        {hoverIndex !== null && (() => {
-          const earned = values[hoverIndex];
-          const epochMax = maxPerEpoch[hoverIndex];
-          const missed = epochMax - earned;
-          const pct = epochMax > 0 ? ((earned / epochMax) * 100).toFixed(1) : "\u2014";
-          const x = hoverIndex * step + barW / 2;
-          const tooltipW = 130;
-          const tooltipX = Math.max(0, Math.min(x - tooltipW / 2, W - tooltipW));
-          return (
-            <>
-              <rect x={tooltipX} y={0} width={tooltipW} height="26" rx="4" fill="rgba(13,17,23,0.92)" stroke="rgba(20,241,149,0.2)" strokeWidth="0.5" />
-              <text x={tooltipX + tooltipW / 2} y={10} fill="rgba(255,255,255,0.85)" fontSize="8" textAnchor="middle" fontFamily="monospace">
-                E{epochs[hoverIndex]} · {fmtK(earned)} / {fmtK(epochMax)}
-              </text>
-              <text x={tooltipX + tooltipW / 2} y={21} fill={missed > 0 ? "rgba(239,68,68,0.7)" : "rgba(20,241,149,0.7)"} fontSize="7.5" textAnchor="middle" fontFamily="monospace">
-                {missed > 0 ? `\u2212${fmtK(missed)} missed` : "full credits"} · {pct}%
-              </text>
-            </>
-          );
-        })()}
-
-        <text x={0} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace">E{epochs[0]}</text>
-        {values.length > 4 && (
-          <text x={Math.floor(values.length / 2) * step + barW / 2} y={H - 3} fill="rgba(255,255,255,0.12)" fontSize="7" fontFamily="monospace" textAnchor="middle">
-            E{epochs[Math.floor(values.length / 2)]}
-          </text>
-        )}
-        <text x={W} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">E{epochs[epochs.length - 1]}</text>
-      </svg>
-
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 mt-1 px-1">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-[#14f195]/70" />
-            <span className="text-[8px] text-gray-500 font-mono">Earned</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
-            <span className="text-[8px] text-gray-500 font-mono">Epoch max</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-          <span className="text-[8px] text-gray-600 font-mono">Latest: <span className="text-white">{fmtK(values[values.length - 1])}</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Best: <span className="text-[#14f195]">{fmtK(Math.max(...values))}</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Low: <span className="text-gray-400">{fmtK(Math.min(...values))}</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Avg: <span className="text-gray-300">{fmtK(avg)}</span></span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TvcBatchChart({ batches }: { batches: { timestamp: number; credits: number; maxCredits: number }[] }) {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  // Unique per-instance prefix for SVG gradient ids (see CreditChart).
-  const gid = useId().replace(/:/g, "");
-
-  if (batches.length < 2) return null;
-
-  const deltas: { timestamp: number; earned: number; maxEarned: number; credits: number; maxCredits: number }[] = [];
-  for (let i = 1; i < batches.length; i++) {
-    const earned = batches[i].credits - batches[i - 1].credits;
-    const maxEarned = batches[i].maxCredits - batches[i - 1].maxCredits;
-    deltas.push({
-      timestamp: batches[i].timestamp,
-      earned: Math.max(earned, 0),
-      maxEarned: Math.max(maxEarned, 0),
-      credits: batches[i].credits,
-      maxCredits: batches[i].maxCredits,
-    });
-  }
-
-  const tvcPercents = deltas.map((d) =>
-    d.maxEarned > 0 ? Math.min((d.earned / d.maxEarned) * 100, 100) : 0
-  );
-
-  const latestTvc = tvcPercents[tvcPercents.length - 1];
-  const avgTvc = tvcPercents.reduce((a, b) => a + b, 0) / tvcPercents.length;
-  const bestTvc = Math.max(...tvcPercents);
-  const lowTvc = Math.min(...tvcPercents);
-
-  const maxDelta = Math.max(...deltas.map((d) => d.maxEarned), 1);
-
-  const fmtK = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toString());
-  const fmtTime = (ts: number) => {
-    const d = new Date(ts);
-    return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-  };
-
-  const W = 560;
-  const H = 130;
-  const padTop = 14;
-  const padBottom = 16;
-  const chartH = H - padTop - padBottom;
-  const barGap = 2;
-  const barW = Math.max((W - barGap * (deltas.length - 1)) / deltas.length, 3);
-  const step = barW + barGap;
-
-  const getBarH = (v: number) => Math.max((v / maxDelta) * chartH, 2);
-
-  return (
-    <div>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        preserveAspectRatio="xMidYMid meet"
-        onMouseLeave={() => setHoverIndex(null)}
-      >
-        <defs>
-          <linearGradient id={`${gid}-batchEarned`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.2" />
-          </linearGradient>
-          <linearGradient id={`${gid}-batchEarnedHover`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="1" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.5" />
-          </linearGradient>
-          <linearGradient id={`${gid}-batchEarnedDim`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.08" />
-          </linearGradient>
-          <linearGradient id={`${gid}-batchCapacity`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.03" />
-          </linearGradient>
-          <linearGradient id={`${gid}-batchCapacityHover`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14f195" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#14f195" stopOpacity="0.06" />
-          </linearGradient>
-        </defs>
-
-        {[0, 0.5, 1].map((frac, i) => {
-          const y = padTop + chartH * (1 - frac);
-          const val = maxDelta * frac;
-          return (
-            <g key={i}>
-              <line x1={0} y1={y} x2={W} y2={y} stroke="rgba(255,255,255,0.035)" strokeWidth="1" />
-              <text x={W - 2} y={y - 3} fill="rgba(255,255,255,0.12)" fontSize="7" textAnchor="end" fontFamily="monospace">
-                {fmtK(Math.round(val))}
-              </text>
-            </g>
-          );
-        })}
-
-        {deltas.map((d, i) => {
-          const x = i * step;
-          const rx = Math.min(barW / 2, 2);
-          const capH = getBarH(d.maxEarned);
-          const capY = padTop + chartH - capH;
-          const earnH = getBarH(d.earned);
-          const earnY = padTop + chartH - earnH;
-          const isHovered = hoverIndex === i;
-          const hasSomeHover = hoverIndex !== null;
-          const capFill = isHovered ? `url(#${gid}-batchCapacityHover)` : `url(#${gid}-batchCapacity)`;
-          let earnFill = `url(#${gid}-batchEarned)`;
-          if (isHovered) earnFill = `url(#${gid}-batchEarnedHover)`;
-          else if (hasSomeHover) earnFill = `url(#${gid}-batchEarnedDim)`;
-          return (
-            <g key={i}>
-              <rect x={x} y={capY} width={barW} height={capH} rx={rx} fill={capFill} className="transition-all duration-150" />
-              <rect x={x} y={earnY} width={barW} height={earnH} rx={rx} fill={earnFill} className="transition-all duration-150" />
-              {isHovered && (
-                <rect x={x - 1} y={earnY - 1} width={barW + 2} height={earnH + 2} rx={rx} fill="none" stroke="#14f195" strokeWidth="0.5" opacity="0.5" />
-              )}
-              <rect x={x - barGap / 2} y={0} width={barW + barGap} height={H} fill="transparent" onMouseEnter={() => setHoverIndex(i)} className="cursor-crosshair" />
-            </g>
-          );
-        })}
-
-        {hoverIndex !== null && (() => {
-          const d = deltas[hoverIndex];
-          const tvc = tvcPercents[hoverIndex];
-          const missed = d.maxEarned - d.earned;
-          const x = hoverIndex * step + barW / 2;
-          const tooltipW = 150;
-          const tooltipX = Math.max(0, Math.min(x - tooltipW / 2, W - tooltipW));
-          return (
-            <>
-              <rect x={tooltipX} y={0} width={tooltipW} height="34" rx="4" fill="rgba(13,17,23,0.92)" stroke="rgba(153,69,255,0.3)" strokeWidth="0.5" />
-              <text x={tooltipX + tooltipW / 2} y={10} fill="rgba(255,255,255,0.85)" fontSize="8" textAnchor="middle" fontFamily="monospace">
-                {fmtTime(d.timestamp)} · +{fmtK(d.earned)} / +{fmtK(d.maxEarned)}
-              </text>
-              <text x={tooltipX + tooltipW / 2} y={21} fill="rgba(153,69,255,0.9)" fontSize="7.5" textAnchor="middle" fontFamily="monospace">
-                TVC: {tvc.toFixed(1)}%
-              </text>
-              <text x={tooltipX + tooltipW / 2} y={31} fill={missed > 0 ? "rgba(239,68,68,0.7)" : "rgba(20,241,149,0.7)"} fontSize="7" textAnchor="middle" fontFamily="monospace">
-                {missed > 0 ? `\u2212${fmtK(missed)} missed` : "full credits"}
-              </text>
-            </>
-          );
-        })()}
-
-        <text x={0} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace">{fmtTime(deltas[0].timestamp)}</text>
-        {deltas.length > 4 && (
-          <text x={Math.floor(deltas.length / 2) * step + barW / 2} y={H - 3} fill="rgba(255,255,255,0.12)" fontSize="7" fontFamily="monospace" textAnchor="middle">
-            {fmtTime(deltas[Math.floor(deltas.length / 2)].timestamp)}
-          </text>
-        )}
-        <text x={W} y={H - 3} fill="rgba(255,255,255,0.18)" fontSize="7.5" fontFamily="monospace" textAnchor="end">{fmtTime(deltas[deltas.length - 1].timestamp)}</text>
-      </svg>
-
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 mt-1 px-1">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-[#14f195]/70" />
-            <span className="text-[8px] text-gray-500 font-mono">Earned</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-sm bg-[#14f195]/10 border border-[#14f195]/20" />
-            <span className="text-[8px] text-gray-500 font-mono">Best validator</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-          <span className="text-[8px] text-gray-600 font-mono">Latest TVC: <span className="text-[#9945ff]">{latestTvc.toFixed(1)}%</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Avg: <span className="text-gray-300">{avgTvc.toFixed(1)}%</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Best: <span className="text-[#14f195]">{bestTvc.toFixed(1)}%</span></span>
-          <span className="text-[8px] text-gray-600 font-mono">Low: <span className="text-gray-400">{lowTvc.toFixed(1)}%</span></span>
-        </div>
-      </div>
     </div>
   );
 }
@@ -497,13 +183,13 @@ function TrilliumBadge() {
 
 function WarningBadge({ text, severity }: { text: string; severity: "warning" | "danger" | "info" }) {
   const colors = {
-    warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-400",
-    danger: "bg-red-500/10 border-red-500/30 text-red-400",
-    info: "bg-blue-500/10 border-blue-500/30 text-blue-400",
+    warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-700",
+    danger: "bg-red-500/10 border-red-500/30 text-red-700",
+    info: "bg-blue-500/10 border-blue-500/30 text-blue-700",
   };
 
   return (
-    <div className={`text-[9px] px-2 py-1 rounded border ${colors[severity]}`}>
+    <div className={`text-[11px] px-2 py-1 rounded border ${colors[severity]}`}>
       {text}
     </div>
   );
@@ -525,7 +211,7 @@ function ExplorerLinks({ votePubkey, nodePubkey }: { votePubkey: string; nodePub
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[8px] text-gray-500 hover:text-[#14f195] px-1.5 py-0.5 rounded border border-gray-800 hover:border-[#14f195]/30 transition-colors"
+          className="text-[10px] text-muted hover:text-brand px-1.5 py-0.5 rounded border border-line hover:border-brand/30 transition-colors"
         >
           {link.name}
         </a>
@@ -569,12 +255,12 @@ export default function ValidatorDetail({
 
   const skipRateColor =
     v.skipRate === null
-      ? "text-gray-500"
+      ? "text-muted"
       : v.skipRate > 30
-        ? "text-red-400"
+        ? "text-red-700"
         : v.skipRate > 10
-          ? "text-yellow-400"
-          : "text-green-400";
+          ? "text-yellow-700"
+          : "text-green-700";
 
   const creditsChange =
     v.previousEpochCredits > 0
@@ -606,22 +292,22 @@ export default function ValidatorDetail({
   }
 
   return (
-    <div>
+    <div className="validator-detail">
       {/* Header */}
-      <div className="px-5 py-3 border-b border-gray-800">
+      <div className="detail-identity">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           {/* Avatar */}
           {v.avatarUrl ? (
             <img
               src={v.avatarUrl}
               alt={v.name || "validator"}
-              className="w-10 h-10 rounded-full bg-gray-800 object-cover flex-shrink-0"
+              className="w-12 h-12 rounded-full bg-subtle object-cover flex-shrink-0"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
           ) : (
-            <div className="w-10 h-10 rounded-full flex-shrink-0 bg-gradient-to-br from-[#14f195]/30 to-[#9945ff]/30 flex items-center justify-center text-lg text-gray-400 font-bold">
+            <div className="w-12 h-12 rounded-full flex-shrink-0 bg-subtle flex items-center justify-center text-lg text-ink font-bold">
               {(v.name || "?")[0].toUpperCase()}
             </div>
           )}
@@ -629,28 +315,28 @@ export default function ValidatorDetail({
           {/* Left: name + meta */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-white truncate">
+              <h2 className="detail-name">
                 {v.name || v.votePubkey.slice(0, 12) + "..."}
               </h2>
               <span
-                className={`text-[9px] uppercase font-medium px-1.5 py-0.5 rounded-full ${
+                className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full ${
                   v.delinquent
-                    ? "bg-red-500/20 text-red-400"
-                    : "bg-green-500/20 text-green-400"
+                    ? "bg-red-500/20 text-red-700"
+                    : "bg-green-500/20 text-green-700"
                 }`}
               >
                 {v.delinquent ? "delinquent" : "active"}
               </span>
               {v.inSuperminority && (
-                <span className="text-[9px] uppercase font-medium px-1.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400">
+                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-700">
                   superminority
                 </span>
               )}
               {v.softwareVersion && (
-                <span className={`text-[9px] font-mono ${
+                <span className={`text-[11px] font-mono ${
                   networkStats.latestVersions.length > 0 && !networkStats.latestVersions.includes(v.softwareVersion)
-                    ? "text-yellow-500"
-                    : "text-gray-500"
+                    ? "text-yellow-700"
+                    : "text-muted"
                 }`}>
                   v{v.softwareVersion}
                 </span>
@@ -662,13 +348,13 @@ export default function ValidatorDetail({
                   href={v.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] text-[#14f195] hover:underline"
+                  className="text-xs text-brand hover:underline"
                 >
                   {v.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                 </a>
               )}
               {v.dataCenterKey && (
-                <span className="text-[9px] text-gray-500">
+                <span className="text-[11px] text-muted">
                   {v.dataCenterKey}
                 </span>
               )}
@@ -684,7 +370,7 @@ export default function ValidatorDetail({
               {showFullPageLink && (
                 <Link
                   href={`/${network}/validator/${v.nodePubkey}`}
-                  className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#9945ff]/10 border border-[#9945ff]/30 text-[#9945ff] hover:bg-[#9945ff]/20"
+                  className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-brand-soft/10 border border-brand-soft/30 text-brand hover:bg-brand-soft/20"
                 >
                   Full Details &rarr;
                 </Link>
@@ -693,14 +379,14 @@ export default function ValidatorDetail({
                 (!showStakeForm ? (
                   <button
                     onClick={() => setShowStakeForm(true)}
-                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-[#14f195]/10 border border-[#14f195]/30 text-[#14f195] hover:bg-[#14f195]/20"
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-brand/10 border border-brand/30 text-brand hover:bg-brand/20"
                   >
                     Stake SOL
                   </button>
                 ) : (
                   <button
                     onClick={() => setShowStakeForm(false)}
-                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-gray-800 border border-gray-700 text-gray-400 hover:text-white"
+                    className="px-3 py-1 text-[10px] font-medium rounded-md transition-colors bg-subtle border border-line text-ink hover:text-ink"
                   >
                     Cancel
                   </button>
@@ -710,6 +396,13 @@ export default function ValidatorDetail({
         </div>
       </div>
 
+      {hasTrillium && !showFullPageLink && (
+        <nav className="detail-navigation" aria-label="Validator sections">
+          <a href="#validator-overview">Overview</a>
+          <a href="#validator-rewards">Rewards</a>
+          <a href="#validator-programs">Delegation programs</a>
+        </nav>
+      )}
       {/* Content */}
       <div>
         {/* Warnings */}
@@ -722,8 +415,8 @@ export default function ValidatorDetail({
         )}
 
         {/* Stats Grid */}
-        <div className="px-4 pt-3 pb-2">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        <div className="detail-body">
+          <div id={showFullPageLink ? undefined : "validator-overview"} className="detail-metrics detail-metrics-primary">
             <StatBlock
               label="Activated Stake"
               value={`${formatStake(v.activatedStake)} SOL`}
@@ -733,21 +426,21 @@ export default function ValidatorDetail({
             <StatBlock
               label="Commission"
               value={`${v.commission}%`}
-              color={v.commission > 10 ? "text-yellow-400" : "text-white"}
+              color={v.commission > 10 ? "text-yellow-700" : "text-ink"}
               tooltip="Percentage of staking rewards the validator keeps. The rest goes to delegators. Lower = more profitable for stakers."
               comparison={{
                 label: "Network median",
                 value: `${networkStats.medianCommission.toFixed(1)}%`,
-                color: v.commission > networkStats.medianCommission ? "text-yellow-500" : "text-green-500",
+                color: v.commission > networkStats.medianCommission ? "text-yellow-700" : "text-green-700",
               }}
             />
             <StatBlock
               label="Estimated APY"
               value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
               color={
-                v.estimatedAPY === null ? "text-gray-500" :
-                v.estimatedAPY >= 6 ? "text-green-400" :
-                v.estimatedAPY >= 4 ? "text-white" : "text-yellow-400"
+                v.estimatedAPY === null ? "text-muted" :
+                v.estimatedAPY >= 6 ? "text-green-700" :
+                v.estimatedAPY >= 4 ? "text-ink" : "text-yellow-700"
               }
               sub={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
               tooltip="Estimated annual percentage yield for delegators, based on current inflation rate, validator performance (TVC%), and commission. Formula: inflation * TVC% * (1 - commission)."
@@ -757,12 +450,12 @@ export default function ValidatorDetail({
               value={v.tvcPercent !== null ? `${v.tvcPercent.toFixed(2)}%` : "N/A"}
               color={
                 v.tvcPercent === null
-                  ? "text-gray-500"
+                  ? "text-muted"
                   : v.tvcPercent >= 95
-                    ? "text-green-400"
+                    ? "text-green-700"
                     : v.tvcPercent >= 80
-                      ? "text-yellow-400"
-                      : "text-red-400"
+                      ? "text-yellow-700"
+                      : "text-red-700"
               }
               sub={`${v.currentEpochCredits.toLocaleString()} earned${v.missedCredits !== null ? ` · ${v.missedCredits.toLocaleString()} missed` : ""}`}
               tooltip="Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."
@@ -786,7 +479,7 @@ export default function ValidatorDetail({
               comparison={{
                 label: "Network median",
                 value: `${networkStats.medianSkipRate.toFixed(2)}%`,
-                color: (v.skipRate ?? 0) > networkStats.medianSkipRate ? "text-yellow-500" : "text-green-500",
+                color: (v.skipRate ?? 0) > networkStats.medianSkipRate ? "text-yellow-700" : "text-green-700",
               }}
             />
             <StatBlock
@@ -798,7 +491,7 @@ export default function ValidatorDetail({
             <StatBlock
               label="Vote Lag"
               value={`${v.voteLagSlots} slots`}
-              color={v.voteLagSlots > 150 ? "text-yellow-400" : v.voteLagSlots > 50 ? "text-white" : "text-green-400"}
+              color={v.voteLagSlots > 150 ? "text-yellow-700" : v.voteLagSlots > 50 ? "text-ink" : "text-green-700"}
               tooltip="How many slots behind is the validator's latest vote from the current slot. Lower = faster, more responsive."
             />
             <StatBlock
@@ -811,12 +504,12 @@ export default function ValidatorDetail({
               sub={creditsChange !== null ? "Last 2 completed epochs" : "No previous data"}
               color={
                 creditsChange === null
-                  ? "text-gray-500"
+                  ? "text-muted"
                   : creditsChange < -5
-                    ? "text-red-400"
+                    ? "text-red-700"
                     : creditsChange > 0
-                      ? "text-green-400"
-                      : "text-white"
+                      ? "text-green-700"
+                      : "text-ink"
               }
               tooltip="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
             />
@@ -834,14 +527,14 @@ export default function ValidatorDetail({
             <StatBlock
               label="Identity Balance"
               value={identityBalance != null ? `${formatStake(identityBalance)} SOL` : "—"}
-              color={identityBalance != null && identityBalance < 0.5 ? "text-red-400" : "text-white"}
+              color={identityBalance != null && identityBalance < 0.5 ? "text-red-700" : "text-ink"}
               tooltip="SOL balance of the validator's identity account. Must have enough SOL to pay for vote transactions."
             />
           </div>
 
           {/* --- Trillium Sections --- */}
           {trilliumData?.stale && hasTrillium && (
-            <div className="mb-2 flex items-center gap-2 text-[9px] text-yellow-500/80 bg-yellow-500/5 border border-yellow-500/20 rounded px-2.5 py-1.5">
+            <div className="mb-2 flex items-center gap-2 text-[11px] text-yellow-700/80 bg-yellow-500/5 border border-yellow-500/20 rounded px-2.5 py-1.5">
               <span>&#9888;</span>
               <span>
                 Trillium data may be outdated
@@ -852,40 +545,28 @@ export default function ValidatorDetail({
             </div>
           )}
           {trilliumLoading && !trilliumData && (
-            <div className="mb-3">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
-                  Loading Trillium data...
-                </div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="skeleton h-16 rounded-lg" />
-                ))}
-              </div>
-            </div>
+            <BrandLoader compact label="Loading extended statistics…" />
           )}
 
+          {!showFullPageLink && <NetworkComparison validator={v} stats={networkStats} />}
           {/* Section A: Revenue & APY */}
           {hasTrillium && (
-            <div className="mb-3">
+            <section id={showFullPageLink ? undefined : "validator-rewards"} className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Revenue & APY
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   Trillium · E{tLatest!.epoch ?? "?"}
                 </span>
                 <TrilliumBadge />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 <StatBlock
                   label="Overall APY"
                   value={tLatest!.compound_overall_apy != null ? `${tLatest!.compound_overall_apy.toFixed(2)}%` : "N/A"}
-                  color={tLatest!.compound_overall_apy != null && tLatest!.compound_overall_apy >= 6 ? "text-green-400" : "text-white"}
-                  tooltip="Compound overall APY including inflation + MEV rewards from Trillium."
+                  color={tLatest!.compound_overall_apy != null && tLatest!.compound_overall_apy >= 6 ? "text-green-700" : "text-ink"}
+                  tooltip="Trillium's historical compound APY, including inflation, MEV and block rewards. It uses a different method and period from the Estimated APY above."
                 />
                 <StatBlock
                   label="Inflation APY"
@@ -895,7 +576,7 @@ export default function ValidatorDetail({
                 <StatBlock
                   label="MEV APY"
                   value={tLatest!.total_compound_mev_apy != null ? `${tLatest!.total_compound_mev_apy.toFixed(2)}%` : "N/A"}
-                  color="text-orange-400"
+                  color="text-orange-700"
                   tooltip="Compound APY from MEV rewards only."
                 />
                 <StatBlock
@@ -912,7 +593,7 @@ export default function ValidatorDetail({
                   label="MEV Earned"
                   value={tLatest!.mev_earned != null ? `${tLatest!.mev_earned.toFixed(4)} SOL` : "N/A"}
                   sub={tLatest!.mev_to_stakers != null ? `To stakers: ${tLatest!.mev_to_stakers.toFixed(4)}` : undefined}
-                  color="text-orange-400"
+                  color="text-orange-700"
                   tooltip="Total MEV revenue earned. Sub shows portion distributed to stakers."
                 />
                 <StatBlock
@@ -922,19 +603,18 @@ export default function ValidatorDetail({
                 />
                 <StatBlock
                   label="MEV Commission"
-                  value={tLatest!.mev_commission != null ? `${tLatest!.mev_commission}%` : "N/A"}
-                  tooltip="Commission rate on MEV rewards."
+                  value={formatCommissionPercent(tLatest!.mev_commission)}
+                  tooltip="Commission on MEV rewards. Values outside the documented 0–100% range are hidden because their units could not be verified."
                 />
               </div>
-            </div>
+            </section>
           )}
 
           {/* Section B: Jito & Programs */}
           {hasTrillium && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-[#9945ff] rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Jito & Programs
                 </div>
                 <TrilliumBadge />
@@ -960,7 +640,7 @@ export default function ValidatorDetail({
                   <WarningBadge text={`Ineligible: ${tLatest!.ineligible_reason}`} severity="warning" />
                 )}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 <StatBlock
                   label="Jito Rank"
                   value={tLatest!.jito_overall_rank != null ? `${tLatest!.jito_overall_rank}` : "N/A"}
@@ -973,8 +653,8 @@ export default function ValidatorDetail({
                 />
                 <StatBlock
                   label="Priority Fee Commission"
-                  value={tLatest!.priority_fee_commission != null ? `${tLatest!.priority_fee_commission}%` : "N/A"}
-                  tooltip="Commission on priority fee tips."
+                  value={formatCommissionPercent(tLatest!.priority_fee_commission)}
+                  tooltip="Commission on priority fee tips. Values outside the documented 0–100% range are hidden because their units could not be verified."
                 />
                 <StatBlock
                   label="Client Type"
@@ -983,32 +663,31 @@ export default function ValidatorDetail({
                   tooltip="Validator client software type detected by Trillium."
                 />
               </div>
-            </div>
+            </section>
           )}
 
           {/* Section C: Performance Scores */}
           {hasTrillium && (tLatest!.build_time_score != null || tLatest!.vote_packing_score != null || tLatest!.non_vote_packing_score != null || tLatest!.ibrl_score != null) && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-blue-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Performance Scores
                 </div>
                 <TrilliumBadge />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 {([
                   ["Build Time", tLatest!.build_time_score],
                   ["Vote Packing", tLatest!.vote_packing_score],
                   ["Non-Vote Packing", tLatest!.non_vote_packing_score],
                   ["IBRL", tLatest!.ibrl_score],
                 ] as [string, number | null | undefined][]).map(([label, score]) => (
-                  <div key={label} className="bg-[#0d1117] rounded-lg px-3 py-2">
-                    <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">{label}</div>
+                  <div key={label} className="detail-data-panel">
+                    <div className="text-muted text-xs mb-0.5">{label}</div>
                     <div className={`text-sm font-semibold ${
-                      score == null ? "text-gray-500" :
-                      score >= 80 ? "text-green-400" :
-                      score >= 50 ? "text-yellow-400" : "text-red-400"
+                      score == null ? "text-muted" :
+                      score >= 80 ? "text-green-700" :
+                      score >= 50 ? "text-yellow-700" : "text-red-700"
                     }`}>
                       {score != null ? score.toFixed(1) : "N/A"}
                     </div>
@@ -1024,79 +703,42 @@ export default function ValidatorDetail({
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Section D: Stake Pool Distribution */}
           {hasTrillium && tLatest!.stake_pools && Object.keys(tLatest!.stake_pools).length > 0 && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-teal-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Stake Pool Distribution
                 </div>
                 <TrilliumBadge />
               </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-                {(() => {
-                  const pools = Object.entries(tLatest!.stake_pools!).sort(([, a], [, b]) => b - a).slice(0, 10);
-                  const totalPool = tLatest!.total_from_stake_pools ?? pools.reduce((s, [, v]) => s + v, 0);
-                  const direct = tLatest!.total_not_from_stake_pools;
-                  return (
-                    <>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-[10px] font-mono">
-                          <thead>
-                            <tr className="text-gray-500 text-left">
-                              <th className="pb-1 pr-4">Pool</th>
-                              <th className="pb-1 pr-4 text-right">SOL</th>
-                              <th className="pb-1 text-right">%</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {pools.map(([name, sol]) => (
-                              <tr key={name} className="text-gray-300 border-t border-gray-800/50">
-                                <td className="py-1 pr-4 text-teal-400 truncate max-w-[200px]">{name}</td>
-                                <td className="py-1 pr-4 text-right">{formatStake(sol)}</td>
-                                <td className="py-1 text-right">{totalPool > 0 ? ((sol / totalPool) * 100).toFixed(1) : "0"}%</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="text-[9px] text-gray-500 mt-1.5 font-mono">
-                        {formatStake(totalPool)} SOL from pools
-                        {direct != null && <> · {formatStake(direct)} SOL direct</>}
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
+              <StakeSources reward={tLatest!} />
+            </section>
           )}
 
           {/* Section E: Infrastructure */}
           {hasTrillium && (tLatest!.city || tLatest!.country || tLatest!.provider || tLatest!.authorized_voter || tLatest!.authorized_withdrawer) && (
-            <div className="mb-3">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-gray-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+            <details className="detail-section detail-disclosure">
+              <summary className="flex items-center gap-2 mb-2">
+                <div className="detail-section-title">
                   Infrastructure
                 </div>
-                <TrilliumBadge />
-              </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2 space-y-2">
+              </summary>
+              <div className="detail-data-panel space-y-2">
                 {(tLatest!.city || tLatest!.country || tLatest!.provider) && (
                   <div className="flex flex-wrap gap-3 text-[10px] font-mono">
                     {(tLatest!.city || tLatest!.country) && (
-                      <span className="text-gray-400">
-                        <span className="text-gray-600 text-[8px] uppercase mr-1">Location</span>
+                      <span className="text-ink">
+                        <span className="text-muted text-[10px] uppercase mr-1">Location</span>
                         {[tLatest!.city, tLatest!.region, tLatest!.country].filter(Boolean).join(", ")}
                       </span>
                     )}
                     {tLatest!.provider && (
-                      <span className="text-gray-400">
-                        <span className="text-gray-600 text-[8px] uppercase mr-1">Provider</span>
+                      <span className="text-ink">
+                        <span className="text-muted text-[10px] uppercase mr-1">Provider</span>
                         {tLatest!.provider}
                       </span>
                     )}
@@ -1109,27 +751,25 @@ export default function ValidatorDetail({
                   <InlineAddress label="Wdrw" value={tLatest!.authorized_withdrawer} />
                 )}
               </div>
-            </div>
+            </details>
           )}
 
           {/* Section F: Trillium Epoch History */}
           {trilliumData && trilliumData.epochRewards.length > 1 && (
-            <div className="mb-3">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+            <details className="detail-section detail-disclosure">
+              <summary className="flex items-center gap-2 mb-2">
+                <div className="detail-section-title">
                   Trillium Epoch History
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   {trilliumData.epochRewards.length} epochs
                 </span>
-                <TrilliumBadge />
-              </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              </summary>
+              <div className="detail-data-panel">
                 <div className="overflow-x-auto">
                   <table className="w-full text-[10px] font-mono">
                     <thead>
-                      <tr className="text-gray-500 text-left">
+                      <tr className="text-muted text-left">
                         <th className="pb-1 pr-4">Epoch</th>
                         <th className="pb-1 pr-4 text-right">Rewards</th>
                         <th className="pb-1 pr-4 text-right">MEV</th>
@@ -1139,39 +779,38 @@ export default function ValidatorDetail({
                     </thead>
                     <tbody>
                       {[...trilliumData.epochRewards].sort((a, b) => (b.epoch ?? 0) - (a.epoch ?? 0)).map((entry, i) => (
-                        <tr key={entry.epoch ?? `idx-${i}`} className="text-gray-300 border-t border-gray-800/50">
-                          <td className="py-1 pr-4 text-orange-400">E{entry.epoch ?? "?"}</td>
+                        <tr key={entry.epoch ?? `idx-${i}`} className="text-ink border-t border-line/50">
+                          <td className="py-1 pr-4 text-orange-700">E{entry.epoch ?? "?"}</td>
                           <td className="py-1 pr-4 text-right">{entry.rewards != null ? entry.rewards.toFixed(4) : "—"}</td>
                           <td className="py-1 pr-4 text-right">{entry.mev_earned != null ? entry.mev_earned.toFixed(4) : "—"}</td>
                           <td className="py-1 pr-4 text-right">{entry.compound_overall_apy != null ? `${entry.compound_overall_apy.toFixed(2)}%` : "—"}</td>
-                          <td className="py-1 text-right text-gray-500">{getClientTypeName(entry.client_type)}</td>
+                          <td className="py-1 text-right text-muted">{getClientTypeName(entry.client_type)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               </div>
-            </div>
+            </details>
           )}
 
           {/* --- Alpenglow Live Sections (alpenglow only) --- */}
           {ag && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-orange-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Revenue (live)
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   Alpenglow · 15m
                 </span>
                 <TrilliumBadge />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 <StatBlock
                   label="Total Revenue"
                   value={ag.totalRev != null ? `${ag.totalRev.toFixed(4)} SOL` : "—"}
-                  color="text-orange-400"
+                  color="text-orange-700"
                   tooltip="Total revenue earned over the last 15-minute window (Alpenglow live)."
                 />
                 <StatBlock
@@ -1190,22 +829,21 @@ export default function ValidatorDetail({
                   tooltip="Average revenue per block produced."
                 />
               </div>
-            </div>
+            </section>
           )}
 
           {ag && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-[#14f195] rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Performance & Latency
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   Alpenglow · live
                 </span>
                 <TrilliumBadge />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 <StatBlock
                   label="Avg Latency"
                   value={ag.avgLatency != null ? `${ag.avgLatency.toFixed(0)} ms` : "—"}
@@ -1221,12 +859,12 @@ export default function ValidatorDetail({
                   value={ag.epochSkipRate != null ? `${ag.epochSkipRate.toFixed(2)}%` : "—"}
                   color={
                     ag.epochSkipRate == null
-                      ? "text-gray-500"
+                      ? "text-muted"
                       : ag.epochSkipRate > 30
-                        ? "text-red-400"
+                        ? "text-red-700"
                         : ag.epochSkipRate > 10
-                          ? "text-yellow-400"
-                          : "text-green-400"
+                          ? "text-yellow-700"
+                          : "text-green-700"
                   }
                   tooltip="Epoch skip rate over the live window."
                 />
@@ -1251,22 +889,21 @@ export default function ValidatorDetail({
                   tooltip="Cluster-wide 95th percentile finality lag over the last 5 minutes."
                 />
               </div>
-            </div>
+            </section>
           )}
 
           {ag && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-gray-500 rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   Infrastructure
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   Alpenglow · live
                 </span>
                 <TrilliumBadge />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="detail-metrics">
                 <StatBlock
                   label="ASN"
                   value={ag.asName ?? "—"}
@@ -1290,66 +927,63 @@ export default function ValidatorDetail({
                 <StatBlock
                   label="BAM"
                   value={ag.isBam ? "Yes" : "No"}
-                  color={ag.isBam ? "text-orange-400" : "text-white"}
+                  color={ag.isBam ? "text-orange-700" : "text-ink"}
                   tooltip="Whether the validator runs Jito BAM."
                 />
               </div>
-            </div>
+            </section>
           )}
 
           {/* Credits History Chart */}
-          {v.epochCreditsHistory.length >= 2 && (
-            <div className="mb-3">
+          {v.epochCreditsHistory.length > 0 && (
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-[#14f195] rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
-                  Credits History
+                <div className="detail-section-title">
+                  Epoch statistics
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
-                  {v.epochCreditsHistory.length} epochs
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
+                  {Math.min(5, v.epochCreditsHistory.length)} epochs
                 </span>
               </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-                <CreditChart data={v.epochCreditsHistory} maxEpochCredits={networkStats.maxEpochCredits} />
+              <div className="detail-data-panel">
+                <EpochCarousel key={v.nodePubkey} validator={v} currentEpoch={epochInfo.epoch} bestCredits={networkStats.maxEpochCredits} history={serverEpochHistory} rewards={trilliumData?.epochRewards} />
               </div>
-            </div>
+            </section>
           )}
 
           {/* TVC Batch Performance (5-min snapshots) */}
           {v.tvcBatches && v.tvcBatches.length >= 2 && (
-            <div className="mb-3">
+            <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-[#9945ff] rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+                <div className="detail-section-title">
                   TVC Batch Performance
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   {v.tvcBatches.length - 1} batches · 5min intervals
                 </span>
               </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              <div className="detail-data-panel">
                 <TvcBatchChart batches={v.tvcBatches} />
               </div>
-            </div>
+            </section>
           )}
 
           {/* Server-side epoch history (full page only) */}
           {serverEpochHistory && serverEpochHistory.length > 0 && (
-            <div className="mb-3">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-0.5 h-4 bg-[#14f195] rounded-full flex-shrink-0" />
-                <div className="text-gray-400 text-[10px] font-mono font-medium uppercase tracking-wider">
+            <details className="detail-section detail-disclosure">
+              <summary className="flex items-center gap-2 mb-2">
+                <div className="detail-section-title">
                   Epoch Performance History
                 </div>
-                <span className="text-[8px] font-mono text-gray-600 bg-gray-800/50 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-muted bg-subtle/50 px-1.5 py-0.5 rounded">
                   {serverEpochHistory.length} epochs tracked
                 </span>
-              </div>
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
+              </summary>
+              <div className="detail-data-panel">
                 <div className="overflow-x-auto">
                   <table className="w-full text-[10px] font-mono">
                     <thead>
-                      <tr className="text-gray-500 text-left">
+                      <tr className="text-muted text-left">
                         <th className="pb-1 pr-4">Epoch</th>
                         <th className="pb-1 pr-4">Credits</th>
                         <th className="pb-1 pr-4">Stake (SOL)</th>
@@ -1359,8 +993,8 @@ export default function ValidatorDetail({
                     </thead>
                     <tbody>
                       {[...serverEpochHistory].reverse().map((entry) => (
-                        <tr key={entry.epoch} className="text-gray-300 border-t border-gray-800/50">
-                          <td className="py-1 pr-4 text-[#14f195]">E{entry.epoch}</td>
+                        <tr key={entry.epoch} className="text-ink border-t border-line/50">
+                          <td className="py-1 pr-4 text-brand">E{entry.epoch}</td>
                           <td className="py-1 pr-4">{entry.credits.toLocaleString()}</td>
                           <td className="py-1 pr-4">{formatStake(entry.stake)}</td>
                           <td className="py-1 pr-4">{entry.skipRate !== null ? `${entry.skipRate.toFixed(2)}%` : "N/A"}</td>
@@ -1371,35 +1005,21 @@ export default function ValidatorDetail({
                   </table>
                 </div>
               </div>
-            </div>
+            </details>
           )}
 
           {/* Leader Slots Progress */}
           {v.leaderSlots > 0 && (
-            <div className="mb-3">
-              <div className="bg-[#0d1117] rounded-lg px-3 py-2">
-                <div className="text-gray-500 text-[9px] uppercase tracking-wider mb-1.5">Leader Slots</div>
-                <div className="flex items-center gap-3 text-[10px] mb-1.5">
-                  <span className="text-gray-400">
-                    {v.blocksProduced.toLocaleString()} / {v.leaderSlots.toLocaleString()}
-                  </span>
-                  <span className="text-gray-600">
-                    {v.skipRate !== null ? `${(100 - v.skipRate).toFixed(1)}% success` : ""}
-                  </span>
+            <section className="detail-section">
+              <div className="detail-data-panel">
+                <div className="text-muted text-xs mb-1.5">Leader Slots</div>
+                <div className="leader-summary">
+                  <span><strong>{v.blocksProduced.toLocaleString()}</strong> produced</span>
+                  <span className={v.leaderSlots > v.blocksProduced ? "text-amber-700" : "text-muted"}><strong>{Math.max(0, v.leaderSlots - v.blocksProduced).toLocaleString()}</strong> skipped</span>
+                  <span>{v.skipRate !== null ? `${(100 - v.skipRate).toFixed(2)}% success` : "Success rate unavailable"}</span>
                 </div>
-                <ProgressBar
-                  value={v.blocksProduced}
-                  max={v.leaderSlots}
-                  color={
-                    v.skipRate !== null && v.skipRate > 30
-                      ? "bg-red-500"
-                      : v.skipRate !== null && v.skipRate > 10
-                        ? "bg-yellow-500"
-                        : "bg-green-500"
-                  }
-                />
               </div>
-            </div>
+            </section>
           )}
 
           {/* Inline Stake Form */}
