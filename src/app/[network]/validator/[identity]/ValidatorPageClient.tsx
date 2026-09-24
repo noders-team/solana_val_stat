@@ -134,19 +134,6 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="mt-12 pb-6 border-t border-line pt-6">
-        <div className="flex items-center gap-2">
-          <img
-            src="https://github.com/noders-team/brand-kit/blob/main/logo/noders_logo_256.png?raw=true"
-            alt="NODERS"
-            className="w-6 h-6 rounded"
-          />
-          <span className="text-[11px] text-muted font-mono">
-            powered by <a href="https://noders.team" target="_blank" rel="noopener noreferrer" className="text-ink hover:text-ink transition-colors">NODERS LLC</a>
-          </span>
-        </div>
-      </footer>
     </main>
   );
 }

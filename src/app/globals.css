@@ -46,7 +46,7 @@ html[data-theme="dark"] {
   --color-selection-ink: #f2fff7;
 }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-geist-sans), Arial, sans-serif; }
-.route-frame { min-height: calc(100dvh - 68px); animation: route-enter .22s ease-out; }
+.route-frame { flex: 1; animation: route-enter .22s ease-out; }
 @keyframes route-enter { from { opacity: .72; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .network-overview, .pool-card-grid, .profile-surface, .rpc-directory-list { animation: content-arrive .2s ease-out; }
 @keyframes content-arrive { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -64,6 +64,18 @@ input[type="checkbox"] { accent-color: var(--color-brand); }
 .app-navigation a { display: flex; align-items: center; border-bottom: 2px solid transparent; font-size: 13px; color: var(--color-muted); }
 .app-navigation a[aria-current="page"] { border-color: var(--color-brand); color: var(--color-brand); font-weight: 600; }
 .app-network { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.app-footer { width: 100%; border-top: 1px solid var(--color-line); background: var(--color-surface); }
+.app-footer-inner { max-width: 1440px; margin: 0 auto; padding: 36px 28px 20px; }
+.app-footer-main { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); gap: 40px; padding-bottom: 34px; }
+.app-footer-intro { max-width: 390px; }
+.app-footer-identity { display: flex; align-items: center; gap: 11px; color: var(--color-ink); font-size: 20px; font-weight: 650; letter-spacing: -.04em; }
+.app-footer-identity img { width: 42px; height: 42px; border-radius: 50%; }
+.app-footer-intro p { margin-top: 13px; color: var(--color-muted); font-size: 13px; line-height: 1.65; }
+.app-footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.app-footer-links h2 { margin-bottom: 4px; color: var(--color-ink); font-size: 12px; font-weight: 650; }
+.app-footer-links a { color: var(--color-muted); font-size: 13px; line-height: 1.5; text-decoration: none; }
+.app-footer-links a:hover { color: var(--color-brand); text-decoration: underline; text-underline-offset: 4px; }
+.app-footer-bottom { display: flex; justify-content: space-between; gap: 12px 28px; padding-top: 17px; border-top: 1px solid var(--color-line-soft); color: var(--color-muted); font-size: 11px; line-height: 1.6; }
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-muted); background: var(--color-surface); font-size: 12px; font-weight: 550; white-space: nowrap; }
 .theme-toggle:hover { border-color: var(--color-brand-soft); color: var(--color-ink); background: var(--color-hover); }
 .theme-toggle svg { flex: none; }
@@ -95,6 +107,10 @@ th { font-weight: 500; }
   .app-navigation a { padding: 10px 0; }
   .page-title { letter-spacing: -1px; font-size: 32px; }
   .page-description { font-size: 15px; }
+  .app-footer-inner { padding: 30px 16px 18px; }
+  .app-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 18px; }
+  .app-footer-intro { grid-column: 1 / -1; }
+  .app-footer-bottom { flex-direction: column; gap: 4px; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
 
@@ -289,7 +305,6 @@ th { font-weight: 500; }
 .brand-loader { min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 20px; }
 .page-initial-loading { width: 100%; min-height: calc(100dvh - 68px); display: flex; flex-direction: column; }
 .page-initial-loading > .brand-loader { position: absolute; top: 50%; left: 50%; width: 100%; min-height: 0; transform: translate(-50%, -50%); }
-.page-initial-loading > footer { margin-top: auto; }
 .brand-loader-logo { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 0 18px 3px rgb(59 130 246 / 12%); animation: noders-glow 3s ease-in-out infinite; }
 .brand-loader p { font-size: 13px; color: var(--color-muted); text-align: center; }
 .brand-loader-compact { min-height: 180px; padding: 24px 16px; gap: 16px; }
