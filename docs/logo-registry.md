@@ -1,0 +1,7 @@
+# Logo delivery
+
+Pool logos live in `public/pools/` and are referenced by `src/lib/pool-profiles.ts`. Raster sources remain in the repository for future edits; the UI uses the smaller `*-small.webp` variants. Regenerate them with `node scripts/optimize-pool-logos.mjs` after replacing a source logo. SVG and ICO files are served directly. Pool assets have a one-day browser cache.
+
+Validator avatars are dynamic metadata from validators.app. Images on its DigitalOcean Spaces host use the first-party `/api/validator-logo/[id]` endpoint. The endpoint accepts only the exact object IDs present in the SQLite identity cache, downloads up to 2 MB from the fixed host, converts the image to a 96 px WebP, and stores it under `data/validator-logos/`. The deployment preserves `data/`, so warm logos survive new releases. Cached logos are served directly on later requests; the first 48 validators by stake and the first 25 pool members are warmed in the background. The browser caches responses for one day, while disk copies are refreshed after 30 days. Failed sources keep the initials fallback.
+
+Other image hosts remain direct links because their URLs and content vary; they use the same initials fallback when loading fails. To check the registry locally, request a known `/api/validator-logo/<id>` twice and compare response size and time. Do not commit the generated `data/validator-logos/` directory.

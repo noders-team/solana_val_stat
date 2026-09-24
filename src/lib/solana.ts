@@ -3,6 +3,7 @@ import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Networ
 import * as db from "./db";
 import { NETWORKS, getRpcUrl } from "./networks";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
+import { warmValidatorLogos } from "./validator-logo-cache";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -711,6 +712,13 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   // Persist to SQLite for crash recovery / fallback
   db.saveValidatorSnapshots(network, validators);
   db.saveNetworkStats(network, networkStats, epochInfo);
+
+  // A small bounded warmup makes the next visit use locally cached logos.
+  // It must never delay the validator data response.
+  warmValidatorLogos([...validators]
+    .sort((a, b) => b.activatedStake - a.activatedStake)
+    .slice(0, 48)
+    .map(v => v.avatarUrl));
 
   // Record server-side epoch snapshot
   const epochSnapshot: EpochSnapshot = {

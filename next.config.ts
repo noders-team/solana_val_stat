@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "prod-validators.nyc3.digitaloceanspaces.com" }],
   },
+  async headers() {
+    return [{
+      source: "/pools/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    }];
+  },
   async redirects() {
     return [
       // Each network has its own path; the root goes to the default network.

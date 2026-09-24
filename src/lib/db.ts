@@ -309,6 +309,19 @@ export function loadIdentities(network: Network): Map<string, StoredIdentity> | 
   }
 }
 
+/** Only proxy image IDs already supplied by the validator identity feed. */
+export function hasValidatorLogoSource(id: string): boolean {
+  try {
+    const source = `prod-validators.nyc3.digitaloceanspaces.com/${id}`;
+    return !!getDb().prepare(
+      "SELECT 1 FROM identity_cache WHERE json_extract(identity_json, '$.avatarUrl') IN (?, ?) LIMIT 1"
+    ).get(`https://${source}`, `http://${source}`);
+  } catch (err) {
+    console.error("[db] hasValidatorLogoSource error:", err);
+    return false;
+  }
+}
+
 // --- Batch Buffer ---
 
 // Hard cap on retained snapshots per (network, epoch). loadBatchSnapshots only
