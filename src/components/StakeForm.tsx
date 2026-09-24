@@ -311,7 +311,7 @@ export default function StakeForm({
       <button
         onClick={handleStake}
         disabled={!isValid || (status !== "idle" && status !== "error")}
-        className="w-full py-3 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-brand text-white hover:bg-brand/90"
+        className="w-full py-3 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-brand-fill text-white hover:bg-brand-fill-hover"
       >
         {status === "building"
           ? "Building Transaction..."

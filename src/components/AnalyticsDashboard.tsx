@@ -86,7 +86,7 @@ function StakeDistribution({ validators }: { validators: ValidatorData[] }) {
       items.push({
         label: `Others (${rest.length})`,
         value: restStake,
-        color: "#374151",
+        color: "var(--color-muted)",
         sub: `${restStake.toFixed(2)}%`,
       });
     }
@@ -171,9 +171,9 @@ function VersionDistribution({ networkStats }: { networkStats: NetworkStats }) {
         label: version === "unknown" ? "Unknown" : `v${version}`,
         value: count,
         color: networkStats.latestVersions.includes(version)
-          ? "#24634c"
+          ? "var(--color-chart)"
           : version === "unknown"
-            ? "#374151"
+            ? "var(--color-muted)"
             : CHART_COLORS[(i + 2) % CHART_COLORS.length],
         sub: `${count} (${(networkStats.totalValidators > 0 ? (count / networkStats.totalValidators) * 100 : 0).toFixed(1)}%)`,
       }));
@@ -197,7 +197,7 @@ function CommissionDistribution({ validators }: { validators: ValidatorData[] })
   const data = useMemo(() => {
     const active = validators.filter((v) => !v.delinquent);
     const buckets: { label: string; min: number; max: number; color: string }[] = [
-      { label: "0%", min: 0, max: 0, color: "#24634c" },
+      { label: "0%", min: 0, max: 0, color: "var(--color-chart)" },
       { label: "1-5%", min: 1, max: 5, color: "#0e9a5f" },
       { label: "6-10%", min: 6, max: 10, color: "#4b5563" },
       { label: "11-20%", min: 11, max: 20, color: "#6b7280" },

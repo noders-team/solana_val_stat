@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useNetwork } from "@/context/NetworkContext";
 import NetworkSelector from "@/components/NetworkSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 import { NETWORKS } from "@/lib/networks";
 
 export default function AppHeader() {
@@ -24,6 +25,7 @@ export default function AppHeader() {
         <Link href={`/${network}/rpc-snapshots`} aria-current={rpcSnapshotsActive ? "page" : undefined}>RPC &amp; Snapshots</Link>
       </nav>
       <NetworkSelector />
+      <ThemeToggle />
     </header>
   );
 }

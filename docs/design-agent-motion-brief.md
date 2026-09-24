@@ -6,8 +6,9 @@ SolStat is a Solana validator dashboard by NODERS. Operators use it to check val
 
 ## Existing visual direction
 
-- Light, restrained statistical interface: warm off-white background, dark green text, thin dividers, compact data tables, and sparse green accents.
+- Restrained statistical interface in two themes: warm off-white and dark green in light mode; deep blue-green canvas and muted mint accents in dark mode. Both use thin dividers and compact data tables.
 - Sans-serif typography. Keep numerical values prominent and labels quiet.
+- Use the semantic color tokens in `src/app/globals.css` for new surfaces, text, charts, and controls. Check both themes; the header toggle saves a manual choice and otherwise follows the system preference.
 - Use NODERS identity deliberately. Avoid generic glowing cards, decorative gradients, excess rounded rectangles, floating badges, and movement on every element.
 - The user has repeatedly asked for a less templated, less “AI-looking” board. References include Blockworks' Jito BAM dashboard: information density and hierarchy matter more than ornament.
 
