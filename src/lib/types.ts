@@ -33,7 +33,7 @@ export interface ValidatorData {
   epochCreditsHistory: [number, number][];
 
   // TVC batch snapshots (5-min intervals, server-side ring buffer)
-  tvcBatches: { timestamp: number; credits: number; maxCredits: number }[] | null;
+  tvcBatches: { timestamp: number; credits: number; maxCredits: number; bestIntervalCredits?: number | null }[] | null;
 
   // Identity info (from validators.app)
   name: string | null;

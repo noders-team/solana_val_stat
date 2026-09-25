@@ -6,6 +6,7 @@ import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
 import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
 import { compareValidatorVersions, validatorClientFamily } from "./validator-versions";
+import { bestIntervalCredits } from "./tvc-batches";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -652,11 +653,15 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   maybeRecordBatch(network, epochInfo.epoch, validators);
   const buf = batchBuffer[network];
   if (buf.snapshots.length > 0) {
+    const intervalReferences = buf.snapshots.map((snap, index) =>
+      index === 0 ? null : bestIntervalCredits(buf.snapshots[index - 1].entries, snap.entries)
+    );
     for (const v of validators) {
-      v.tvcBatches = buf.snapshots.map((snap) => ({
+      v.tvcBatches = buf.snapshots.map((snap, index) => ({
         timestamp: snap.timestamp,
         credits: snap.entries.get(v.votePubkey) ?? 0,
         maxCredits: snap.maxCredits,
+        bestIntervalCredits: intervalReferences[index],
       }));
     }
   }

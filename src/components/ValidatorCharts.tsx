@@ -5,14 +5,14 @@ import React, { useState } from "react";
 const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(n);
 const exact = (n: number) => n.toLocaleString("en-US");
 const time = (n: number) => new Date(n).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-type Batch = { timestamp: number; credits: number; maxCredits: number };
+type Batch = { timestamp: number; credits: number; maxCredits: number; bestIntervalCredits?: number | null };
 
 export function batchPerformance(batches: Batch[]) {
   return batches.slice(1).map((batch, index) => {
     const previous = batches[index];
     const earned = batch.credits - previous.credits;
-    const reference = batch.maxCredits - previous.maxCredits;
-    const valid = Number.isFinite(earned) && Number.isFinite(reference) && earned >= 0 && reference > 0 && batch.timestamp > previous.timestamp;
+    const reference = batch.bestIntervalCredits ?? 0;
+    const valid = Number.isFinite(earned) && Number.isFinite(reference) && earned >= 0 && reference > 0 && earned <= reference && batch.timestamp > previous.timestamp;
     return { timestamp: batch.timestamp, earned, reference, percent: valid ? earned / reference * 100 : null };
   });
 }
@@ -57,7 +57,7 @@ export function TvcBatchChart({ batches }: { batches: Batch[] }) {
     if (point.percent !== null) path += `${index > 0 && points[index-1].percent !== null ? "L" : "M"}${x(point.timestamp)},${y(point.percent)} `;
   });
   return <div className="refined-chart">
-    <div className="chart-readout" aria-live="polite"><strong>{active.percent === null ? "Unavailable" : `${active.percent.toFixed(2)}%`}</strong><span>TVC · {time(active.timestamp)}</span><span className="chart-exact">{active.percent === null ? "Counter reset or missing reference" : `${exact(active.earned)} / ${exact(active.reference)} interval credits`}</span></div>
+    <div className="chart-readout" aria-live="polite"><strong>{active.percent === null ? "Unavailable" : `${active.percent.toFixed(2)}%`}</strong><span>TVC · {time(active.timestamp)}</span><span className="chart-exact">{active.percent === null ? "Counter reset or missing interval reference" : `${exact(active.earned)} / ${exact(active.reference)} interval credits`}</span></div>
     <div className="tvc-plot">
       <div className="tvc-axis"><span>{high.toFixed(1)}%</span><span>{((high+low)/2).toFixed(1)}%</span><span>{low.toFixed(1)}%</span></div>
       <svg viewBox="0 0 800 144" preserveAspectRatio="none" aria-label="Interval TVC compared with the network best">
@@ -71,6 +71,6 @@ export function TvcBatchChart({ batches }: { batches: Batch[] }) {
       </svg>
     </div>
     <div className="chart-time-axis"><span>{time(first)}</span><span>{time(points.at(-1)!.timestamp)}</span></div>
-    <p className="chart-caption">Zoomed scale {low.toFixed(1)}–{high.toFixed(1)}% · Dashed line: 100% · Missing intervals break the line</p>
+    <p className="chart-caption">Compared with the highest credit gain over the same interval · Zoomed scale {low.toFixed(1)}–{high.toFixed(1)}% · Dashed line: 100% · Missing intervals break the line</p>
   </div>;
 }
