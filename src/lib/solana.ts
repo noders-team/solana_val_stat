@@ -175,8 +175,8 @@ async function fetchIdentitiesUncached(
 ): Promise<Map<string, ValidatorIdentity>> {
   const token = process.env.VALIDATORS_APP_TOKEN;
   if (!token) {
-    console.warn("VALIDATORS_APP_TOKEN not set, skipping identity fetch");
-    return new Map();
+    console.warn("VALIDATORS_APP_TOKEN not set, using cached identities");
+    return staleData ?? db.loadIdentities(network) ?? new Map();
   }
 
   // Only reached when supportsIdentity is true. validators.app supports only
@@ -186,53 +186,34 @@ async function fetchIdentitiesUncached(
   const identityMap = new Map<string, ValidatorIdentity>();
 
   try {
-    let page = 1;
-    let hasMore = true;
+    // The list endpoint supports up to 9,999 entries in one response. Fetching
+    // pages separately could hit a rate limit midway and cache a partial list.
+    const res = await fetch(`${baseUrl}?limit=9999`, {
+      headers: { Token: token, "User-Agent": "SolStat/1.0" },
+    });
+    if (!res.ok) {
+      throw new Error(`validators.app API error (${network}): ${res.status}`);
+    }
 
-    while (hasMore) {
-      const res = await fetch(
-        `${baseUrl}?limit=200&page=${page}`,
-        { headers: { Token: token } }
-      );
+    const entries: ValidatorsAppEntry[] = await res.json();
+    if (!Array.isArray(entries) || entries.length === 0) {
+      throw new Error(`validators.app returned no identities for ${network}`);
+    }
 
-      if (res.status === 429) {
-        console.warn(`validators.app rate limited (${network}), stopping at page ${page}`);
-        break;
-      }
+    for (const entry of entries) {
+      const identity: ValidatorIdentity = {
+        name: entry.name || null,
+        avatarUrl: entry.avatar_file_url || entry.avatar_url || null,
+        website: entry.www_url || null,
+        details: entry.details || null,
+        softwareVersion: entry.software_version || null,
+        dataCenterKey: entry.data_center_key || null,
+        totalScore: entry.total_score ?? null,
+      };
 
-      if (!res.ok) {
-        console.error(`validators.app API error (${network}): ${res.status}`);
-        break;
-      }
-
-      const entries: ValidatorsAppEntry[] = await res.json();
-
-      if (entries.length === 0) {
-        hasMore = false;
-        break;
-      }
-
-      for (const entry of entries) {
-        const identity: ValidatorIdentity = {
-          name: entry.name || null,
-          avatarUrl: entry.avatar_file_url || entry.avatar_url || null,
-          website: entry.www_url || null,
-          details: entry.details || null,
-          softwareVersion: entry.software_version || null,
-          dataCenterKey: entry.data_center_key || null,
-          totalScore: entry.total_score ?? null,
-        };
-
-        // Index by identity (node) account only — vote_account can be
-        // reassigned and causes mismatches when used as a lookup key.
-        if (entry.account) identityMap.set(entry.account, identity);
-      }
-
-      page++;
-      if (entries.length < 200) hasMore = false;
-
-      // Small delay between pages to avoid rate limits
-      if (hasMore) await new Promise((r) => setTimeout(r, 300));
+      // Index by identity (node) account only — vote_account can be
+      // reassigned and causes mismatches when used as a lookup key.
+      if (entry.account) identityMap.set(entry.account, identity);
     }
 
     console.log(`Fetched ${identityMap.size} validator identities for ${network} from validators.app`);
