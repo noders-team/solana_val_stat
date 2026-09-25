@@ -150,6 +150,9 @@ export interface EpochValidatorSnapshot {
 
 export interface TrilliumEpochReward {
   epoch?: number;
+  // Historical validator metrics. Trillium sends skip_rate as a numeric string.
+  commission?: number | string | null;
+  skip_rate?: number | string | null;
   // Revenue (SOL)
   rewards?: number;
   mev_earned?: number;

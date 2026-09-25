@@ -1,6 +1,17 @@
 import type { PoolIndex } from "solana-pool-fit";
 import type { ValidatorData } from "./types";
 
+export function poolSummary(index: PoolIndex, mint: string) {
+  const pools = index.pools.filter(pool => pool.poolMint === mint);
+  if (!pools.length) return null;
+  const votes = new Set(pools.flatMap(pool => pool.validators.map(validator => validator.voteAccount)));
+  return {
+    epoch: Math.min(...pools.map(pool => pool.lastUpdateEpoch)),
+    totalSol: pools.reduce((sum, pool) => sum + pool.totalSol, 0),
+    validatorCount: votes.size,
+  };
+}
+
 export function poolMembers(index: PoolIndex, mint: string, validators: ValidatorData[]) {
   const pools = index.pools.filter(pool => pool.poolMint === mint);
   if (!pools.length) return null;

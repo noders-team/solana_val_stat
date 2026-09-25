@@ -7,6 +7,7 @@ module.exports = {
       env_production: {
         NODE_ENV: 'production',
         PORT: 5000,
+        SOLSTAT_COLLECT_EPOCH_HISTORY: '1',
       },
       autorestart: true,
     },

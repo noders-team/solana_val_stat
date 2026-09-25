@@ -727,7 +727,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     timestamp: now,
     totalStake: networkStats.totalStake,
     activeValidators: networkStats.activeValidators,
-    entries: validators.slice(0, 200).map((v) => ({
+    entries: validators.map((v) => ({
       votePubkey: v.votePubkey,
       credits: v.currentEpochCredits,
       stake: v.activatedStake,

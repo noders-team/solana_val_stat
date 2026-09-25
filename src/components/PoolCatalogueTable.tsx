@@ -6,12 +6,29 @@ import { useEffect, useRef, useState } from "react";
 import type { PoolCatalogueEntry } from "@/lib/pools";
 import { POOL_PROFILES } from "@/lib/pool-profiles";
 
+type PoolStats = Record<string, { totalSol: number; validatorCount: number; epoch: number } | null>;
+
+const compactSol = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+const exactSol = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
 function external(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try { return new URL(url).protocol === "https:" ? url : undefined; } catch { return undefined; }
 }
 
 export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatalogueEntry[] }) {
+  const [stats, setStats] = useState<PoolStats | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/pools/stats", { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then(body => setStats(body.stats))
+      .catch(() => { if (!controller.signal.aborted) setStats({}); });
+    return () => controller.abort();
+  }, []);
   const [selected, setSelected] = useState<PoolCatalogueEntry | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -37,6 +54,8 @@ export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatal
       const docs = external(profile?.docs);
       const apply = external(entry.applicationUrl);
       const stale = (checkedAt - Date.parse(`${entry.oldestVerifiedAt}T00:00:00Z`)) / 86400000 > 90;
+      const poolStats = stats?.[entry.pool];
+      const statFallback = stats === null ? "…" : "—";
       return <article key={entry.pool} className="pool-card">
         <Link href={`/mainnet/pools/${entry.pool}`} className="pool-card-heading">
           <div className={`pool-logo${entry.pool === "firedancer" ? " pool-logo-wide" : entry.pool === "doublezero" ? " pool-logo-wordmark" : ""}`}>
@@ -45,6 +64,10 @@ export default function PoolCatalogueTable({ catalogue }: { catalogue: PoolCatal
           <div><h2>{entry.label.replace(/\s*\(.*\)$/, "")}</h2><span>{profile?.symbol ?? entry.kind} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</span></div>
         </Link>
         <p className="pool-description">{profile?.description ?? "Explore this pool’s delegation criteria and participation information."}</p>
+        <div className="pool-card-stats" aria-label={`On-chain statistics for ${entry.label}`}>
+          <div><span>TVL</span><strong title={poolStats ? `${exactSol.format(poolStats.totalSol)} SOL` : undefined}>{poolStats ? `${compactSol.format(poolStats.totalSol)} SOL` : statFallback}</strong></div>
+          <div><span>Validators</span><strong>{poolStats ? poolStats.validatorCount.toLocaleString("en-US") : statFallback}</strong></div>
+        </div>
         <div className="pool-participation"><span>Validator participation</span><strong>{entry.application === "form" ? "Application process" : entry.application === "invite" ? "By invitation" : "See delegation criteria"}</strong></div>
         <div className="pool-card-links">
           {site && site !== docs && site !== apply && <a href={site} target="_blank" rel="noopener noreferrer">Website</a>}

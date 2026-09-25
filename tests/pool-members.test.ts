@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { poolMembers } from "../src/lib/pool-members";
+import { poolMembers, poolSummary } from "../src/lib/pool-members";
 import type { PoolIndex } from "solana-pool-fit";
 import type { ValidatorData } from "../src/lib/types";
 
@@ -24,6 +24,16 @@ describe("pool membership", () => {
     const result = poolMembers({ pools: [...index.pools, { ...index.pools[0], poolAddress: "second" }] }, "mint", []);
     assert.equal(result?.members.length, 2);
     assert.equal(result?.members[0].activeSol, 4);
+  });
+  it("summarizes total SOL and unique listed validators for catalogue cards", () => {
+    const duplicate = { ...index.pools[0], poolAddress: "second", totalSol: 5 };
+    assert.deepEqual(poolSummary({ pools: [...index.pools, duplicate] }, "mint"), {
+      epoch: 42,
+      totalSol: 15,
+      validatorCount: 2,
+    });
+    assert.equal(poolSummary(index, "missing"), null);
+    assert.equal(poolSummary({ pools: [{ ...index.pools[0], validators: [] }] }, "mint")?.validatorCount, 0);
   });
   it("passes the validator name, identity and logo through to the roster", () => {
     const validator = { votePubkey: "a", nodePubkey: "identity", name: "Full Validator Name", avatarUrl: "https://example.com/logo.png" } as ValidatorData;

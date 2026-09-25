@@ -21,4 +21,12 @@ describe("epoch carousel", () => {
     expect(html).toContain("Not recorded");
     expect(html).not.toContain("987,654");
   });
+  it("shows completed-epoch metrics from Trillium with attribution", () => {
+    const validator = { epochCreditsHistory: [[10,100],[11,5]], activatedStake: 987654, commission: 8 } as ValidatorData;
+    const rewards = [{ epoch: 10, skip_rate: "0.25", commission: 5, total_from_stake_pools: 600, total_not_from_stake_pools: 400 }];
+    const html = renderToStaticMarkup(createElement(EpochCarousel, { validator, currentEpoch: 11, bestCredits: { 10: 100 }, rewards }));
+    expect(html).toContain("0.25%");
+    expect(html).toContain("1,000 SOL");
+    expect(html).toContain("Data: Trillium");
+  });
 });
