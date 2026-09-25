@@ -5,6 +5,7 @@ import { NETWORKS, getRpcUrl } from "./networks";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
 import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
+import { compareValidatorVersions, validatorClientFamily } from "./validator-versions";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -283,33 +284,6 @@ function computeTopNStakePercent(validators: { stakePercent: number }[], n: numb
   return sorted.slice(0, n).reduce((sum, v) => sum + v.stakePercent, 0);
 }
 
-// Detect client type from version string:
-// Firedancer (FD): versions starting with "0." (e.g. 0.811.30108)
-// Agave: versions starting with "1.", "2.", "3.", etc. (e.g. 3.1.8)
-function getClientType(version: string): "agave" | "firedancer" | "unknown" {
-  if (version === "unknown") return "unknown";
-  if (version.startsWith("0.")) return "firedancer";
-  return "agave";
-}
-
-// Compare two version strings numerically (e.g. "3.1.10" > "3.1.8").
-// Pre-release suffixes are stripped so "3.1.10-rc1" parses to [3,1,10] instead
-// of producing NaN (which silently breaks all comparisons).
-function compareSemver(a: string, b: string): number {
-  const parse = (v: string) =>
-    v.split("-")[0].split(".").map((n) => {
-      const num = parseInt(n, 10);
-      return Number.isNaN(num) ? 0 : num;
-    });
-  const pa = parse(a);
-  const pb = parse(b);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pa[i] || 0) - (pb[i] || 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
-}
-
 function computeVersionDistribution(
   validators: { softwareVersion: string | null; delinquent: boolean }[],
   rpcVersion: string | null,
@@ -324,7 +298,7 @@ function computeVersionDistribution(
   }
 
   // Agave latest: use Solana Foundation RPC version (authoritative source)
-  // Firedancer latest: highest semver among versions with >= 2 validators
+  // Use a separate observed reference for native Firedancer and Frankendancer.
   const latestVersions: string[] = [];
 
   if (rpcVersion) {
@@ -332,17 +306,24 @@ function computeVersionDistribution(
   }
 
   // Firedancer: Foundation RPC doesn't run FD, so use validator consensus
-  const fdVersions: Record<string, number> = {};
+  const clientVersions: Record<"firedancer" | "frankendancer", Record<string, number>> = {
+    firedancer: {},
+    frankendancer: {},
+  };
   for (const v of validators.filter((v) => !v.delinquent)) {
     const ver = v.softwareVersion || "unknown";
-    if (getClientType(ver) === "firedancer") {
-      fdVersions[ver] = (fdVersions[ver] || 0) + 1;
+    if (ver === "unknown") continue;
+    const family = validatorClientFamily(ver);
+    if (family === "firedancer" || family === "frankendancer") {
+      clientVersions[family][ver] = (clientVersions[family][ver] || 0) + 1;
     }
   }
-  const credibleFd = Object.entries(fdVersions).filter(([, count]) => count >= 2);
-  if (credibleFd.length > 0) {
-    const bestFd = credibleFd.reduce((a, b) => compareSemver(a[0], b[0]) >= 0 ? a : b)[0];
-    latestVersions.push(bestFd);
+  for (const family of ["firedancer", "frankendancer"] as const) {
+    const credible = Object.entries(clientVersions[family]).filter(([, count]) => count >= 2);
+    if (credible.length > 0) {
+      const best = credible.reduce((a, b) => compareValidatorVersions(a[0], b[0]) >= 0 ? a : b)[0];
+      latestVersions.push(best);
+    }
   }
 
   return { distribution, latestVersions };

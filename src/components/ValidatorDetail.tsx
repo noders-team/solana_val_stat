@@ -14,6 +14,7 @@ import StakeForm from "@/components/StakeForm";
 import { useNetwork } from "@/context/NetworkContext";
 import { NETWORKS } from "@/lib/networks";
 import { formatCommissionPercent } from "@/lib/display-metrics";
+import { isValidatorVersionOutdated, referenceVersionForClient, validatorClientFamily } from "@/lib/validator-versions";
 
 const CLIENT_TYPE_NAMES: Record<number, string> = {
   0: "Solana Labs",
@@ -275,8 +276,11 @@ export default function ValidatorDetail({
   if (v.delinquent) {
     warnings.push({ text: "Validator is delinquent - not producing blocks", severity: "danger" });
   }
-  if (v.softwareVersion && networkStats.latestVersions.length > 0 && !networkStats.latestVersions.includes(v.softwareVersion)) {
-    warnings.push({ text: `Running outdated software v${v.softwareVersion} (latest: ${networkStats.latestVersions.map(ver => `v${ver}`).join(", ")})`, severity: "warning" });
+  const versionReference = v.softwareVersion
+    ? referenceVersionForClient(v.softwareVersion, networkStats.latestVersions)
+    : null;
+  if (v.softwareVersion && versionReference && isValidatorVersionOutdated(v.softwareVersion, networkStats.latestVersions)) {
+    warnings.push({ text: `Software v${v.softwareVersion} is older than observed ${validatorClientFamily(v.softwareVersion)} v${versionReference}`, severity: "warning" });
   }
   if (v.commission > 10) {
     warnings.push({ text: `High commission (${v.commission}%) - significantly reduces delegator rewards`, severity: "warning" });
@@ -323,7 +327,7 @@ export default function ValidatorDetail({
               )}
               {v.softwareVersion && (
                 <span className={`text-[11px] font-mono ${
-                  networkStats.latestVersions.length > 0 && !networkStats.latestVersions.includes(v.softwareVersion)
+                  isValidatorVersionOutdated(v.softwareVersion, networkStats.latestVersions)
                     ? "text-yellow-700"
                     : "text-muted"
                 }`}>

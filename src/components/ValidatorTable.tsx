@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import type { ValidatorData, SortParam, SortDirection, NetworkStats, EpochInfo } from "@/lib/types";
 import ValidatorModal from "./ValidatorModal";
 import ValidatorAvatar from "./ValidatorAvatar";
+import { isValidatorVersionOutdated, referenceVersionForClient } from "@/lib/validator-versions";
 
 /**
  * Header cells get a solid background because the header is shifted over the
@@ -739,10 +740,10 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 <td className="px-2 sm:px-3 py-3 hidden lg:table-cell">
                   {v.softwareVersion ? (
                     <span className={`text-[10px] font-mono ${
-                      networkStats.latestVersions.length > 0 && networkStats.latestVersions.includes(v.softwareVersion)
-                        ? "text-brand"
-                        : networkStats.latestVersions.length > 0
-                          ? "text-yellow-700"
+                      isValidatorVersionOutdated(v.softwareVersion, networkStats.latestVersions)
+                        ? "text-yellow-700"
+                        : referenceVersionForClient(v.softwareVersion, networkStats.latestVersions)
+                          ? "text-brand"
                           : "text-muted"
                     }`}>
                       {v.softwareVersion}
