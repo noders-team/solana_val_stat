@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ValidatorData, NetworkStats, EpochInfo } from "@/lib/types";
+import type { ValidatorData, NetworkStats, EpochInfo, EpochValidatorHistoryEntry, SingleValidatorResponse } from "@/lib/types";
 import { useNetwork } from "@/context/NetworkContext";
 import ValidatorDetail from "@/components/ValidatorDetail";
+import { useTrillium } from "@/hooks/useTrillium";
+import { NETWORKS } from "@/lib/networks";
 
 interface Props {
   validator: ValidatorData;
@@ -15,20 +17,27 @@ interface Props {
 export default function ValidatorModal({ validator, networkStats, epochInfo, onClose }: Props) {
   const { network } = useNetwork();
   const [balances, setBalances] = useState<{ voteAccountBalance?: number | null; identityBalance?: number | null }>({});
+  const [epochHistory, setEpochHistory] = useState<EpochValidatorHistoryEntry[]>();
+  const { data: trilliumData, loading: trilliumLoading } = useTrillium(
+    NETWORKS[network].supportsTrillium ? validator.nodePubkey : null,
+  );
 
-  // Fetch account balances
+  // The single-validator endpoint supplies both balances and stored epoch snapshots.
   useEffect(() => {
-    fetch(`/api/validator/${validator.nodePubkey}?network=${network}`)
-      .then((r) => r.ok ? r.json() : null)
+    const controller = new AbortController();
+    fetch(`/api/validator/${validator.nodePubkey}?network=${network}`, { signal: controller.signal })
+      .then((r) => r.ok ? r.json() as Promise<SingleValidatorResponse> : null)
       .then((data) => {
         if (data) {
           setBalances({
             voteAccountBalance: data.voteAccountBalance ?? null,
             identityBalance: data.identityBalance ?? null,
           });
+          setEpochHistory(data.epochHistory);
         }
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [validator.nodePubkey, network]);
 
   // Close on Escape
@@ -76,6 +85,9 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
             networkStats={networkStats}
             epochInfo={epochInfo}
             showFullPageLink={true}
+            serverEpochHistory={epochHistory}
+            trilliumData={trilliumData}
+            trilliumLoading={trilliumLoading}
             voteAccountBalance={balances.voteAccountBalance}
             identityBalance={balances.identityBalance}
           />
