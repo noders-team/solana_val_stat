@@ -14,8 +14,8 @@ export interface ValidatorData {
   delinquent: boolean;
 
   // Computed fields
-  tvcPercent: number | null; // TVC: earned credits / best validator credits * 100
-  missedCredits: number | null; // best validator credits - earned credits in current epoch
+  tvcPercent: number | null; // per-slot TVC, or stake-normalized vote efficiency on reward-credit clusters
+  missedCredits: number | null; // raw credits below best; unavailable for stake-weighted credits
   projectedEpochCredits: number | null; // projected credits at epoch end based on current rate
   skipRate: number | null; // percentage
   leaderSlots: number;
@@ -55,6 +55,7 @@ export interface EpochInfo {
 }
 
 export interface NetworkStats {
+  creditMode?: "per-slot" | "stake-weighted";
   totalValidators: number;
   activeValidators: number;
   delinquentValidators: number;

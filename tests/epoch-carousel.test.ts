@@ -29,4 +29,14 @@ describe("epoch carousel", () => {
     expect(html).toContain("1,000 SOL");
     expect(html).toContain("Data: Trillium");
   });
+  it("shows live vote efficiency but does not compare stake-weighted historical credits as TVC", () => {
+    const validator = { epochCreditsHistory: [[12, 500_000_000]], tvcPercent: 89.5, activatedStake: 1_000, commission: 5 } as ValidatorData;
+    const html = renderToStaticMarkup(createElement(EpochCarousel, {
+      validator, currentEpoch: 12, bestCredits: { 12: 9_000_000_000 }, weightedCredits: true,
+    }));
+    expect(html).toContain("Vote efficiency");
+    expect(html).toContain("89.5%");
+    expect(html).not.toContain("Credits below network best");
+    expect(html).toContain("historical efficiency needs stake from the same epoch");
+  });
 });

@@ -243,6 +243,7 @@ export default function ValidatorDetail({
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
   const { network } = useNetwork();
+  const weightedCredits = networkStats.creditMode === "stake-weighted";
   const stakingEnabled = NETWORKS[network].supportsStaking;
 
   // Trillium latest epoch (API returns descending order — pick max epoch)
@@ -422,7 +423,7 @@ export default function ValidatorDetail({
                 color: v.commission > networkStats.medianCommission ? "text-yellow-700" : "text-green-700",
               }}
             />
-            <StatBlock
+            {!weightedCredits && <StatBlock
               label="Estimated APY"
               value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
               color={
@@ -432,9 +433,9 @@ export default function ValidatorDetail({
               }
               sub={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
               tooltip="Estimated annual percentage yield for delegators, based on current inflation rate, validator performance (TVC%), and commission. Formula: inflation * TVC% * (1 - commission)."
-            />
+            />}
             <StatBlock
-              label="TVC %"
+              label={weightedCredits ? "Vote efficiency" : "TVC %"}
               value={v.tvcPercent !== null ? `${v.tvcPercent.toFixed(2)}%` : "N/A"}
               color={
                 v.tvcPercent === null
@@ -445,15 +446,15 @@ export default function ValidatorDetail({
                       ? "text-yellow-700"
                       : "text-red-700"
               }
-              sub={`${v.currentEpochCredits.toLocaleString()} earned${v.missedCredits !== null ? ` · ${v.missedCredits.toLocaleString()} missed` : ""}`}
-              tooltip="Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."
+              sub={`${weightedCredits ? v.currentEpochCredits.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 }) : v.currentEpochCredits.toLocaleString()} ${weightedCredits ? "reward credits" : "earned"}${v.missedCredits !== null ? ` · ${v.missedCredits.toLocaleString()} missed` : ""}`}
+              tooltip={weightedCredits ? "Current credits per SOL compared with the 90th percentile of active validators. Approximate until stake history is available; hidden early in each epoch while rewards are still arriving." : "Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."}
             />
-            <StatBlock
+            {!weightedCredits && <StatBlock
               label="Projected Credits"
               value={v.projectedEpochCredits !== null ? v.projectedEpochCredits.toLocaleString() : "N/A"}
               sub={`Max possible: ${(epochInfo.slotsInEpoch * 16).toLocaleString()}`}
               tooltip="Projected total credits at epoch end based on current earning rate. Max possible = slotsInEpoch x 16."
-            />
+            />}
             <StatBlock
               label="Skip Rate"
               value={v.skipRate !== null ? `${v.skipRate.toFixed(2)}%` : "N/A"}
@@ -471,10 +472,10 @@ export default function ValidatorDetail({
               }}
             />
             <StatBlock
-              label="Vote Credits Rank"
+              label={weightedCredits ? "Efficiency rank" : "Vote Credits Rank"}
               value={`${v.voteCreditsRank}`}
               sub={v.totalScore !== null ? `Score: ${v.totalScore}/10` : undefined}
-              tooltip="Validator's position by vote credits earned in the current epoch. #1 = most credits earned."
+              tooltip={weightedCredits ? "Position by current reward credits per SOL among active validators. This can move while the epoch is in progress." : "Validator's position by vote credits earned in the current epoch. #1 = most credits earned."}
             />
             <StatBlock
               label="Vote Lag"
@@ -934,13 +935,13 @@ export default function ValidatorDetail({
                 </span>
               </div>
               <div className="detail-data-panel">
-                <EpochCarousel key={v.nodePubkey} validator={v} currentEpoch={epochInfo.epoch} bestCredits={networkStats.maxEpochCredits} history={serverEpochHistory} rewards={trilliumData?.epochRewards} />
+                <EpochCarousel key={v.nodePubkey} validator={v} currentEpoch={epochInfo.epoch} bestCredits={networkStats.maxEpochCredits} history={serverEpochHistory} rewards={trilliumData?.epochRewards} weightedCredits={weightedCredits} />
               </div>
             </section>
           )}
 
           {/* TVC Batch Performance (5-min snapshots) */}
-          {v.tvcBatches && v.tvcBatches.length >= 2 && (
+          {!weightedCredits && v.tvcBatches && v.tvcBatches.length >= 2 && (
             <section className="detail-section">
               <div className="flex items-center gap-2 mb-2">
                 <div className="detail-section-title">

@@ -14,6 +14,7 @@ import {
 } from "solana-pool-fit";
 import { loadPoolIndex, savePoolIndex } from "./db";
 import { getRpcUrl } from "./networks";
+import { currentPoolUrl, poolApplicationUrl } from "./pool-links";
 import type { Network } from "./types";
 
 export interface PoolCatalogueEntry {
@@ -46,8 +47,8 @@ export function getPoolCatalogue(): PoolCatalogueEntry[] {
       label: entry.label,
       kind: entry.kind,
       application: entry.application,
-      applicationUrl: entry.application_url,
-      criteria: entry.criteria.map((criterion) => ({ id: criterion.id, sourceUrl: criterion.source_url })),
+      applicationUrl: poolApplicationUrl(entry.pool, entry.application_url),
+      criteria: entry.criteria.map((criterion) => ({ id: criterion.id, sourceUrl: currentPoolUrl(criterion.source_url) })),
       criteriaTotal: entry.criteria.length,
       criteriaCounts: counts,
       oldestVerifiedAt: entry.criteria.map((c) => c.verified_at).sort()[0] ?? "1970-01-01",
@@ -59,9 +60,14 @@ export function getPoolCatalogue(): PoolCatalogueEntry[] {
 export function verdictsFor(index: PoolIndex, metrics: ValidatorMetrics): PoolVerdict[] {
   const memberships = findMemberships(index, metrics.voteAccount);
   const byMint = new Map(memberships.map((m) => [m.poolMint, m]));
-  return registry().map((entry) =>
-    evaluatePool(entry, metrics, entry.mint ? byMint.get(entry.mint) : undefined),
-  );
+  return registry().map((entry) => {
+    const verdict = evaluatePool(entry, metrics, entry.mint ? byMint.get(entry.mint) : undefined);
+    return {
+      ...verdict,
+      applicationUrl: poolApplicationUrl(entry.pool, verdict.applicationUrl),
+      failed: verdict.failed.map((criterion) => ({ ...criterion, sourceUrl: currentPoolUrl(criterion.sourceUrl) })),
+    };
+  });
 }
 
 const BIGINT_TAG = "__bigint__";

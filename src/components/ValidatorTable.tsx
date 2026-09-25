@@ -11,6 +11,7 @@ import ValidatorAvatar from "./ValidatorAvatar";
  * the row's bottom border, which the shifted header would otherwise lose.
  */
 const HEADER_TH = "bg-subtle px-2 sm:px-3 py-3 shadow-[0_1px_0_0_rgba(31,41,55,1)]";
+const compactCredits = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 
 /**
  * Keeps the <thead> visible while the page scrolls through the table.
@@ -368,9 +369,9 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
     { key: "activatedStake", label: "Stake", align: "right", hideClass: "hidden sm:table-cell" },
     { key: "stakePercent", label: "Stake %", align: "right", hideClass: "hidden md:table-cell" },
     { key: "commission", label: "Comm.", align: "right", hideClass: "hidden sm:table-cell" },
-    { key: "estimatedAPY", label: "Est. APY", align: "right", hideClass: "hidden sm:table-cell" },
-    { key: "tvcPercent", label: "TVC %", align: "right", hideClass: "hidden md:table-cell" },
-    { key: "epochCredits", label: "Credits", align: "right", hideClass: "hidden lg:table-cell" },
+    ...(networkStats.creditMode === "stake-weighted" ? [] : [{ key: "estimatedAPY" as const, label: "Est. APY", align: "right", hideClass: "hidden sm:table-cell" }]),
+    { key: "tvcPercent", label: networkStats.creditMode === "stake-weighted" ? "Vote efficiency" : "TVC %", align: "right", hideClass: "hidden md:table-cell" },
+    { key: "epochCredits", label: networkStats.creditMode === "stake-weighted" ? "Reward credits" : "Credits", align: "right", hideClass: "hidden lg:table-cell" },
     { key: "skipRate", label: "Skip Rate", hideClass: "hidden md:table-cell" },
   ];
 
@@ -381,6 +382,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
         <div className="validator-toolbar-heading">
           <h2>Validator directory</h2>
           <span>{filtered.length} validators ({namedCount} named)</span>
+          {networkStats.creditMode === "stake-weighted" && <small>Vote efficiency compares credits per SOL; it appears once enough of the epoch has been recorded.</small>}
         </div>
         <div className="validator-toolbar-actions">
           <div className="validator-search">
@@ -671,7 +673,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                 </td>
 
                 {/* Estimated APY */}
-                <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
+                {networkStats.creditMode !== "stake-weighted" && <td className="px-2 sm:px-3 py-3 text-right hidden sm:table-cell">
                   {v.estimatedAPY !== null ? (
                     <span className={`text-xs font-semibold ${
                       v.estimatedAPY >= 6 ? "text-green-700" :
@@ -682,7 +684,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                   ) : (
                     <span className="text-muted text-xs">-</span>
                   )}
-                </td>
+                </td>}
 
                 {/* TVC % */}
                 <td className="px-2 sm:px-3 py-3 text-right hidden md:table-cell">
@@ -699,14 +701,14 @@ export default function ValidatorTable({ validators, networkStats, epochInfo }: 
                       {v.tvcPercent.toFixed(1)}%
                     </span>
                   ) : (
-                    <span className="text-muted text-xs">-</span>
+                    <span className="text-muted text-xs" title={networkStats.creditMode === "stake-weighted" ? "Waiting for enough of the epoch to measure vote efficiency" : undefined}>-</span>
                   )}
                 </td>
 
                 {/* Vote Credits */}
                 <td className="px-2 sm:px-3 py-3 text-right font-mono text-xs hidden lg:table-cell">
-                  <span className="text-ink">
-                    {v.currentEpochCredits.toLocaleString()}
+                  <span className="text-ink" title={v.currentEpochCredits.toLocaleString("en-US")}>
+                    {networkStats.creditMode === "stake-weighted" ? compactCredits.format(v.currentEpochCredits) : v.currentEpochCredits.toLocaleString()}
                   </span>
                   {v.previousEpochCredits > 0 && (
                     <span

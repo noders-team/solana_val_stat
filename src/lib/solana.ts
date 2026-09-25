@@ -4,6 +4,7 @@ import * as db from "./db";
 import { NETWORKS, getRpcUrl } from "./networks";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
+import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -477,18 +478,11 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
         : 0;
 
     // epochCredits array: [epoch, cumulativeCredits, previousCumulativeCredits]
-    const ec = account.epochCredits;
-    const currentEpochCredits =
-      ec.length > 0 ? ec[ec.length - 1][1] - ec[ec.length - 1][2] : 0;
-    const epochCredits =
-      ec.length > 1 ? ec[ec.length - 2][1] - ec[ec.length - 2][2] : 0;
-    const previousEpochCredits =
-      ec.length > 2 ? ec[ec.length - 3][1] - ec[ec.length - 3][2] : 0;
-
-    // Build epoch credits history for sparklines
-    const epochCreditsHistory: [number, number][] = ec.map(
-      ([epoch, cumulative, prevCumulative]) => [epoch, cumulative - prevCumulative] as [number, number]
-    );
+    const credits = parseEpochCredits(account.epochCredits, epochInfo.epoch);
+    const currentEpochCredits = credits.current;
+    const epochCredits = credits.last;
+    const previousEpochCredits = credits.previous;
+    const epochCreditsHistory = credits.history;
 
     const bp = blockProduction[account.nodePubkey];
     const leaderSlots = bp ? bp[0] : 0;
@@ -547,14 +541,18 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     };
   });
 
-  // Compute TVC %: relative to best ACTIVE validator in current epoch.
-  // On networks whose vote credits are stake-weighted (≈ proportional to
-  // stake) a raw credits/best ratio would just measure stake size, so the basis
-  // there is credits-per-stake. Networks with classic per-slot credits (all of
-  // them at the moment, see `stakeWeightedCredits` in networks.ts) use raw
-  // credits; applying stake normalization to per-slot credits would invert the
-  // metric and penalize large validators.
-  const stakeWeighted = NETWORKS[network].stakeWeightedCredits;
+  // Raw credits are only comparable on classic per-slot clusters. On clusters
+  // reporting stake-proportional rewards, compare credits per SOL instead.
+  // The current format is detected from RPC data because test clusters change.
+  const stakeWeighted = stakeWeightedCredits(
+    validators,
+    epochInfo.slotIndex,
+    allAccounts.some(account => account.epochCredits.some(([epoch]) => !Number.isSafeInteger(epoch))),
+  );
+  // Early in a weighted epoch, reward posting is uneven and the ratio is not
+  // yet representative. Keep the score unavailable until 5% of slots pass.
+  const weightedReady = epochInfo.slotsInEpoch > 0 && epochInfo.slotIndex / epochInfo.slotsInEpoch >= 0.05;
+  const weightedReference = stakeWeighted && weightedReady ? weightedCreditReference(validators) : 0;
   const creditBasis = (v: ValidatorData): number => {
     if (!stakeWeighted) return v.currentEpochCredits;
     return v.activatedStake > 0 ? v.currentEpochCredits / v.activatedStake : 0;
@@ -562,16 +560,17 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const activeBasis = validators
     .filter((v) => !v.delinquent)
     .map(creditBasis);
-  const maxBasis = activeBasis.length > 0 ? Math.max(...activeBasis) : 0;
+  const maxBasis = stakeWeighted ? weightedReference : activeBasis.length > 0 ? Math.max(...activeBasis) : 0;
   const activeCredits = validators
     .filter((v) => !v.delinquent)
     .map((v) => v.currentEpochCredits);
   const maxCredits = activeCredits.length > 0 ? Math.max(...activeCredits) : 0;
   for (const v of validators) {
     v.tvcPercent =
-      maxBasis > 0
+      maxBasis > 0 && !(stakeWeighted && v.delinquent)
         ? Math.min((creditBasis(v) / maxBasis) * 100, 100)
         : null;
+    if (stakeWeighted) v.creditEfficiency = null;
     // "Missed credits" (max - credits) is meaningless on stake-weighted networks
     // (it would just reflect the stake gap to the largest validator).
     v.missedCredits =
@@ -581,15 +580,15 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
           ? Math.max(maxCredits - v.currentEpochCredits, 0)
           : null;
     v.projectedEpochCredits =
-      epochInfo.slotIndex > 0
+      !stakeWeighted && epochInfo.slotIndex > 0
         ? Math.round((v.currentEpochCredits / (epochInfo.slotIndex + 1)) * epochInfo.slotsInEpoch)
         : null;
   }
 
-  // Compute vote credits rank
+  // Rank by the same basis as the displayed score, not by total stake.
   const sortedByCredits = [...validators]
     .filter((v) => !v.delinquent)
-    .sort((a, b) => b.currentEpochCredits - a.currentEpochCredits);
+    .sort((a, b) => creditBasis(b) - creditBasis(a));
   sortedByCredits.forEach((v, i) => {
     v.voteCreditsRank = i + 1;
   });
@@ -603,7 +602,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   // APY = inflationRate * (validatorTVC / 100) * (1 - commission/100) * epochsPerYear_factor
   // Simplified: the TVC already accounts for performance relative to best
   for (const v of validators) {
-    if (v.tvcPercent !== null && v.tvcPercent > 0) {
+    if (!stakeWeighted && v.tvcPercent !== null && v.tvcPercent > 0) {
       v.estimatedAPY = inflationRate * (v.tvcPercent / 100) * (1 - v.commission / 100);
     }
   }
@@ -661,6 +660,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   }
 
   const networkStats: NetworkStats = {
+    creditMode: stakeWeighted ? "stake-weighted" : "per-slot",
     totalValidators: validators.length,
     activeValidators: activeValidators.length,
     delinquentValidators: validators.filter((v) => v.delinquent).length,

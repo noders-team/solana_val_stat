@@ -11,12 +11,13 @@ export function selectEpochs(data: [number, number][], currentEpoch: number) {
 const format = (value: number | null | undefined, unit = "") =>
   value != null && Number.isFinite(value) ? `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${unit}` : "Not recorded";
 
-export default function EpochCarousel({ validator, currentEpoch, bestCredits, history = [], rewards = [] }: {
+export default function EpochCarousel({ validator, currentEpoch, bestCredits, history = [], rewards = [], weightedCredits = false }: {
   validator: ValidatorData;
   currentEpoch: number;
   bestCredits: Record<number, number>;
   history?: EpochValidatorHistoryEntry[];
   rewards?: TrilliumEpochReward[];
+  weightedCredits?: boolean;
 }) {
   const { epochs, defaultEpoch } = selectEpochs(validator.epochCreditsHistory, currentEpoch);
   const [chosen, setChosen] = useState<number | undefined>();
@@ -39,8 +40,8 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
   const usedSnapshot = historicalValues.some(metric => metric.source === "SolStat snapshot");
   const missingHistory = historicalValues.some(metric => metric.value === null);
   const reference = bestCredits[epoch];
-  const tvc = reference > 0 ? credits / reference * 100 : null;
-  const previousTvc = previousCredits != null && bestCredits[epoch - 1] > 0 ? previousCredits / bestCredits[epoch - 1] * 100 : null;
+  const tvc = weightedCredits ? (current ? validator.tvcPercent : null) : reference > 0 ? credits / reference * 100 : null;
+  const previousTvc = !weightedCredits && previousCredits != null && bestCredits[epoch - 1] > 0 ? previousCredits / bestCredits[epoch - 1] * 100 : null;
   const choose = (nextEpoch: number) => {
     if (nextEpoch === epoch) return;
     setNavigation(nextEpoch > epoch ? "next" : "previous");
@@ -48,9 +49,9 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
   };
   const move = (step: number) => choose(epochs[Math.max(0, Math.min(epochs.length - 1, index + step))][0]);
   const metrics = [
-    { label: "TVC", value: tvc, before: previousTvc, unit: "%", deltaUnit: " pp" },
-    { label: "Vote credits", value: credits, before: previousCredits, unit: "", deltaUnit: "" },
-    { label: "Credits below network best", value: reference > 0 ? Math.max(0, reference - credits) : null, unit: "" },
+    { label: weightedCredits ? "Vote efficiency" : "TVC", value: tvc, before: previousTvc, unit: "%", deltaUnit: " pp" },
+    { label: weightedCredits ? "Reward credits" : "Vote credits", value: credits, before: previousCredits, unit: "", deltaUnit: "" },
+    ...(!weightedCredits ? [{ label: "Credits below network best", value: reference > 0 ? Math.max(0, reference - credits) : null, unit: "" }] : []),
     { label: "Skip rate", value: current ? validator.skipRate : historical.skipRate.value, before: previousHistorical.skipRate.value, unit: "%", deltaUnit: " pp" },
     { label: "Active stake", value: current ? validator.activatedStake : historical.stake.value, before: previousHistorical.stake.value, unit: " SOL", deltaUnit: " SOL" },
     { label: "Commission", value: current ? validator.commission : historical.commission.value, before: previousHistorical.commission.value, unit: "%", deltaUnit: " pp" },
@@ -83,7 +84,7 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
         <span>{metric.label}</span><strong>{format(metric.value, metric.unit)}</strong>
         {!current && metric.value != null && metric.before != null && Number.isFinite(metric.value) && Number.isFinite(metric.before) && <small>{metric.value - metric.before > 0 ? "+" : ""}{format(metric.value - metric.before, metric.deltaUnit)} vs E{epoch-1}</small>}
       </div>)}</div>
-      <p className="chart-caption">TVC compares vote credits with the network best for this epoch. {reward ? <>Historical metrics and rewards: <a href="https://trillium.so" target="_blank" rel="noopener noreferrer">Data: Trillium</a>.</> : "Reward data is unavailable for this epoch."} {!current && usedSnapshot && "Some metrics use a SolStat epoch snapshot."} {!current && missingHistory && "Unavailable metrics were not recorded for this epoch."}</p>
+      <p className="chart-caption">{weightedCredits ? "Current vote efficiency compares reward credits per SOL; historical efficiency needs stake from the same epoch and is not available here." : "TVC compares vote credits with the network best for this epoch."} {reward ? <>Historical metrics and rewards: <a href="https://trillium.so" target="_blank" rel="noopener noreferrer">Data: Trillium</a>.</> : "Reward data is unavailable for this epoch."} {!current && usedSnapshot && "Some metrics use a SolStat epoch snapshot."} {!current && missingHistory && "Unavailable metrics were not recorded for this epoch."}</p>
     </div>
     <span className="sr-only" aria-live="polite">Selected epoch {epoch}</span>
   </div>;

@@ -16,15 +16,6 @@ export interface NetworkConfig {
   alpenglowLive: boolean;
   /** Stake pools exist on mainnet only; the /pools section is gated on this. */
   supportsPools: boolean;
-  /**
-   * Vote credits are stake-weighted (≈ proportional to stake), not per-slot.
-   * When true, TVC% is computed from credits-per-stake so it measures
-   * performance, not stake size. Alpenglow emitted such credits in mid-2026
-   * (epochs before the cluster reset); since the reset (epoch ~5, Sept 2026)
-   * its credits are classic per-slot ones, so the flag is off. Verify with
-   * corr(credits, stake) across validators before flipping it back.
-   */
-  stakeWeightedCredits: boolean;
 }
 
 export const NETWORKS: Record<Network, NetworkConfig> = {
@@ -37,7 +28,6 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsTrillium: true,
     alpenglowLive: false,
     supportsPools: true,
-    stakeWeightedCredits: false,
   },
   testnet: {
     key: "testnet",
@@ -48,7 +38,6 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsTrillium: false,
     alpenglowLive: false,
     supportsPools: false,
-    stakeWeightedCredits: false,
   },
   alpenglow: {
     key: "alpenglow",
@@ -59,7 +48,6 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     supportsTrillium: false,
     alpenglowLive: true,
     supportsPools: false,
-    stakeWeightedCredits: false,
   },
 };
 

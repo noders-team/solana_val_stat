@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPoolEntry } from "@/lib/pools";
 import { POOL_PROFILES } from "@/lib/pool-profiles";
+import { currentPoolUrl, poolApplicationUrl } from "@/lib/pool-links";
 import PoolRequirements from "@/components/PoolRequirements";
 import PoolMembers from "@/components/PoolMembers";
 import { criterionTitle, describeCriterionRule } from "@/lib/pool-criteria";
@@ -12,7 +13,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
   const entry = getPoolEntry(pool);
   const profile = POOL_PROFILES[pool];
   if (network !== "mainnet" || !entry || !profile) notFound();
-  const candidates: [string | undefined, string][] = [[profile.website, "Website"], [profile.docs, "Documentation"], [entry.application_url, "Participation details"]];
+  const candidates: [string | undefined, string][] = [[profile.website, "Website"], [profile.docs, "Documentation"], [poolApplicationUrl(pool, entry.application_url), "Participation details"]];
   const links = [...new Map(candidates.filter((pair): pair is [string, string] => !!pair[0]?.startsWith("https://"))).entries()];
   return <main className="pool-detail-page">
     <Link href="/mainnet/pools" className="pool-back-link">All stake pools</Link>
@@ -38,7 +39,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
         {entry.mint && <div className="pool-mint"><h3>Pool token mint</h3><a href={`https://explorer.solana.com/address/${entry.mint}`} target="_blank" rel="noopener noreferrer">{entry.mint}</a></div>}
         </div>
 <p className="pool-detail-note">Published criteria tracked by SolStat; additional requirements may apply.</p>
-        <ul className="pool-requirements-list">{entry.criteria.map(c => <li key={c.id}><h4>{criterionTitle(c.id)}</h4>{c.rule && <p className="pool-rule">{describeCriterionRule(c.rule)}</p>}{c.note && <p>{c.note}</p>}{c.rule && <details className="pool-technical-rule"><summary>Technical rule</summary><code>{c.rule.field} {c.rule.op} {String(c.rule.value)}</code></details>}<small>{c.kind === "auto" ? "Automated check" : c.kind === "human" ? "Manual review" : "Attested requirement"} · Reviewed {c.verified_at}</small>{c.source_url.startsWith("https://") && <a href={c.source_url} target="_blank" rel="noopener noreferrer">Read source</a>}</li>)}</ul>
+        <ul className="pool-requirements-list">{entry.criteria.map(c => <li key={c.id}><h4>{criterionTitle(c.id)}</h4>{c.rule && <p className="pool-rule">{describeCriterionRule(c.rule)}</p>}{c.note && <p>{c.note}</p>}{c.rule && <details className="pool-technical-rule"><summary>Technical rule</summary><code>{c.rule.field} {c.rule.op} {String(c.rule.value)}</code></details>}<small>{c.kind === "auto" ? "Automated check" : c.kind === "human" ? "Manual review" : "Attested requirement"} · Reviewed {c.verified_at}</small>{c.source_url.startsWith("https://") && <a href={currentPoolUrl(c.source_url)} target="_blank" rel="noopener noreferrer">Read source</a>}</li>)}</ul>
       </PoolRequirements>
       <span className="pool-overview-meta">Solana Mainnet · {entry.application === "form" ? "Application process" : entry.application === "invite" ? "By invitation" : "Pool selection"}</span>
     </div>
