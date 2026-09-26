@@ -61,7 +61,7 @@ input[type="checkbox"] { accent-color: var(--color-brand); }
 ::-webkit-scrollbar-track { background: var(--color-subtle); }
 ::-webkit-scrollbar-thumb { background: var(--color-brand-soft); border-radius: 6px; }
 
-.app-header { max-width: 1440px; margin: 0 auto; min-height: 68px; padding: 0 28px; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid var(--color-line); }
+.app-header { position: sticky; top: 0; z-index: 50; width: 100%; min-height: 68px; padding: 0 max(28px, calc((100vw - 1440px) / 2 + 28px)); display: flex; align-items: center; gap: 24px; border-bottom: 1px solid var(--color-line); background: var(--color-canvas); }
 .app-navigation { display: flex; align-self: stretch; align-items: stretch; margin-right: auto; gap: 32px; }
 .app-navigation a { display: flex; align-items: center; border-bottom: 2px solid transparent; font-size: 13px; color: var(--color-muted); }
 .app-navigation a[aria-current="page"] { border-color: var(--color-brand); color: var(--color-brand); font-weight: 600; }
@@ -656,7 +656,7 @@ html[data-theme="dark"] .pool-logo-wordmark img { filter: invert(1); }
 .tool-directory-purpose { color: var(--color-muted); font-size: 12px; line-height: 1.4; }
 .tool-directory-action { justify-self: end; color: var(--color-brand); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .tool-directory-note { max-width: 760px; margin-top: 34px; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
-.tool-directory-index { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; width: 100%; margin-top: 22px; padding: 12px 0; overflow-x: auto; background: var(--color-canvas); border-bottom: 1px solid var(--color-line); scrollbar-width: thin; }
+.tool-directory-index { position: sticky; top: var(--app-header-height, 68px); z-index: 20; display: flex; gap: 8px; width: 100%; margin-top: 22px; padding: 12px 0; overflow-x: auto; background: var(--color-canvas); border-bottom: 1px solid var(--color-line); scrollbar-width: thin; }
 .tool-directory-index button { display: inline-flex; flex: none; align-items: center; gap: 10px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--color-line); border-radius: 4px; color: var(--color-ink); font-size: 12px; white-space: nowrap; }
 .tool-directory-index button:hover { border-color: var(--color-brand); color: var(--color-brand); }
 .tool-directory-index button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-subtle); color: var(--color-brand); }
