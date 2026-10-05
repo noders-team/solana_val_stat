@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PoolVerdict, VerdictStatus } from "solana-pool-fit";
 import PoolVerdictTable from "@/components/PoolVerdictTable";
-import PoolCatalogueTable from "@/components/PoolCatalogueTable";
+import PoolCatalogueTable, { CriteriaSheetBody } from "@/components/PoolCatalogueTable";
+import { Sheet } from "@/components/ui/ui-kit/components/sheet";
 import PoolRequirements from "@/components/PoolRequirements";
 import { getPoolCatalogue } from "@/lib/pools";
 
@@ -33,6 +34,15 @@ describe("PoolCatalogueTable", () => {
 
   it("shows the empty state", () => {
     expect(renderToStaticMarkup(<PoolCatalogueTable catalogue={[]} />)).toContain("No pools in the catalogue.");
+  });
+});
+
+describe("CriteriaSheetBody", () => {
+  it("titles the drawer Delegation criteria and shows the pool label below", () => {
+    const entry = getPoolCatalogue()[0];
+    const html = renderToStaticMarkup(<Sheet open><CriteriaSheetBody entry={entry} /></Sheet>);
+    expect(html).toMatch(/data-slot="sheet-title"[^>]*>Delegation criteria</);
+    expect(html).toContain(entry.label);
   });
 });
 

@@ -25,18 +25,13 @@ function external(url: string | undefined): string | undefined {
   try { return new URL(url).protocol === "https:" ? url : undefined; } catch { return undefined; }
 }
 
-function CriteriaSheet({ entry }: { entry: PoolCatalogueEntry }) {
+/** The drawer content. The title is the drawer name; the pool label is the line below it. */
+export function CriteriaSheetBody({ entry }: { entry: PoolCatalogueEntry }) {
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="tertiary" className="w-full">
-          {entry.criteriaTotal} tracked criteria · View criteria<span className="sr-only"> for {entry.label}</span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right" closeLabel="Close criteria" className="w-full sm:w-[480px]">
+    <>
         <SheetHeader>
-          <SheetDescription>Delegation criteria</SheetDescription>
-          <SheetTitle>{entry.label}</SheetTitle>
+          <SheetTitle>Delegation criteria</SheetTitle>
+          <SheetDescription>{entry.label}</SheetDescription>
         </SheetHeader>
         <p className="m-0 body-sm text-muted-foreground">{entry.criteriaTotal} tracked criteria. The pool may have additional requirements.</p>
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
@@ -55,6 +50,20 @@ function CriteriaSheet({ entry }: { entry: PoolCatalogueEntry }) {
           <p className="m-0">{entry.criteriaCounts.auto} automated · {entry.criteriaCounts.attested} attested · {entry.criteriaCounts.human} manually reviewed</p>
           <p className="m-0">Criteria reviewed {entry.oldestVerifiedAt}</p>
         </div>
+    </>
+  );
+}
+
+function CriteriaSheet({ entry }: { entry: PoolCatalogueEntry }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="tertiary" className="w-full">
+          {entry.criteriaTotal} tracked criteria · View criteria<span className="sr-only"> for {entry.label}</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" closeLabel="Close criteria" className="w-full sm:w-[480px]">
+        <CriteriaSheetBody entry={entry} />
       </SheetContent>
     </Sheet>
   );
