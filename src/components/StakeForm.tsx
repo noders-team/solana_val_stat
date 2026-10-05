@@ -4,9 +4,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useWallet, useConnection } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { buildStakeTransaction, STAKE_RENT_EXEMPT } from "@/lib/staking";
+import { FEE_RESERVE_LAMPORTS, maxStakeLamports, validateStakeAmount } from "@/lib/stake-amount";
 import { useNetwork } from "@/context/NetworkContext";
 import { Alert, AlertTitle } from "@/components/ui/ui-kit/components/alert";
-import { AmountInput } from "@/components/ui/ui-kit/components/amount-input";
+import { AmountInput, amountToBaseUnits } from "@/components/ui/ui-kit/components/amount-input";
 import { Button } from "@/components/ui/ui-kit/components/button";
 import { DetailItem, DetailList } from "@/components/ui/ui-kit/components/detail-list";
 import { Label } from "@/components/ui/ui-kit/components/label";
@@ -22,11 +23,6 @@ interface Props {
 }
 
 type Status = "idle" | "building" | "signing" | "confirming" | "success" | "error";
-
-// Reserve for transaction fees only. The stake account's rent-exempt minimum is
-// funded from the staked amount itself, so it must NOT be double-counted here.
-// Base fee is ~0.000005 SOL; 0.01 leaves ample headroom for priority fees.
-const FEE_RESERVE = 0.01;
 
 export default function StakeForm({
   votePubkey,
@@ -77,10 +73,13 @@ export default function StakeForm({
     setErrorMsg(null);
   }, [network]);
 
-  const maxStake = balance !== null ? Math.max(balance - FEE_RESERVE, 0) : 0;
+  // The balance, the max, and the checks are in lamports (bigint): a float max can sit below the exact Max text.
+  const maxLamports = maxStakeLamports(balance !== null ? BigInt(Math.round(balance * LAMPORTS_PER_SOL)) : null);
+  const amountLamports = amountToBaseUnits(amount, 9);
   const amountNum = Math.max(Number(amount) || 0, 0);
+  const amountIssue = validateStakeAmount(amountLamports, maxLamports);
   const isValid =
-    amountNum >= STAKE_RENT_EXEMPT && amountNum <= maxStake && connected && !!signTransaction;
+    amountLamports !== null && maxLamports !== null && amountIssue === null && connected && !!signTransaction;
 
   const handleStake = async () => {
     // Synchronous re-entrancy guard: blocks a second concurrent call from a
@@ -194,10 +193,10 @@ export default function StakeForm({
         ? "Approve in Wallet..."
         : "Confirming...";
   const amountError =
-    amount && amountNum < STAKE_RENT_EXEMPT
+    amountIssue === "min" || (amount && amountLamports === null)
       ? `Minimum stake is ${STAKE_RENT_EXEMPT} SOL (rent-exempt).`
-      : amount && amountNum > maxStake && balance !== null
-        ? `Exceeds max (${maxStake.toFixed(4)} SOL). ${FEE_RESERVE} SOL reserved for fees.`
+      : amountIssue === "max" && maxLamports !== null
+        ? `Exceeds max (${(Number(maxLamports) / LAMPORTS_PER_SOL).toFixed(4)} SOL). ${Number(FEE_RESERVE_LAMPORTS) / LAMPORTS_PER_SOL} SOL reserved for fees.`
         : null;
 
   return (
@@ -224,7 +223,7 @@ export default function StakeForm({
           id="stake-amount"
           decimals={9}
           denom="SOL"
-          max={maxStake.toFixed(9)}
+          max={maxLamports ?? undefined}
           value={amount}
           onValueChange={setAmount}
           placeholder={`Min ${STAKE_RENT_EXEMPT} SOL`}
