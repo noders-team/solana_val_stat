@@ -1,0 +1,31 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/mainnet/pools",
+  useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+describe("SiteShell", () => {
+  // The wallet adapter logs an error when its context has no provider. Here that is the case under test.
+  const errorSpy = vi.spyOn(console, "error");
+  beforeAll(() => {
+    errorSpy.mockImplementation(() => {});
+  });
+  afterAll(() => {
+    errorSpy.mockRestore();
+  });
+
+  it("renders the kit shell with the nav links of the network, the network switcher, the wallet button, and the footer", async () => {
+    const { default: SiteShell } = await import("@/components/SiteShell");
+    const { NetworkProvider } = await import("@/context/NetworkContext");
+    const html = renderToStaticMarkup(<NetworkProvider><SiteShell><p>Page</p></SiteShell></NetworkProvider>);
+    for (const text of ["Validators", "Stake pools", "Validator tools", "RPC &amp; snapshots", "Connect wallet", "NODERS LLC", "Page", "SolStat"]) {
+      expect(html, text).toContain(text);
+    }
+    expect(html).toContain('href="/mainnet/pools"');
+    expect(html).toContain('data-slot="top-bar"');
+    expect(html).toContain('id="main"');
+  });
+});

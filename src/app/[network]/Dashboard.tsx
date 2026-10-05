@@ -9,7 +9,6 @@ import { useNetwork } from "@/context/NetworkContext";
 import NetworkStatsBar from "@/components/NetworkStatsBar";
 import ValidatorTable from "@/components/ValidatorTable";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
-import ConnectWalletButton from "@/components/ConnectWalletButton";
 import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
 export default function Dashboard() {
@@ -59,7 +58,6 @@ export default function Dashboard() {
           >
             {loading ? "Loading..." : "Refresh"}
           </button>
-          <ConnectWalletButton />
         </div>
       </div>
 

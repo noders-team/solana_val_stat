@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-import AppHeader from "@/components/AppHeader";
-import AppFooter from "@/components/AppFooter";
-import RouteFrame from "@/components/RouteFrame";
+import SiteShell from "@/components/SiteShell";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" });
@@ -44,9 +42,7 @@ export default function RootLayout({
     <html lang="en" data-network="solana" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body className="min-h-screen bg-background font-body text-foreground antialiased">
         <Providers>
-          <AppHeader />
-          <RouteFrame>{children}</RouteFrame>
-          <AppFooter />
+          <SiteShell>{children}</SiteShell>
         </Providers>
       </body>
     </html>
