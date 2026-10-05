@@ -12,7 +12,6 @@ import { Alert } from "@/components/ui/ui-kit/components/alert";
 import { Badge } from "@/components/ui/ui-kit/components/badge";
 import { Button } from "@/components/ui/ui-kit/components/button";
 import { PageHeader } from "@/components/ui/ui-kit/components/page-header";
-import { Panel } from "@/components/ui/ui-kit/components/panel";
 import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 import { formatUpdatedTime } from "@/lib/ui-format";
 
@@ -57,12 +56,7 @@ export default function Dashboard() {
         </Alert>
       )}
 
-      {initialLoading && (
-        <>
-          <NetworkStatsBar loading />
-          <Panel title="Validator directory" loading />
-        </>
-      )}
+      {initialLoading && <NetworkStatsBar loading />}
 
       {data && (
         <>
@@ -70,19 +64,27 @@ export default function Dashboard() {
           <AnalyticsDashboard validators={data.validators} networkStats={data.networkStats} />
 
           {network === "alpenglow" && agLive && agLive.cluster && <AlpenglowClusterPanel agLive={agLive} />}
-
-          <div id="validator-directory" className="scroll-mt-16 lg:scroll-mt-14">
-            <ValidatorTable
-              validators={validatorsForTable}
-              networkStats={data.networkStats}
-              epochInfo={data.epochInfo}
-            />
-          </div>
-          <div className="flex flex-wrap justify-between gap-2 caption text-subtle-foreground">
-            <span>Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})</span>
-            <span>Auto-refresh every 60s</span>
-          </div>
         </>
+      )}
+
+      {/* 1 element for the first load and the data: the table keeps its search and filters when the data arrives.
+          The network key starts a new table (new filters) on a network change. */}
+      {(initialLoading || data) && (
+        <div key={network} id="validator-directory" className="scroll-mt-16 lg:scroll-mt-14">
+          <ValidatorTable
+            validators={validatorsForTable}
+            networkStats={data?.networkStats}
+            epochInfo={data?.epochInfo}
+            loading={initialLoading}
+          />
+        </div>
+      )}
+
+      {data && (
+        <div className="flex flex-wrap justify-between gap-2 caption text-subtle-foreground">
+          <span>Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})</span>
+          <span>Auto-refresh every 60s</span>
+        </div>
       )}
     </div>
   );
