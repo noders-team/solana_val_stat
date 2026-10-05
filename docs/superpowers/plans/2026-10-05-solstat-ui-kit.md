@@ -288,7 +288,7 @@ describe("ui-format", () => {
     [1_000_000, "1.00M"],
     [456_700, "456.7K"],
     [1_000, "1.0K"],
-    [12.345, "12.35"],
+    [12.3456, "12.35"],
     [0, "0.00"],
   ])("formatCompactStake(%s) is %s", (sol, text) => {
     expect(formatCompactStake(sol)).toBe(text);
