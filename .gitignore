@@ -46,3 +46,9 @@ next-env.d.ts
 # Pencil design working files (use `git add -f` to track intentionally)
 *.pen
 .playwright-mcp/
+
+# Reference clone of the Noders UI kit (not part of this repo)
+/ui-kit/
+
+# Git worktrees of Claude Code sessions
+/.claude/worktrees/
