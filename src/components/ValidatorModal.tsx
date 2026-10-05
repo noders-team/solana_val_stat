@@ -24,6 +24,8 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
   const { data: trilliumData, loading: trilliumLoading } = useTrillium(
     NETWORKS[network].supportsTrillium ? validator.nodePubkey : null,
   );
+  // The element that opened the modal (the focused table row or card). There is no DialogTrigger, so the focus goes back here on close.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
 
   // The single-validator endpoint supplies both balances and stored epoch snapshots.
   useEffect(() => {
@@ -50,6 +52,10 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
         aria-describedby={undefined}
         closeLabel="Close validator details"
         className="sm:w-[calc(100%-32px)] sm:max-w-5xl"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener?.focus();
+        }}
       >
         {/* ValidatorDetail shows the name as its heading, so the dialog title is for screen readers only. */}
         <DialogTitle className="sr-only">{validator.name || truncateKey(validator.votePubkey)}</DialogTitle>

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import ValidatorTable from "@/components/ValidatorTable";
+import { validatorColumns } from "@/components/validator-table/columns";
 import type { EpochInfo, NetworkStats } from "@/lib/types";
 import { makeValidator } from "./fixtures/validators";
 
@@ -57,5 +58,29 @@ describe("ValidatorTable", () => {
     expect(html).toContain("Skip Rate");
     expect(html).not.toContain("No validators match");
     expect(html).not.toMatch(/NaN|undefined/);
+  });
+});
+
+describe("validatorColumns", () => {
+  const columns = (creditMode: NetworkStats["creditMode"]) => validatorColumns({ creditMode, pageIndex: 0, pageSize: 50, referenceVersions: ["2.2.1"] });
+  const hideBelow = (creditMode: NetworkStats["creditMode"], id: string) => columns(creditMode).find(column => column.id === id)?.meta?.hideBelow;
+
+  it("shows Stake %, Credits, and Version only from the 2xl breakpoint", () => {
+    for (const mode of ["per-slot", "stake-weighted"] as const) {
+      expect(hideBelow(mode, "stakePercent"), mode).toBe("2xl");
+      expect(hideBelow(mode, "currentEpochCredits"), mode).toBe("2xl");
+      expect(hideBelow(mode, "softwareVersion"), mode).toBe("2xl");
+    }
+  });
+
+  // At a 1440 px window the table box is 1088 px: 1440 - 240 (sidebar) - 64 (page padding) - 48 (panel padding).
+  // The columns shown from 1280 px (xl) must fit it, with 15 px for a scrollbar.
+  it("fits the columns shown at 1440 px into the 1088 px table box", () => {
+    for (const mode of ["per-slot", "stake-weighted"] as const) {
+      const width = columns(mode)
+        .filter(column => column.meta?.hideBelow !== "2xl")
+        .reduce((sum, column) => sum + (column.meta?.width ?? 0), 0);
+      expect(width, mode).toBeLessThanOrEqual(1088 - 15);
+    }
   });
 });

@@ -73,7 +73,10 @@ function versionClass(version: string, referenceVersions: string[]) {
   return "text-muted-foreground";
 }
 
-/** The columns of the validator directory. Version and Status do not sort. */
+/**
+ * The columns of the validator directory. Version and Status do not sort.
+ * Stake %, Credits, and Version show from 2xl (1536 px): below it, the other columns fit the table box of a 1440 px window.
+ */
 export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVersions }: ValidatorColumnOptions): Column[] {
   const weighted = creditMode === "stake-weighted";
 
@@ -111,7 +114,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Validator",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <ValidatorCell v={v} />,
-      meta: { width: 240 },
+      meta: { width: 224 },
     },
     {
       id: "activatedStake",
@@ -127,7 +130,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Stake %",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <span className={dim(v)}>{v.stakePercent.toFixed(3)}%</span>,
-      meta: { width: 128, align: "right", hideBelow: "md" },
+      meta: { width: 128, align: "right", hideBelow: "2xl" },
     },
     {
       id: "commission",
@@ -183,7 +186,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
           )}
         </span>
       ),
-      meta: { width: weighted ? 192 : 152, align: "right", hideBelow: "lg" },
+      meta: { width: weighted ? 192 : 152, align: "right", hideBelow: "2xl" },
     },
     {
       id: "skipRate",
@@ -204,7 +207,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
         ) : (
           <Dash v={v} />
         ),
-      meta: { width: 128, hideBelow: "lg" },
+      meta: { width: 128, hideBelow: "2xl" },
     },
     {
       id: "status",
