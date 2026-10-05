@@ -1,5 +1,6 @@
 "use client";
 
+import { softNavigate } from "@/lib/soft-nav";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -84,10 +85,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
         title={data ? validatorDisplayName(data.validator) : "Validator profile"}
         backHref={dashboard}
         backLabel="Dashboard"
-        onBack={(event) => {
-          event.preventDefault();
-          router.push(dashboard);
-        }}
+        onBack={softNavigate(router, dashboard)}
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             {data && NETWORKS[network].supportsPools && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { softNavigate } from "@/lib/soft-nav";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -64,13 +65,7 @@ export default function ValidatorToolsClient({ network }: { network: Network }) 
       className="pb-0"
       backHref={toolsHref}
       backLabel="All tools"
-      onBack={(event) => {
-        // A modifier click or a middle click keeps the browser link behavior.
-        const native = event.nativeEvent as MouseEvent;
-        if (native.metaKey || native.ctrlKey || native.shiftKey || native.altKey || native.button !== 0) return;
-        event.preventDefault();
-        router.push(toolsHref);
-      }}
+      onBack={softNavigate(router, toolsHref)}
       title="Validator workspace"
       description="Find a validator by name, identity or vote account. Review its current metrics and, on Mainnet, check published stake-pool criteria."
     />
