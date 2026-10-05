@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import ConnectWalletButton from "@/components/ConnectWalletButton";
+import ConnectWalletButton, { StakeAccountRow } from "@/components/ConnectWalletButton";
 import WalletPicker from "@/components/wallet/WalletPicker";
 import StakeForm from "@/components/StakeForm";
 import { NetworkProvider } from "@/context/NetworkContext";
@@ -40,5 +40,15 @@ describe("wallet parts without a wallet", () => {
       </NetworkProvider>,
     );
     expect(html).toContain("Connect your wallet");
+  });
+
+  it("shows the visible status text of each stake account", () => {
+    for (const status of ["active", "activating", "deactivating", "inactive"] as const) {
+      const html = renderToStaticMarkup(
+        <ul><StakeAccountRow account={{ pubkey: "S1", lamports: 1_500_000_000, votePubkey: null, status }} name="Noders" /></ul>,
+      );
+      expect(html).toContain(`>${status}</span>`);
+      expect(html).toContain("1.50 SOL");
+    }
   });
 });

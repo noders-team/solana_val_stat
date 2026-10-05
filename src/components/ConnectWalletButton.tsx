@@ -40,6 +40,29 @@ const STATUS_DOT: Record<StakeAccountInfo["status"], string> = {
   inactive: "bg-neutral-500",
 };
 
+const STATUS_TEXT: Record<StakeAccountInfo["status"], string> = {
+  active: "text-status-success",
+  activating: "text-status-warning",
+  deactivating: "text-status-no",
+  inactive: "text-subtle-foreground",
+};
+
+/** One stake account row: the status dot, the validator name, the SOL amount, and the status text. */
+export function StakeAccountRow({ account, name }: { account: StakeAccountInfo; name: string }) {
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-2">
+        <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[account.status])} />
+        <span className="body-sm truncate text-foreground">{name}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="body-sm-medium text-foreground">{(account.lamports / LAMPORTS_PER_SOL).toFixed(2)} SOL</span>
+        <span className={cn("caption uppercase", STATUS_TEXT[account.status])}>{account.status}</span>
+      </span>
+    </li>
+  );
+}
+
 export default function ConnectWalletButton() {
   const { publicKey, disconnect, connected, connecting } = useWallet();
   const { network } = useNetwork();
@@ -144,22 +167,7 @@ export default function ConnectWalletButton() {
           ) : (
             <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto px-3 pb-2">
               {stakeAccounts.map((s) => (
-                <li key={s.pubkey} className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      role="img"
-                      aria-label={s.status}
-                      title={s.status}
-                      className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[s.status])}
-                    />
-                    <span className="body-sm truncate text-foreground">
-                      {s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"}
-                    </span>
-                  </span>
-                  <span className="body-sm-medium shrink-0 text-foreground">
-                    {(s.lamports / LAMPORTS_PER_SOL).toFixed(2)} SOL
-                  </span>
-                </li>
+                <StakeAccountRow key={s.pubkey} account={s} name={s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"} />
               ))}
             </ul>
           )}
