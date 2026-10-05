@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/ui-kit/components/button";
 import { CircleInfoIcon } from "@/components/ui/ui-kit/components/icons";
 import { StatCard } from "@/components/ui/ui-kit/components/stat-card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/ui-kit/components/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/ui-kit/components/popover";
 import { cn } from "@/components/ui/ui-kit/lib/utils";
 import {
   apyTone,
@@ -26,19 +26,21 @@ export function creditsChange(v: ValidatorData): number | null {
   return v.previousEpochCredits > 0 ? ((v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits) * 100 : null;
 }
 
-/** The label with an info button. The help text shows in a kit Tooltip on hover and on keyboard focus. */
+/** The label with an info button. The help text opens in a kit Popover (a toggletip) on click, tap, and keyboard: a Tooltip ignores touch. */
 function HelpLabel({ label, help }: { label: string; help: string }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="-my-1 inline-flex items-center gap-0.5">
       {label}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="text" size="icon-small" aria-label={`About ${label}`} className="size-4 p-0 text-icon-muted [&_svg]:size-3.5">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="text" size="icon-small" aria-label={`About ${label}`} className="size-6 p-0 text-icon-muted [&_svg]:size-3.5">
             <CircleInfoIcon />
           </Button>
-        </TooltipTrigger>
-        <TooltipContent>{help}</TooltipContent>
-      </Tooltip>
+        </PopoverTrigger>
+        <PopoverContent overlay={false} arrow={false} className="w-64 gap-0 p-3 body-sm normal-case">
+          {help}
+        </PopoverContent>
+      </Popover>
     </span>
   );
 }
