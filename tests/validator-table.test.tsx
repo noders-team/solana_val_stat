@@ -93,4 +93,13 @@ describe("validatorColumns", () => {
       expect(totalWidth(columns(mode)), mode).toBeLessThanOrEqual(1440 - 15);
     }
   });
+
+  it("hides #, Stake %, Credits, and Version in the phone cards only", () => {
+    const HIDDEN = ["voteCreditsRank", "stakePercent", "currentEpochCredits", "softwareVersion"];
+    for (const mode of MODES) {
+      for (const column of columns(mode)) {
+        expect(column.meta?.hideInCard === true, `${mode} ${column.id}`).toBe(HIDDEN.includes(column.id as string));
+      }
+    }
+  });
 });

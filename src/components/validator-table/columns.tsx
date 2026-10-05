@@ -111,7 +111,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
         const place = table.getRowModel().rows.findIndex(pageRow => pageRow.id === row.id);
         return <RankCell rank={pageIndex * pageSize + place + 1} className={dim(row.original)} />;
       },
-      meta: { width: 78, align: "center", hideBelow: "sm" },
+      meta: { width: 78, align: "center", hideBelow: "sm", hideInCard: true },
     },
     {
       id: "name",
@@ -135,7 +135,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Stake %",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <span className={dim(v)}>{v.stakePercent.toFixed(3)}%</span>,
-      meta: { width: 126, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
+      meta: { width: 126, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY, hideInCard: true },
     },
     {
       id: "commission",
@@ -191,7 +191,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
           )}
         </span>
       ),
-      meta: { width: weighted ? 172 : 164, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
+      meta: { width: weighted ? 172 : 164, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY, hideInCard: true },
     },
     {
       id: "skipRate",
@@ -212,7 +212,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
         ) : (
           <Dash v={v} />
         ),
-      meta: { width: 116, headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
+      meta: { width: 116, headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY, hideInCard: true },
     },
     {
       id: "status",
