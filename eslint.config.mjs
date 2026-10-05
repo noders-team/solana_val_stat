@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The kit reference clone and the worktrees of the main checkout.
+    "ui-kit/**",
+    "src/components/ui/ui-kit/**",
+    ".claude/**",
   ]),
 ]);
 
