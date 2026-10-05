@@ -1,0 +1,96 @@
+# SolStat UI kit rewrite: rulings and follow-ups
+
+- Date: 2026-10-06
+- Source: the execution ledger of `docs/superpowers/plans/2026-10-05-solstat-ui-kit.md` (subagent-driven development: 12 tasks, a review after each task, a final whole-branch review, and 1 fix wave).
+- Use: the decisions that the controller made for the user, and the minor findings that the reviews set aside. Each minor finding is a candidate for a later change.
+
+## Rulings (21)
+
+- Ruling: pre-flight — ui-format test value 12.345 changed to 12.3456 in the plan before Task 1 — (12.345).toFixed(2) depends on binary rounding — cost if wrong: none
+- Task 1: Ruling: eslint ignores src/components/ui/ui-kit/** (7 lint errors in generated kit code) — the brief allows it; generated files are not edited — cost if wrong: kit lint problems stay hidden
+- Task 1: Ruling: tsconfig target ES2017 → ES2020 — the kit uses BigInt literals (TS2737); Next.js 16 targets modern browsers — cost if wrong: none for the supported browsers
+- Task 4: Ruling: the stake row status text stays (active, activating, deactivating, inactive) — spec 6.2 lists only dot/name/SOL, but the inventory lists the text and spec section 9 does not remove it; a colour-only dot fails accessibility — cost if wrong: 1 extra caption in each stake row
+- Task 4: Ruling: the new "Could not copy the address" toast stays — a silent clipboard failure is worse — cost if wrong: 1 extra text
+- Task 6: Ruling: the Epoch StatCard value is the number only ("1,050"), as in the old NetworkStatsBar — spec 7.1 "Epoch N" repeats the label — cost if wrong: none
+- Task 6: Ruling: the network-charts test had no RED run (process deviation) — the controller ran a mutation check (top 20 → 19): the test fails, then passes after the restore — cost if wrong: none
+- Task 6: Ruling: the table loading placeholder (<Panel title="Validator directory" loading />) moves to Task 7 — Task 7 adds `loading?: boolean` to ValidatorTable so that the DataTable shows its skeleton (spec 7.1 item 3) — cost if wrong: 1 extra prop
+- Task 7: Ruling: the table must fit its box at 1440 px — hide Credits/Reward credits, Version, and Stake % below 2xl (stricter than the inventory's lg/lg/md, which stay as the minimum) and make the Validator column 224 px — today's table showed Status at 1440 px; with the 240 px sidebar, 11 columns need about 1400 px — cost if wrong: 3 columns are hidden at 1280–1535 px (the modal still shows the data)
+- Task 7: Ruling: the implementer's sortUndefined "last" stays (empty values last in both directions) — the brief's premise about compareTableValues was wrong — cost if wrong: none
+- Task 7: Ruling: extend finding 2 — the table must fit its box at every width from 1440 px: Stake %, Credits, Version show only from 1920 px (120rem; kit hideBelow stops at 2xl, so headerClassName/cellClassName "hidden min-[120rem]:table-cell") and the widths shrink so that 11 columns fit the 1440 px box at 1920 px; 1280–1439 px may keep a small sideways scroll inside the box — 1536 and 1920 are common widths — cost if wrong: 3 columns hidden at 1440–1919 px
+- Task 7: Ruling: the scoped re-review covers rounds 1 and 2 together (1 re-review of c54a7e5..round-2 head) — round 2 changes the same lines — cost if wrong: none
+- Task 8: Ruling: accept the implementer's deviations 1–9 and 11 (renderName={null} on the page, surfaces.ts, optional ComparisonBar/StackedBar props, the fixed Trillium logo box, the anchor ids, no orange accent token, an Alert for a failed refresh) — the reviewer confirmed each against the spec — cost if wrong: small layout or text differences
+- Task 10: Ruling: the tool filter uses the kit SegmentedControl (Radix single ToggleGroup: radio items with a checked state) in place of buttons with aria-pressed — the kit part gives an equal accessible state — cost if wrong: screen readers announce "radio" not "toggle button"
+- Task 12: Ruling: the brief's regex in tests/no-old-classes.test.ts matched valid names (text-muted-foreground, /api/rpc-directory, @/lib/rpc-directory, rpc-directory-note) — narrowing is correct; the review found the narrowed rpc-directory part too narrow (fix round 1) — cost if wrong: a gap in the old-class guard
+- Task 12: Ruling: scripts/screenshots.mjs falls back to resolving playwright from the npx .bin dir — the bare import fails under npx -p — cost if wrong: none
+- Final: Ruling: re-grade "the table remounts every 60 s" Minor → Important — about 1,100 cell subtrees (100 Radix avatars) remount each poll, so avatars flicker every minute; fix by memoizing the reference versions by value — cost if wrong: 1 memo
+- Final: Ruling: re-grade "profile back link ignores modifier keys" Minor → Important — the old next/link opened a new tab on Cmd/Ctrl-click (a regression of standard link behavior); the tools page already does it right — cost if wrong: 1 early return
+- Final: Ruling: the Epoch StatCard value (number only) joins the fix wave — the Task 6 ruling scheduled it for the final wave — cost if wrong: none
+- Final: Ruling: declined lines accepted as stated by the reviewer (Refresh feedback, page change scroll, stake form position, website scheme, kit internals, spec decisions, controller rulings, no build run, older AGENTS.md lines) — each predates the branch, is kit-internal, or is a recorded decision — cost if wrong: those behaviors stay as today
+- Final: Ruling: metric help opens on click/tap/keyboard only (no hover) — a toggletip has no hover-only content and works on touch — cost if wrong: desktop users click once to read the help
+
+## Deferred minor findings (64)
+
+- Task 1: minor (deferred): tests/kit-install.test.ts reads files with cwd-relative paths (works from the repo root, as the other tests)
+- Task 1: minor (deferred): eslint ignores .claude/** repo-wide after merge (harmless)
+- Task 1: minor (deferred): the ES2020 target bump is recorded only in the report and the ledger, not in docs
+- Task 2: minor (deferred): src/lib/trillium.ts keeps its own CLIENT_TYPE_NAMES/getClientTypeName copy (the task did not allow other lib changes); point it at @/lib/client-types later
+- Task 2: minor (deferred): formatUpdatedTime uses the user locale (client components only, by design); no test because the output depends on the locale
+- Task 3: minor (deferred): ValidatorAvatar accepts `eager` but ignores it (Radix Avatar has no priority hint); add a comment
+- Task 3: minor (deferred): the https upgrade and the logo proxy rule of ValidatorAvatar have no test (Radix renders the image only after load in SSR); extract and test avatarSource
+- Task 3: minor (deferred): MetricBar N/A branch has no data-slot
+- Task 3: minor (deferred): ComparisonBar uses 1 decimal and can show "0.0 pp above median"; today's NetworkComparison uses 2 decimals — Task 8 must check the texts
+- Task 3: minor (deferred): StackedBar segment width has no clamp or NaN guard (callers pass percents)
+- Task 4: minor (deferred): tests/wallet.test.tsx console.error spy swallows every error; filter on the wallet adapter message
+- Task 4: minor (deferred): wallet tests cover only the no-wallet render (no connected menu, NODERS rule, amount errors, success state)
+- Task 4: minor (deferred): the wallet menu has 2 copy paths (AddressDisplay copy button and the "Copy address" item)
+- Task 4: minor (deferred): StakeForm passes max "0.000000000" while the balance loads, so the kit shows "Max 0 SOL" for a moment; pass max only when the balance is known
+- Task 5: minor (deferred): tests/site-shell.test.tsx does not check the network switcher, the Resources group, aria-current, or the footer columns
+- Task 5: minor (deferred): the footer Explore links are plain anchors (full page loads); the kit Footer has no router-link slot
+- Task 5: minor (deferred): new Date().getFullYear() in a client render (a hydration mismatch only at New Year)
+- Task 6: minor (deferred): the Epoch StatCard value must be the number only (see the ruling above); final fix wave
+- Task 6: minor (deferred): the initial load has no screen-reader text (the old "Loading validator data from Solana {label}…" is gone); add an sr-only role="status" text
+- Task 6: minor (deferred): no test renders the open chart panels (ChartPanel, "No data center information available") or Dashboard.tsx itself (stale Badge, error Alert, #validator-directory)
+- Task 6: minor (deferred): Dashboard.tsx PageHeader className "pb-4 md:pb-4" overrides the kit padding
+- Task 6: minor (deferred): commission and version tones collapse to 2 tones (BarList has chart/muted only)
+- Task 7: minor (deferred): the phone cards show all 11 columns (about 6× longer than today's phone table); add meta.hideInCard on #, Stake %, Credits, Version, or a renderCard
+- Task 7: minor (deferred): RankCell medals go to places 1–3 in any sort order (for example the worst skip rates)
+- Task 7: minor (deferred): ALL_GROUPS in ValidatorTable.tsx repeats the DEFAULT_FILTERS group defaults
+- Task 7: minor (deferred): SortParam and SortDirection in src/lib/types.ts have no users
+- Task 7: minor (deferred): the first-load skeleton shows the per-slot headers on a weighted network until the data arrives
+- Task 7: minor (deferred): the name fallback shows "CcaH...oTN1" (3 dots) while the key line shows "CcaH…oTN1" (controller screenshot)
+- Task 7: minor (deferred): the modal has 2 identical h2 headings (sr-only DialogTitle and the ValidatorDetail name); Task 8 can use the detail heading as the DialogTitle
+- Task 7: minor (deferred): the modal opener is saved once at mount; if its row unmounts during a refresh, the focus goes to body
+- Task 7: minor (deferred): the table scrolls sideways inside its box at 768–1365 px (88 px at 1280 px mainnet); the ruling covers 1440 px and up
+- Task 7: minor (deferred): the 1920 px fit has a 3 px margin (1422 of 1425 px)
+- Task 8: minor (deferred, controller): "Epoch trend" shows "-0.0%" (negative zero); show "0.0%"
+- Task 8: minor (deferred, controller): StatCards without a footer place the value lower than cards with a footer (kit justify-between); align the values in the metric grid
+- Task 8: minor (deferred): with exactly 2 batches (1 valid point) the TVC panel shows the kit "No data" under the badge "1 batches"; gate the section on 2 valid points or pass emptyText
+- Task 8: minor (deferred): the epoch tab list scrolls at 375 px and the selected tab can start out of view
+- Task 8: minor (deferred): StakeForm mt-4 adds 16 px under the "Stake SOL" panel header
+- Task 8: minor (deferred): the PageHeader back link onBack ignores modifier keys (Cmd/Ctrl-click no longer opens a new tab)
+- Task 8: minor (deferred): the Overall APY >= 6 threshold is inline in TrilliumSections.tsx (not in metric-tones)
+- Task 8: minor (deferred): the metric help info buttons are 16 px and the tooltips do not open on touch
+- Task 8: minor (deferred): screen readers get only "TVC x%" from the chart (the interval credits are only in the visual tooltip)
+- Task 8: minor (deferred): no tests for the ValidatorPageClient error texts, loading.tsx text, the weighted-mode hiding, or the 2-batch case
+- Task 9: minor (deferred): Transient SOL sorts ascending on the first click (old: descending); sortDescFirst: true on the SOL columns
+- Task 9: minor (deferred): catalogue card buttons sit at different heights when the footer has an extra line
+- Task 9: minor (deferred): the pool page h1 includes the eyebrow ("JTO · Stake pool Jito" as the heading name)
+- Task 9: minor (deferred): PoolVerdictTable calls isReviewStale with the render time (hydration only near the 90-day boundary)
+- Task 9: minor (deferred): border-neutral-200 palette class in the pool pages instead of a semantic border token
+- Task 9: minor (deferred): pools UI tests are mostly text checks (4 of 5 passed on the old code); no sort, paging, or aria-pressed tests
+- Task 9: minor (deferred): the doublezero logo now shares the Firedancer 100×48 box (check visually)
+- Task 10: minor (deferred): tests/tools-ui.test.tsx does not test the group filter behavior
+- Task 10: minor (deferred): the validator load error is a plain <p> with a Retry button, not a kit Alert
+- Task 10: minor (deferred): ValidatorToolsClient result rows use [&>span]:w-full, which depends on the kit Button internals
+- Task 11: minor (deferred): Intl.NumberFormat is created on each render in RpcDirectoryClient
+- Task 11: minor (deferred): the "Find a node" search label is only an aria-label (no visible label); confirm with the kit SearchInput convention
+- Task 11: minor (deferred): tests/rpc-ui.test.tsx covers only the loading render
+- Task 11: minor (deferred): RpcNodeCard has a test-only defaultOpen prop (default false = production behavior)
+- Task 12: minor (deferred): public/noders-loading.jpg is now unused
+- Final: minor (deferred): useValidators in the wallet button polls the full payload every 60 s on every page while a wallet is connected (spec 6.2 choice)
+- Final: minor (deferred): "Stake with NODERS" shows on Alpenglow (staking off); gate on supportsStaking
+- Final: minor (deferred): AGENTS.md ValidatorDetail props line lacks renderName/alpenglowLive/alpenglowCluster
+- Final: minor (deferred): at 1536–1919 px 1 of the 3 wide-only columns would fit
+- Final: minor (deferred): "-0.0%" epoch trend; 2-batch TVC panel shows "No data"; RankCell medals under any sort
+- Final: minor (deferred): an unparsable amount ("." or >9 decimals) shows the "Minimum stake" message (Stake stays disabled)
+- Final: minor (deferred): the metric help trigger (size-6, -my-1) may add row height in tight labels (not browser-checked)
