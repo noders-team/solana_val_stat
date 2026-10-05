@@ -62,6 +62,9 @@ describe("dashboard parts", () => {
       expect(html, text).toContain(text);
     }
     expect(html).toContain("410.00M");
+    // The Epoch card value is the number only: the label already says "Epoch".
+    expect(html).toContain(">800<");
+    expect(html).not.toContain("Epoch 800");
     expect(html).not.toContain("NaN");
   });
 
