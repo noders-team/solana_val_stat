@@ -2,23 +2,19 @@
 
 import BrandLoader from "@/components/BrandLoader";
 
-import { useState } from "react";
 import { useValidators } from "@/hooks/useValidators";
 import { useEpochHistory } from "@/hooks/useEpochHistory";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import { useNetwork } from "@/context/NetworkContext";
 import NetworkStatsBar from "@/components/NetworkStatsBar";
 import ValidatorTable from "@/components/ValidatorTable";
-import ValidatorModal from "@/components/ValidatorModal";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import ConnectWalletButton from "@/components/ConnectWalletButton";
-import type { ValidatorData } from "@/lib/types";
 import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
 
 export default function Dashboard() {
   const { network } = useNetwork();
   const { data, loading, error, refetch } = useValidators(network);
-  const [headerValidator, setHeaderValidator] = useState<ValidatorData | null>(null);
 
   // Track epoch history in localStorage
   useEpochHistory(data);
@@ -63,13 +59,7 @@ export default function Dashboard() {
           >
             {loading ? "Loading..." : "Refresh"}
           </button>
-          <ConnectWalletButton
-            validators={data?.validators}
-            onSelectValidator={(votePubkey) => {
-              const v = data?.validators.find((val) => val.votePubkey === votePubkey);
-              if (v) setHeaderValidator(v);
-            }}
-          />
+          <ConnectWalletButton />
         </div>
       </div>
 
@@ -199,16 +189,6 @@ export default function Dashboard() {
             <span>Auto-refresh every 60s</span>
           </div>
         </>
-      )}
-
-      {/* Validator modal opened from wallet panel */}
-      {headerValidator && data && (
-        <ValidatorModal
-          validator={headerValidator}
-          networkStats={data.networkStats}
-          epochInfo={data.epochInfo}
-          onClose={() => setHeaderValidator(null)}
-        />
       )}
 
     </main>

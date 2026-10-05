@@ -5,6 +5,12 @@ import { useWallet, useConnection } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { buildStakeTransaction, STAKE_RENT_EXEMPT } from "@/lib/staking";
 import { useNetwork } from "@/context/NetworkContext";
+import { Alert, AlertTitle } from "@/components/ui/ui-kit/components/alert";
+import { AmountInput } from "@/components/ui/ui-kit/components/amount-input";
+import { Button } from "@/components/ui/ui-kit/components/button";
+import { DetailItem, DetailList } from "@/components/ui/ui-kit/components/detail-list";
+import { Label } from "@/components/ui/ui-kit/components/label";
+import WalletPicker from "@/components/wallet/WalletPicker";
 
 interface Props {
   votePubkey: string;
@@ -30,8 +36,7 @@ export default function StakeForm({
   inSuperminority,
   onClose,
 }: Props) {
-  const { publicKey, signTransaction, connected, select, wallets, connecting } =
-    useWallet();
+  const { publicKey, signTransaction, connected } = useWallet();
   const { connection } = useConnection();
   const { network } = useNetwork();
 
@@ -73,7 +78,7 @@ export default function StakeForm({
   }, [network]);
 
   const maxStake = balance !== null ? Math.max(balance - FEE_RESERVE, 0) : 0;
-  const amountNum = Math.max(parseFloat(amount) || 0, 0);
+  const amountNum = Math.max(Number(amount) || 0, 0);
   const isValid =
     amountNum >= STAKE_RENT_EXEMPT && amountNum <= maxStake && connected && !!signTransaction;
 
@@ -144,49 +149,14 @@ export default function StakeForm({
     ? `https://solscan.io/tx/${txSignature}${network === "testnet" ? "?cluster=testnet" : ""}`
     : null;
 
+  const who = validatorName || `${votePubkey.slice(0, 8)}…`;
+
   // Not connected — prompt to connect
   if (!connected) {
-    const seen = new Set<string>();
-    const installable = wallets.filter((w) => {
-      if (w.readyState !== "Installed" && w.readyState !== "Loadable") return false;
-      if (seen.has(w.adapter.name)) return false;
-      seen.add(w.adapter.name);
-      return true;
-    });
-
     return (
-      <div className="bg-canvas rounded-lg p-4 mt-4">
-        <div className="text-ink text-xs mb-3">
-          Connect your wallet to stake SOL with this validator.
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {installable.map((w) => (
-            <button
-              key={w.adapter.name}
-              onClick={() => select(w.adapter.name)}
-              disabled={connecting}
-              className="flex items-center gap-2 px-4 py-2 text-sm bg-surface border border-brand/40 rounded-lg text-brand hover:bg-brand/10 transition-colors disabled:opacity-50"
-            >
-              {w.adapter.icon && (
-                <img src={w.adapter.icon} alt={w.adapter.name} className="w-4 h-4" />
-              )}
-              {w.adapter.name}
-            </button>
-          ))}
-          {installable.length === 0 && (
-            <span className="text-xs text-muted">
-              No wallets detected.{" "}
-              <a
-                href="https://phantom.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand hover:underline"
-              >
-                Install Phantom
-              </a>
-            </span>
-          )}
-        </div>
+      <div className="mt-4 flex flex-col gap-3">
+        <p className="body-sm text-foreground">Connect your wallet to stake with {who}.</p>
+        <WalletPicker />
       </div>
     );
   }
@@ -194,140 +164,103 @@ export default function StakeForm({
   // Success
   if (status === "success") {
     return (
-      <div className="bg-canvas rounded-lg p-4 mt-4">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="w-2 h-2 rounded-full bg-brand" />
-          <span className="text-brand text-sm font-medium">
-            Stake Successful!
-          </span>
-        </div>
-        <p className="text-ink text-xs mb-2">
-          {amountNum > 0 ? `Staked ${amountNum.toFixed(4)} SOL to ` : "Staked to "}
-          {validatorName || votePubkey.slice(0, 8) + "..."}.
-          Stake will activate at the start of the next epoch.
-        </p>
+      <div className="mt-4 flex flex-col items-start gap-3">
+        <Alert tone="success" className="w-full">
+          <AlertTitle>Stake Successful!</AlertTitle>
+          <p className="body-sm text-muted-foreground">
+            {amountNum > 0 ? `Staked ${amountNum.toFixed(4)} SOL to ` : "Staked to "}
+            {who}. Stake will activate at the start of the next epoch.
+          </p>
+        </Alert>
         {explorerUrl && (
-          <a
-            href={explorerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[11px] text-brand hover:underline font-mono break-all"
-          >
-            View on Solscan &#x2197;
-          </a>
+          <Button variant="text" asChild>
+            <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
+              View on Solscan &#x2197;
+            </a>
+          </Button>
         )}
-        <button
-          onClick={onClose}
-          className="mt-3 text-xs text-muted hover:text-ink transition-colors"
-        >
+        <Button variant="tertiary" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
     );
   }
 
+  const busy = status !== "idle" && status !== "error";
+  const stepText =
+    status === "building"
+      ? "Building Transaction..."
+      : status === "signing"
+        ? "Approve in Wallet..."
+        : "Confirming...";
+  const amountError =
+    amount && amountNum < STAKE_RENT_EXEMPT
+      ? `Minimum stake is ${STAKE_RENT_EXEMPT} SOL (rent-exempt).`
+      : amount && amountNum > maxStake && balance !== null
+        ? `Exceeds max (${maxStake.toFixed(4)} SOL). ${FEE_RESERVE} SOL reserved for fees.`
+        : null;
+
   return (
-    <div className="bg-canvas rounded-lg p-4 mt-4">
-      {/* Testnet warning */}
+    <div className="mt-4 flex flex-col gap-4">
       {network === "testnet" && (
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-yellow-700 text-[11px]">
-            You are on Testnet. Staked SOL has no real value.
-          </span>
-        </div>
+        <Alert tone="warning">You are on Testnet. Staked SOL has no real value.</Alert>
       )}
 
-      {/* Superminority warning */}
       {inSuperminority && (
-        <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-yellow-700 text-[11px]">
-            This validator already has a large amount of stake. To help decentralize the network, consider staking with a smaller validator instead.
-          </span>
-        </div>
+        <Alert tone="warning">
+          This validator already has a large amount of stake. To help decentralize the network, consider staking with a smaller validator instead.
+        </Alert>
       )}
 
-      {/* Info row */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 text-center">
-        <div>
-          <div className="text-muted text-[11px] uppercase">Balance</div>
-          <div className="text-ink text-xs sm:text-sm font-mono">
-            {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
-          </div>
-        </div>
-        <div>
-          <div className="text-muted text-[11px] uppercase">Commission</div>
-          <div className="text-ink text-xs sm:text-sm font-mono">{commission}%</div>
-        </div>
-        <div>
-          <div className="text-muted text-[11px] uppercase">Est. APY</div>
-          <div className="text-brand text-xs sm:text-sm font-mono">
-            {estimatedAPY !== null ? `${estimatedAPY.toFixed(2)}%` : "N/A"}
-          </div>
-        </div>
-      </div>
+      <DetailList>
+        <DetailItem label="Balance">{balance !== null ? `${balance.toFixed(4)} SOL` : "..."}</DetailItem>
+        <DetailItem label="Commission">{commission}%</DetailItem>
+        <DetailItem label="Est. APY">{estimatedAPY !== null ? `${estimatedAPY.toFixed(2)}%` : "N/A"}</DetailItem>
+      </DetailList>
 
-      {/* Amount input */}
-      <div className="relative mb-3">
-        <input
-          type="number"
-          min={STAKE_RENT_EXEMPT}
-          max={maxStake}
-          step="0.01"
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="stake-amount">Amount</Label>
+        <AmountInput
+          id="stake-amount"
+          decimals={9}
+          denom="SOL"
+          max={maxStake.toFixed(9)}
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={setAmount}
           placeholder={`Min ${STAKE_RENT_EXEMPT} SOL`}
-          disabled={status !== "idle" && status !== "error"}
-          className="w-full bg-surface border border-line rounded-lg px-4 py-3 text-ink text-sm font-mono focus:outline-none focus:border-brand/50 placeholder-muted disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          disabled={busy}
+          aria-invalid={amountError ? true : undefined}
+          aria-describedby="stake-amount-hint"
         />
-        <button
-          onClick={() => setAmount(maxStake.toFixed(4))}
-          disabled={status !== "idle" && status !== "error"}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-brand bg-brand/10 px-2 py-1 rounded hover:bg-brand/20 transition-colors disabled:opacity-50"
+        <p
+          id="stake-amount-hint"
+          className={amountError ? "caption text-status-error" : "caption text-subtle-foreground"}
         >
-          MAX
-        </button>
+          {amountError ?? `Min ${STAKE_RENT_EXEMPT} SOL`}
+        </p>
       </div>
 
-      {/* Validation hints */}
-      {amount && amountNum < STAKE_RENT_EXEMPT && (
-        <p className="text-red-700 text-[11px] mb-2">
-          Minimum stake is {STAKE_RENT_EXEMPT} SOL (rent-exempt).
-        </p>
-      )}
-      {amount && amountNum > maxStake && balance !== null && (
-        <p className="text-red-700 text-[11px] mb-2">
-          Exceeds max ({maxStake.toFixed(4)} SOL). {FEE_RESERVE} SOL reserved for fees.
-        </p>
-      )}
-
-      {/* Error message */}
       {status === "error" && errorMsg && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 mb-3">
-          <span className="text-red-700 text-[11px] break-all">{errorMsg}</span>
-        </div>
+        <Alert tone="error">
+          <span className="break-all">{errorMsg}</span>
+        </Alert>
       )}
 
-      {/* Stake button */}
-      <button
-        onClick={handleStake}
-        disabled={!isValid || (status !== "idle" && status !== "error")}
-        className="w-full py-3 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-brand-fill text-white hover:bg-brand-fill-hover"
-      >
-        {status === "building"
-          ? "Building Transaction..."
-          : status === "signing"
-            ? "Approve in Wallet..."
-            : status === "confirming"
-              ? "Confirming..."
-              : `Stake ${amountNum > 0 ? amountNum.toFixed(4) : ""} SOL`}
-      </button>
-
-      <button
-        onClick={onClose}
-        className="w-full mt-2 py-2 text-xs text-muted hover:text-ink transition-colors"
-      >
-        Cancel
-      </button>
+      <div className="flex flex-col gap-2">
+        <Button
+          variant="accent"
+          className="w-full"
+          onClick={handleStake}
+          disabled={!isValid}
+          loading={busy}
+          loadingLabel={stepText}
+        >
+          {`Stake ${amountNum > 0 ? amountNum.toFixed(4) : ""} SOL`}
+        </Button>
+        <Button variant="tertiary" className="w-full" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
     </div>
   );
 }
