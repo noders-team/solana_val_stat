@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ComponentProps } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
@@ -60,6 +60,22 @@ export function StakeAccountRow({ account, name }: { account: StakeAccountInfo; 
         <span className={cn("caption uppercase", STATUS_TEXT[account.status])}>{account.status}</span>
       </span>
     </li>
+  );
+}
+
+/** The connected trigger: the success dot as the button icon, the short address, and the balance (hidden on phones; the menu has it). */
+export function WalletTrigger({ addr, balance, ...props }: { addr: string; balance: number | null } & Omit<ComponentProps<typeof Button>, "children" | "startIcon">) {
+  return (
+    <Button
+      variant="tertiary"
+      startIcon={<span className="size-2 rounded-full bg-status-success" />}
+      {...props}
+    >
+      <span className="flex items-center gap-2">
+        <span>{truncateKey(addr)}</span>
+        {balance !== null && <span className="hidden text-subtle-foreground sm:inline">{balance.toFixed(4)} SOL</span>}
+      </span>
+    </Button>
   );
 }
 
@@ -143,11 +159,7 @@ export default function ConnectWalletButton() {
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="tertiary">
-          <span aria-hidden="true" className="size-2 rounded-full bg-status-success" />
-          <span>{truncateKey(addr)}</span>
-          {balance !== null && <span className="text-subtle-foreground">{balance.toFixed(4)} SOL</span>}
-        </Button>
+        <WalletTrigger addr={addr} balance={balance} />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-80 max-w-[calc(100vw-2rem)]">
         <DropdownMenuGroup>
