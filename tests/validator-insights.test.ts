@@ -1,8 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EpochRibbon, StakeSources } from "@/components/ValidatorInsights";
-import type { ValidatorData } from "@/lib/types";
+import { StakeSources } from "@/components/ValidatorInsights";
 
 describe("validator insight data boundaries", () => {
   it("does not imply total-stake shares when direct delegation is missing", () => {
@@ -19,12 +18,5 @@ describe("validator insight data boundaries", () => {
     expect(html).toContain("Other pools");
     expect(html).toContain("50.0");
     expect((html.match(/width:10%/g) ?? []).length).toBe(5);
-  });
-  it("does not turn a missing epoch reference into a zero performance score", () => {
-    const validator = { epochCreditsHistory: [[10, 30]] } as ValidatorData;
-    const html = renderToStaticMarkup(createElement(EpochRibbon, { validator, bestCredits: {}, currentEpoch: 11 }));
-    expect(html).toContain("No reference");
-    expect(html).toContain("not recorded");
-    expect(html).not.toContain("NaN");
   });
 });

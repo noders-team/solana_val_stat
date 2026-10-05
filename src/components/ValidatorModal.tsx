@@ -7,7 +7,6 @@ import ValidatorDetail from "@/components/ValidatorDetail";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/ui-kit/components/dialog";
 import { useTrillium } from "@/hooks/useTrillium";
 import { NETWORKS } from "@/lib/networks";
-import { truncateKey } from "@/lib/ui-format";
 
 interface Props {
   validator: ValidatorData;
@@ -57,8 +56,6 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
           opener?.focus();
         }}
       >
-        {/* ValidatorDetail shows the name as its heading, so the dialog title is for screen readers only. */}
-        <DialogTitle className="sr-only">{validator.name || truncateKey(validator.votePubkey)}</DialogTitle>
         <ValidatorDetail
           validator={validator}
           networkStats={networkStats}
@@ -69,6 +66,8 @@ export default function ValidatorModal({ validator, networkStats, epochInfo, onC
           trilliumLoading={trilliumLoading}
           voteAccountBalance={balances.voteAccountBalance}
           identityBalance={balances.identityBalance}
+          // The name heading of the detail is the dialog title. The important modifier wins over the kit headline-2.
+          renderName={(name) => <DialogTitle className="headline-3!">{name}</DialogTitle>}
         />
       </DialogContent>
     </Dialog>

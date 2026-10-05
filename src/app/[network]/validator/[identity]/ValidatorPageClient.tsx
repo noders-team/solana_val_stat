@@ -1,20 +1,28 @@
 "use client";
 
-import BrandLoader from "@/components/BrandLoader";
-
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useNetwork } from "@/context/NetworkContext";
 import ValidatorDetail from "@/components/ValidatorDetail";
+import { validatorDisplayName } from "@/components/validator-detail/IdentitySection";
+import { Alert } from "@/components/ui/ui-kit/components/alert";
+import { Badge } from "@/components/ui/ui-kit/components/badge";
+import { Button } from "@/components/ui/ui-kit/components/button";
+import { ErrorState } from "@/components/ui/ui-kit/components/feedback-state";
+import { PageHeader } from "@/components/ui/ui-kit/components/page-header";
 import { useTrillium } from "@/hooks/useTrillium";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import type { SingleValidatorResponse } from "@/lib/types";
 import { NETWORKS } from "@/lib/networks";
+import { formatUpdatedTime } from "@/lib/ui-format";
+import Loading from "./loading";
 
 const REFRESH_INTERVAL = 60_000;
 
 export default function ValidatorPageClient({ identity }: { identity: string }) {
   const { network } = useNetwork();
+  const router = useRouter();
   const [data, setData] = useState<SingleValidatorResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,80 +69,67 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
     return () => clearInterval(interval);
   }, [fetchData]);
 
-  if (loading && !data && !error) {
-    return <main className="site-page validator-profile-page page-initial-loading"><BrandLoader label="Loading validator profile…" /></main>;
-  }
+  if (loading && !data && !error) return <Loading />;
+
+  const dashboard = `/${network}`;
+  const backToDashboard = (
+    <Button asChild variant="tertiary">
+      <Link href={dashboard}>Back to dashboard</Link>
+    </Button>
+  );
 
   return (
-    <main className="site-page validator-profile-page validator-profile-ready">
-      {/* Header */}
-      <div className="profile-page-toolbar">
-        <div className="profile-page-context">
-          <Link
-            href={`/${network}`}
-            className="profile-back-link"
-          >
-            &larr; Dashboard
-          </Link>
-          <h1 className="profile-page-label">
-            <span>Validator profile</span>
-          </h1>
-        </div>
-        <div className="profile-page-actions">
-          {data && NETWORKS[network].supportsPools && (
-            <Link className="site-outline-button" href={`/${network}/pools?vote=${encodeURIComponent(data.validator.votePubkey)}`}>
-              Check stake pools
-            </Link>
-          )}
-          {data && (
-            <span className="text-xs text-muted">
-              Updated {new Date(data.timestamp).toLocaleTimeString()}
-            </span>
-          )}
-          {data?.isStale && (
-            <span className="text-[11px] px-2 py-1 rounded border bg-yellow-500/10 border-yellow-500/30 text-yellow-700">
-              Cached data
-            </span>
-          )}
-          <button
-            onClick={() => { setLoading(true); fetchData(); }}
-            disabled={loading}
-            className="site-outline-button"
-          >
-            {loading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-2 sm:gap-4">
+      <PageHeader
+        title={data ? validatorDisplayName(data.validator) : "Validator profile"}
+        backHref={dashboard}
+        backLabel="Dashboard"
+        onBack={(event) => {
+          event.preventDefault();
+          router.push(dashboard);
+        }}
+        actions={
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+            {data && NETWORKS[network].supportsPools && (
+              <Button asChild variant="secondary">
+                <Link href={`/${network}/pools?vote=${encodeURIComponent(data.validator.votePubkey)}`}>Check stake pools</Link>
+              </Button>
+            )}
+            {data && <span className="caption text-subtle-foreground">Updated {formatUpdatedTime(data.timestamp)}</span>}
+            {data?.isStale && <Badge tone="warning">Cached data</Badge>}
+            <Button variant="tertiary" onClick={() => { setLoading(true); fetchData(); }} loading={loading}>
+              Refresh
+            </Button>
+          </div>
+        }
+      />
 
-      {/* Error */}
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6">
-          <p className="text-red-700 text-sm">{error}</p>
-          <Link href={`/${network}`} className="text-red-700 text-xs underline mt-1 inline-block">
-            Back to dashboard
-          </Link>
-        </div>
+      {/* Without data the error is the page. A failed refresh keeps the data and shows the error above it. */}
+      {error && !data && <ErrorState title={error} action={backToDashboard} />}
+      {error && data && (
+        <Alert tone="error">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{error}</span>
+            {backToDashboard}
+          </div>
+        </Alert>
       )}
 
-      {/* Content */}
       {data && (
-        <div className="profile-surface"
-        >
-          <ValidatorDetail
-            validator={data.validator}
-            networkStats={data.networkStats}
-            epochInfo={data.epochInfo}
-            serverEpochHistory={data.epochHistory}
-            trilliumData={trilliumData}
-            trilliumLoading={trilliumLoading}
-            voteAccountBalance={data.voteAccountBalance}
-            identityBalance={data.identityBalance}
-            alpenglowLive={agValidator}
-            alpenglowCluster={agLive?.cluster ?? undefined}
-          />
-        </div>
+        <ValidatorDetail
+          validator={data.validator}
+          networkStats={data.networkStats}
+          epochInfo={data.epochInfo}
+          serverEpochHistory={data.epochHistory}
+          trilliumData={trilliumData}
+          trilliumLoading={trilliumLoading}
+          voteAccountBalance={data.voteAccountBalance}
+          identityBalance={data.identityBalance}
+          alpenglowLive={agValidator}
+          alpenglowCluster={agLive?.cluster ?? undefined}
+          renderName={null}
+        />
       )}
-
-    </main>
+    </div>
   );
 }

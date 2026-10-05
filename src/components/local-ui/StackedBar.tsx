@@ -1,7 +1,8 @@
 import { cn } from "@/components/ui/ui-kit/lib/utils";
 import { DetailItem, DetailList } from "@/components/ui/ui-kit/components/detail-list";
 
-export type StackedBarSegment = { id: string; label: string; value: number; color: string };
+/** `detail` is an optional text before the percent in the legend, for example the amount. */
+export type StackedBarSegment = { id: string; label: string; value: number; color: string; detail?: string };
 
 /** 1 bar with a segment for each share, and a legend. A kit gap: the kit has no stacked bar. The values are percents of the bar. */
 export default function StackedBar({ segments, formatValue = value => value.toFixed(1), className }: {
@@ -27,6 +28,7 @@ export default function StackedBar({ segments, formatValue = value => value.toFi
               </span>
             }
           >
+            {segment.detail != null && <span className="mr-3 font-normal text-subtle-foreground">{segment.detail}</span>}
             {formatValue(segment.value)}%
           </DetailItem>
         ))}
