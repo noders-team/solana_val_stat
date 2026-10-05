@@ -31,6 +31,10 @@ const STATUS_MAP: StatusChipMap = {
 
 const WAITING_TEXT = "Waiting for enough of the epoch to measure vote efficiency";
 
+// The kit hideBelow stops at 2xl (1536 px). These columns show from 1920 px, so that the table fits its box from a 1440 px window.
+// The th and the td get the classes; the cards below 768 px still show the values.
+const WIDE_ONLY = "hidden min-[120rem]:table-cell";
+
 /** Delinquent rows show their content at 60 % opacity. */
 function dim(v: ValidatorData) {
   return v.delinquent ? "opacity-60" : undefined;
@@ -75,7 +79,8 @@ function versionClass(version: string, referenceVersions: string[]) {
 
 /**
  * The columns of the validator directory. Version and Status do not sort.
- * Stake %, Credits, and Version show from 2xl (1536 px): below it, the other columns fit the table box of a 1440 px window.
+ * Each width is the header (16 px padding, the sort icon) or the widest value, measured in Chrome, plus about 4 px.
+ * All columns together stay at 1425 px or less: the table box of a 1920 px window is 1440 px.
  */
 export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVersions }: ValidatorColumnOptions): Column[] {
   const weighted = creditMode === "stake-weighted";
@@ -92,7 +97,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       ) : (
         <span className={cn("font-medium", toneTextClass(apyTone(v.estimatedAPY)), dim(v))}>{v.estimatedAPY.toFixed(2)}%</span>
       ),
-    meta: { width: 136, align: "right", hideBelow: "sm" },
+    meta: { width: 128, align: "right", hideBelow: "sm" },
   };
 
   return [
@@ -106,7 +111,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
         const place = table.getRowModel().rows.findIndex(pageRow => pageRow.id === row.id);
         return <RankCell rank={pageIndex * pageSize + place + 1} className={dim(row.original)} />;
       },
-      meta: { width: 80, align: "center", hideBelow: "sm" },
+      meta: { width: 78, align: "center", hideBelow: "sm" },
     },
     {
       id: "name",
@@ -114,7 +119,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Validator",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <ValidatorCell v={v} />,
-      meta: { width: 224 },
+      meta: { width: 200 },
     },
     {
       id: "activatedStake",
@@ -122,7 +127,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Stake",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <span className={cn("font-mono", dim(v))}>{formatCompactStake(v.activatedStake)}</span>,
-      meta: { width: 112, align: "right", hideBelow: "sm" },
+      meta: { width: 108, align: "right", hideBelow: "sm" },
     },
     {
       id: "stakePercent",
@@ -130,7 +135,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       header: "Stake %",
       enableSorting: true,
       cell: ({ row: { original: v } }) => <span className={dim(v)}>{v.stakePercent.toFixed(3)}%</span>,
-      meta: { width: 128, align: "right", hideBelow: "2xl" },
+      meta: { width: 126, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
     },
     {
       id: "commission",
@@ -140,7 +145,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       cell: ({ row: { original: v } }) => (
         <span className={cn("font-medium", toneTextClass(commissionTone(v.commission)), dim(v))}>{v.commission}%</span>
       ),
-      meta: { width: 120, align: "right", hideBelow: "sm" },
+      meta: { width: 118, align: "right", hideBelow: "sm" },
     },
     ...(weighted ? [] : [apy]),
     {
@@ -163,7 +168,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
           </Tooltip>
         );
       },
-      meta: { width: weighted ? 192 : 120, align: "right", hideBelow: "md" },
+      meta: { width: weighted ? 172 : 116, align: "right", hideBelow: "md" },
     },
     {
       id: "currentEpochCredits",
@@ -186,7 +191,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
           )}
         </span>
       ),
-      meta: { width: weighted ? 192 : 152, align: "right", hideBelow: "2xl" },
+      meta: { width: weighted ? 172 : 164, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
     },
     {
       id: "skipRate",
@@ -207,7 +212,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
         ) : (
           <Dash v={v} />
         ),
-      meta: { width: 128, hideBelow: "2xl" },
+      meta: { width: 116, headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY },
     },
     {
       id: "status",
@@ -216,7 +221,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       cell: ({ row: { original: v } }) => (
         <StatusChip status={v.delinquent ? "delinquent" : "active"} map={STATUS_MAP} className={dim(v)} />
       ),
-      meta: { width: 120 },
+      meta: { width: 116 },
     },
   ];
 }

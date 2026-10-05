@@ -62,25 +62,35 @@ describe("ValidatorTable", () => {
 });
 
 describe("validatorColumns", () => {
+  const WIDE_ONLY = "hidden min-[120rem]:table-cell";
+  const MODES = ["per-slot", "stake-weighted"] as const;
   const columns = (creditMode: NetworkStats["creditMode"]) => validatorColumns({ creditMode, pageIndex: 0, pageSize: 50, referenceVersions: ["2.2.1"] });
-  const hideBelow = (creditMode: NetworkStats["creditMode"], id: string) => columns(creditMode).find(column => column.id === id)?.meta?.hideBelow;
+  const wideOnly = (column: ReturnType<typeof columns>[number]) => column.meta?.cellClassName === WIDE_ONLY;
+  const totalWidth = (list: ReturnType<typeof columns>) => list.reduce((sum, column) => sum + (column.meta?.width ?? 0), 0);
 
-  it("shows Stake %, Credits, and Version only from the 2xl breakpoint", () => {
-    for (const mode of ["per-slot", "stake-weighted"] as const) {
-      expect(hideBelow(mode, "stakePercent"), mode).toBe("2xl");
-      expect(hideBelow(mode, "currentEpochCredits"), mode).toBe("2xl");
-      expect(hideBelow(mode, "softwareVersion"), mode).toBe("2xl");
+  it("shows Stake %, Credits, and Version only from 1920 px (120rem)", () => {
+    for (const mode of MODES) {
+      const wide = columns(mode).filter(wideOnly);
+      expect(wide.map(column => column.id), mode).toEqual(["stakePercent", "currentEpochCredits", "softwareVersion"]);
+      for (const column of wide) {
+        // The kit hideBelow stops at 2xl, so the th and the td get the classes. The cards ignore both.
+        expect(column.meta?.headerClassName, column.id).toBe(WIDE_ONLY);
+        expect(column.meta?.hideBelow, column.id).toBeUndefined();
+      }
     }
   });
 
-  // At a 1440 px window the table box is 1088 px: 1440 - 240 (sidebar) - 64 (page padding) - 48 (panel padding).
-  // The columns shown from 1280 px (xl) must fit it, with 15 px for a scrollbar.
+  // The table box is the window - 240 (sidebar) - 2 × the page padding - 48 (panel padding), and 15 px stays free for a scrollbar.
+  // At 1440 px: 1440 - 240 - 64 - 48 = 1088. At 1920 px (page padding 96): 1920 - 240 - 192 - 48 = 1440.
   it("fits the columns shown at 1440 px into the 1088 px table box", () => {
-    for (const mode of ["per-slot", "stake-weighted"] as const) {
-      const width = columns(mode)
-        .filter(column => column.meta?.hideBelow !== "2xl")
-        .reduce((sum, column) => sum + (column.meta?.width ?? 0), 0);
-      expect(width, mode).toBeLessThanOrEqual(1088 - 15);
+    for (const mode of MODES) {
+      expect(totalWidth(columns(mode).filter(column => !wideOnly(column))), mode).toBeLessThanOrEqual(1088 - 15);
+    }
+  });
+
+  it("fits all columns into the 1440 px table box of a 1920 px window", () => {
+    for (const mode of MODES) {
+      expect(totalWidth(columns(mode)), mode).toBeLessThanOrEqual(1440 - 15);
     }
   });
 });
