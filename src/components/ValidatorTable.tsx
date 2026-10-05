@@ -20,12 +20,12 @@ import {
   versionOptions,
   type ValidatorFilterState,
 } from "@/lib/validator-filters";
+import { versionsFromKey, versionsKey } from "@/lib/validator-versions";
 import ValidatorModal from "./ValidatorModal";
 import ValidatorFilters from "./validator-table/ValidatorFilters";
 import { validatorColumns } from "./validator-table/columns";
 
 const PAGE_SIZE = 50;
-const NO_VERSIONS: string[] = [];
 const ALL_GROUPS: Partial<ValidatorFilterState> = { commission: "all", stakeSize: "all", version: "all", country: "all", superminority: "all" };
 
 interface Props {
@@ -47,7 +47,10 @@ export default function ValidatorTable({ validators, networkStats, epochInfo, lo
   const [selectedValidator, setSelectedValidator] = useState<ValidatorData | null>(null);
 
   const creditMode = networkStats?.creditMode;
-  const referenceVersions = networkStats?.latestVersions ?? NO_VERSIONS;
+  // Every poll gives a new latestVersions array. Key the memo on the values, so the columns (and the cell functions
+  // that TanStack renders as components) keep their identity and the rows do not remount each minute.
+  const referenceKey = versionsKey(networkStats?.latestVersions ?? []);
+  const referenceVersions = useMemo(() => versionsFromKey(referenceKey), [referenceKey]);
   const { pageIndex, pageSize } = pagination;
 
   // DataTable needs the same data array between renders.

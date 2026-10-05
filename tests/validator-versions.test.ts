@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   compareValidatorVersions,
+  versionsFromKey,
+  versionsKey,
   isValidatorVersionOutdated,
   referenceVersionForClient,
   validatorClientFamily,
@@ -26,5 +28,17 @@ describe("validator software versions", () => {
     expect(isValidatorVersionOutdated("4.2.2", references)).toBe(true);
     expect(isValidatorVersionOutdated("26.9.4", ["4.3.0", "0.1204.40300"])).toBe(false);
     expect(isValidatorVersionOutdated("unknown", references)).toBe(false);
+  });
+});
+
+describe("reference versions memo key", () => {
+  it("is equal for 2 different arrays with the same versions, so the columns keep their identity", () => {
+    expect(versionsKey(["4.3.0", "26.9.4"])).toBe(versionsKey(["4.3.0", "26.9.4"]));
+    expect(versionsKey(["4.3.0"])).not.toBe(versionsKey(["4.3.1"]));
+  });
+
+  it("turns a key back into the same versions", () => {
+    expect(versionsFromKey(versionsKey(references))).toEqual(references);
+    expect(versionsFromKey(versionsKey([]))).toEqual([]);
   });
 });
