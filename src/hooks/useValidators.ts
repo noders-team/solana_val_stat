@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { ValidatorsResponse, Network } from "@/lib/types";
 
-export function useValidators(network: Network) {
+export function useValidators(network: Network, { enabled = true }: { enabled?: boolean } = {}) {
   const [data, setData] = useState<ValidatorsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,12 +29,16 @@ export function useValidators(network: Network) {
   }, [network]);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setData(null);
     fetchData();
     const interval = setInterval(fetchData, 60_000);
     return () => clearInterval(interval);
-  }, [fetchData]);
+  }, [fetchData, enabled]);
 
   return { data, loading, error, refetch: fetchData };
 }

@@ -1,21 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { batchPerformance, type Batch } from "@/lib/tvc-batches";
 
 const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(n);
 const exact = (n: number) => n.toLocaleString("en-US");
 const time = (n: number) => new Date(n).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-type Batch = { timestamp: number; credits: number; maxCredits: number; bestIntervalCredits?: number | null };
-
-export function batchPerformance(batches: Batch[]) {
-  return batches.slice(1).map((batch, index) => {
-    const previous = batches[index];
-    const earned = batch.credits - previous.credits;
-    const reference = batch.bestIntervalCredits ?? 0;
-    const valid = Number.isFinite(earned) && Number.isFinite(reference) && earned >= 0 && reference > 0 && earned <= reference && batch.timestamp > previous.timestamp;
-    return { timestamp: batch.timestamp, earned, reference, percent: valid ? earned / reference * 100 : null };
-  });
-}
 
 export function CreditChart({ data, maxEpochCredits, currentEpoch }: {
   data: [number, number][]; maxEpochCredits: Record<number, number>; currentEpoch: number;
