@@ -10,7 +10,18 @@ function files(dir: string): string[] {
   });
 }
 
-const OLD = /\b(text-ink|bg-surface|bg-canvas|bg-subtle|border-line|text-muted(?![-\w])|text-brand|bg-brand|brand-loader|validator-avatar|pool-card|pool-catalogue|(?<![/@])rpc-directory(?![-\w])|tool-row|network-selector|app-header|app-footer|route-frame|refined-chart|thead-follow|BrandLoader)\b/;
+const OLD = /\b(text-ink|bg-surface|bg-canvas|bg-subtle|border-line|text-muted(?![-\w])|text-brand|bg-brand|brand-loader|validator-avatar|pool-card|pool-catalogue|(?<![/@\w])rpc-directory(?!-note\b)|tool-row|network-selector|app-header|app-footer|route-frame|refined-chart|thead-follow|BrandLoader)\b/;
+
+describe("the old class guard", () => {
+  it.each(["rpc-directory", "rpc-directory-row", "rpc-directory-list", "text-muted", "text-muted/50", "pool-card", "BrandLoader"])(
+    "matches %s",
+    text => expect(OLD.test(text)).toBe(true),
+  );
+  it.each(["@/lib/rpc-directory", "/api/rpc-directory", "rpc-directory-note", "text-muted-foreground"])(
+    "does not match %s",
+    text => expect(OLD.test(text)).toBe(false),
+  );
+});
 
 describe("no old UI", () => {
   it("has no old class names or the old loader in src", () => {
