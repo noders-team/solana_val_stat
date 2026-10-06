@@ -10,14 +10,13 @@ import { NETWORK_LIST, NETWORKS, type Network } from "@/lib/networks";
 import { validatorsHref } from "@/lib/validators-search";
 import { AppShell } from "@/components/ui/ui-kit/components/app-shell";
 import { Footer, type FooterColumn } from "@/components/ui/ui-kit/components/footer";
-import { BlocksIcon, DashboardIcon, DocsIcon, GithubIcon, RpcStatusIcon, SettingsIcon, StakingIcon, WebsiteIcon } from "@/components/ui/ui-kit/components/icons";
+import { BlocksIcon, DashboardIcon, DocsIcon, RpcStatusIcon, SettingsIcon, StakingIcon, WebsiteIcon } from "@/components/ui/ui-kit/components/icons";
 import { NetworkSwitcher } from "@/components/ui/ui-kit/components/network-switcher";
 import { NavGroup, NavLink, Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/ui-kit/components/sidebar";
 import { TopBar } from "@/components/ui/ui-kit/components/top-bar";
 
 const RESOURCES = [
   { label: "NODERS", href: "https://noders.team", icon: <WebsiteIcon aria-hidden="true" /> },
-  { label: "Source code", href: "https://github.com/noders-team/solana_val_stat", icon: <GithubIcon aria-hidden="true" /> },
   { label: "Solana documentation", href: "https://solana.com/docs", icon: <DocsIcon aria-hidden="true" /> },
 ];
 

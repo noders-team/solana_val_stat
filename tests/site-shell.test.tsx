@@ -40,6 +40,14 @@ describe("SiteShell", () => {
     expect(html).toContain('id="main"');
   });
 
+  it("links NODERS and the Solana documentation in the sidebar and the footer, with no source code link", async () => {
+    const html = await renderShell("/mainnet/pools");
+    expect(linkTags(html, "https://noders.team")).toHaveLength(2);
+    expect(linkTags(html, "https://solana.com/docs")).toHaveLength(2);
+    expect(html).not.toContain("github.com/noders-team/solana_val_stat");
+    expect(html).not.toContain("Source code");
+  });
+
   it("shows the network type and the cluster name on the network switcher, with no logo", async () => {
     const html = await renderShell("/mainnet/pools");
     const trigger = html.match(/<button[^>]*data-slot="network-switcher"[^>]*>([\s\S]*?)<\/button>/);
