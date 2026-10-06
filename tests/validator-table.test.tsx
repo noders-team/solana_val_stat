@@ -102,4 +102,14 @@ describe("validatorColumns", () => {
       }
     }
   });
+
+  it("starts with initialSearch in the search input and filters the rows", () => {
+    const large = makeValidator({ name: "Large", activatedStake: 3_000_000 });
+    const small = makeValidator({ name: "Small", activatedStake: 1_000 });
+    const html = renderToStaticMarkup(<ValidatorTable validators={[large, small]} networkStats={stats()} epochInfo={epochInfo} initialSearch="Large" />);
+    expect(html).toMatch(/<input[^>]*value="Large"/);
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    expect(table).toContain("Large");
+    expect(table).not.toContain("Small");
+  });
 });

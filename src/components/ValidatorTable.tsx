@@ -35,12 +35,14 @@ interface Props {
   epochInfo?: EpochInfo;
   /** Shows the skeleton rows of the table. */
   loading?: boolean;
+  /** The first text of the search, for example the dashboard search (?q=). */
+  initialSearch?: string;
 }
 
-export default function ValidatorTable({ validators, networkStats, epochInfo, loading = false }: Props) {
+export default function ValidatorTable({ validators, networkStats, epochInfo, loading = false, initialSearch = "" }: Props) {
   const searchId = useId();
   const filtersId = useId();
-  const [filters, setFilters] = useState<ValidatorFilterState>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<ValidatorFilterState>(() => ({ ...DEFAULT_FILTERS, search: initialSearch }));
   const [showFilters, setShowFilters] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([{ id: "activatedStake", desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });

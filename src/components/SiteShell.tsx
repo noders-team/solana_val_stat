@@ -7,9 +7,10 @@ import { usePathname } from "next/navigation";
 import ConnectWalletButton from "@/components/ConnectWalletButton";
 import { useNetwork } from "@/context/NetworkContext";
 import { NETWORK_LIST, NETWORKS, type Network } from "@/lib/networks";
+import { validatorsHref } from "@/lib/validators-search";
 import { AppShell } from "@/components/ui/ui-kit/components/app-shell";
 import { Footer, type FooterColumn } from "@/components/ui/ui-kit/components/footer";
-import { BlocksIcon, DocsIcon, GithubIcon, RpcStatusIcon, SettingsIcon, StakingIcon, WebsiteIcon } from "@/components/ui/ui-kit/components/icons";
+import { BlocksIcon, DashboardIcon, DocsIcon, GithubIcon, RpcStatusIcon, SettingsIcon, StakingIcon, WebsiteIcon } from "@/components/ui/ui-kit/components/icons";
 import { NetworkSwitcher } from "@/components/ui/ui-kit/components/network-switcher";
 import { NavGroup, NavLink, Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/ui-kit/components/sidebar";
 import { TopBar } from "@/components/ui/ui-kit/components/top-bar";
@@ -42,10 +43,13 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const poolsActive = pathname.includes("/pools");
   const toolsActive = pathname.includes("/tools");
   const rpcActive = pathname.includes("/rpc-snapshots");
-  const validatorsActive = !poolsActive && !toolsActive && !rpcActive;
+  // The validators page and a validator profile are in the Validators section.
+  const validatorsActive = /^\/[^/]+\/(?:validators(?:\/|$)|validator\/)/.test(pathname);
+  const dashboardActive = pathname === `/${network}`;
 
   const explore = [
-    { label: "Validators", href: `/${network}`, active: validatorsActive, icon: <StakingIcon aria-hidden="true" /> },
+    { label: "Dashboard", href: `/${network}`, active: dashboardActive, icon: <DashboardIcon aria-hidden="true" /> },
+    { label: "Validators", href: validatorsHref(network), active: validatorsActive, icon: <StakingIcon aria-hidden="true" /> },
     ...(NETWORKS[network].supportsPools
       ? [{ label: "Stake pools", href: `/${network}/pools`, active: poolsActive, icon: <BlocksIcon aria-hidden="true" /> }]
       : []),

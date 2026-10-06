@@ -40,6 +40,7 @@ const pool = pools?.catalogue?.[0]?.pool;
 
 const routes = [
   ["mainnet", "/mainnet"],
+  ["validators", "/mainnet/validators"],
   identity ? ["validator", `/mainnet/validator/${identity}`] : null,
   ["pools", "/mainnet/pools"],
   pool ? ["pool-detail", `/mainnet/pools/${pool}`] : null,

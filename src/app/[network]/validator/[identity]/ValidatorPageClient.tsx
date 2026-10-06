@@ -17,6 +17,7 @@ import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import type { SingleValidatorResponse } from "@/lib/types";
 import { NETWORKS } from "@/lib/networks";
 import { formatUpdatedTime } from "@/lib/ui-format";
+import { validatorsHref } from "@/lib/validators-search";
 import Loading from "./loading";
 
 const REFRESH_INTERVAL = 60_000;
@@ -72,10 +73,10 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
 
   if (loading && !data && !error) return <Loading />;
 
-  const dashboard = `/${network}`;
-  const backToDashboard = (
+  const validatorsPage = validatorsHref(network);
+  const backToValidators = (
     <Button asChild variant="tertiary">
-      <Link href={dashboard}>Back to dashboard</Link>
+      <Link href={validatorsPage}>Back to validators</Link>
     </Button>
   );
 
@@ -83,9 +84,9 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
     <div className="flex flex-col gap-2 sm:gap-4">
       <PageHeader
         title={data ? validatorDisplayName(data.validator) : "Validator profile"}
-        backHref={dashboard}
-        backLabel="Dashboard"
-        onBack={softNavigate(router, dashboard)}
+        backHref={validatorsPage}
+        backLabel="Validators"
+        onBack={softNavigate(router, validatorsPage)}
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             {data && NETWORKS[network].supportsPools && (
@@ -103,12 +104,12 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
       />
 
       {/* Without data the error is the page. A failed refresh keeps the data and shows the error above it. */}
-      {error && !data && <ErrorState title={error} action={backToDashboard} />}
+      {error && !data && <ErrorState title={error} action={backToValidators} />}
       {error && data && (
         <Alert tone="error">
           <div className="flex flex-wrap items-center gap-2">
             <span>{error}</span>
-            {backToDashboard}
+            {backToValidators}
           </div>
         </Alert>
       )}
