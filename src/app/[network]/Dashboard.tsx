@@ -4,6 +4,7 @@ import { useValidators } from "@/hooks/useValidators";
 import { useEpochHistory } from "@/hooks/useEpochHistory";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import { useNetwork } from "@/context/NetworkContext";
+import DashboardIntro from "@/components/DashboardIntro";
 import NetworkStatsBar from "@/components/NetworkStatsBar";
 import ValidatorTable from "@/components/ValidatorTable";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
@@ -33,7 +34,11 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-2 sm:gap-4">
+      {/* The opening introduction has the page h1, so the page title is an h2. */}
+      <DashboardIntro />
+
       <PageHeader
+        headingLevel={2}
         title="Solana validators"
         description="Performance, participation and the people securing the network."
         className="pb-4 md:pb-4"

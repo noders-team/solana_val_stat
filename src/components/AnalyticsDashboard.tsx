@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import type { ValidatorData, NetworkStats } from "@/lib/types";
-import DashboardIntro from "@/components/DashboardIntro";
 import BarList from "@/components/local-ui/BarList";
 import { Button } from "@/components/ui/ui-kit/components/button";
 import { Panel } from "@/components/ui/ui-kit/components/panel";
@@ -35,7 +34,6 @@ export default function AnalyticsDashboard({ validators, networkStats }: Props) 
 
   return (
     <div className="flex flex-col gap-2 sm:gap-4">
-      <DashboardIntro networkStats={networkStats} />
       <div>
         <Button variant="tertiary" onClick={() => setIsExpanded(!isExpanded)} aria-expanded={isExpanded}>
           {isExpanded ? "Hide network charts" : "Show network charts"}
