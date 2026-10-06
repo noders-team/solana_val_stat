@@ -6,6 +6,8 @@ import { Skeleton } from './skeleton';
 
 export type StatCardProps = Omit<CardProps, 'interactive'> & {
   label?: ReactNode;
+  /** An icon above the label, for example a kit icon: the super-app widget icon, 26 px in --icon-muted. */
+  icon?: ReactNode;
   /** The value. Format a number first, for example with formatNumber. */
   value?: ReactNode;
   /** Text after the value. */
@@ -33,10 +35,10 @@ function Change({ change }: { change: number }) {
   );
 }
 
-/** The super-app stat card: a label, a value with a unit and a change, a footer, and a chart slot. */
-export function StatCard({ label, value, unit, change, footer, chart, loading = false, className, ...props }: StatCardProps) {
+/** The super-app stat card: an icon, a label, a value with a unit and a change, a footer, and a chart slot. */
+export function StatCard({ icon, label, value, unit, change, footer, chart, loading = false, className, ...props }: StatCardProps) {
   const hasChange = change !== undefined && Number.isFinite(change);
-  const hasDetails = loading || label != null || value != null || unit != null || hasChange || footer != null;
+  const hasDetails = icon != null || loading || label != null || value != null || unit != null || hasChange || footer != null;
   return (
     <Card
       {...props}
@@ -46,6 +48,12 @@ export function StatCard({ label, value, unit, change, footer, chart, loading = 
     >
       {hasDetails && (
         <div data-slot="stat-card-details" className="flex h-full w-full flex-[0_1_auto] flex-col justify-between gap-1">
+          {/* The sa-dashboard-widget icon: 26 px. The details gap is 4 px, so mb-1 gives the 8 px gap of the source. */}
+          {icon != null && (
+            <span data-slot="stat-card-icon" aria-hidden="true" className="mb-1 flex size-[26px] shrink-0 items-center justify-center text-icon-muted [&>svg]:size-[26px]">
+              {icon}
+            </span>
+          )}
           {label != null && <div data-slot="stat-card-label" className="overline-text text-disabled-foreground">{label}</div>}
           {loading ? (
             <>
