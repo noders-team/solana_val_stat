@@ -29,14 +29,16 @@ export default function WalletPicker({ onSelected }: { onSelected?: () => void }
   }
 
   // w-full: the kit PopoverContent aligns its children to the start, so the list stretches itself.
-  // Each wallet button then spans the popover, with its icon and name in the center.
+  // The list has 4 columns: a spacer, the icon, the name, and a spacer. Each button uses them (a subgrid), so the
+  // icons are in 1 column and the names in 1 column for all wallets, and the 2 equal spacers center that block.
+  // data-start-icon:pl-5 makes the padding equal on both sides, so the block is in the exact center.
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div className="grid w-full grid-cols-[1fr_auto_auto_1fr] gap-y-2">
       {installable.map((w) => (
         <Button
           key={w.adapter.name}
           variant="tertiary"
-          className="w-full"
+          className="col-span-4 grid grid-cols-subgrid text-left data-start-icon:pl-5 [&>[data-slot=button-icon]]:col-start-2 [&>:not([data-slot=button-icon])]:col-start-3"
           startIcon={
             // A data URL icon, so next/image does not apply.
             // eslint-disable-next-line @next/next/no-img-element
