@@ -28,8 +28,10 @@ export default function WalletPicker({ onSelected }: { onSelected?: () => void }
     );
   }
 
+  // w-full: the kit PopoverContent aligns its children to the start, so the list stretches itself.
+  // Each wallet button then spans the popover, with its icon and name in the center.
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2">
       {installable.map((w) => (
         <Button
           key={w.adapter.name}
