@@ -56,6 +56,11 @@ export function DropdownMenuContent({ className, overlay = true, side = 'bottom'
   );
 }
 
+/** The super-app popup triangle: 12 × 6 px in the menu fill. Put it in DropdownMenuContent. Radix points it to the trigger and adds its height to sideOffset. */
+export function DropdownMenuArrow({ className, width = 12, height = 6, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Arrow>) {
+  return <DropdownMenuPrimitive.Arrow data-slot="dropdown-menu-arrow" width={width} height={height} className={cn('fill-popover', className)} {...props} />;
+}
+
 export function DropdownMenuGroup({ className, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Group>) {
   return <DropdownMenuPrimitive.Group data-slot="dropdown-menu-group" className={cn('flex flex-col gap-1', className)} {...props} />;
 }

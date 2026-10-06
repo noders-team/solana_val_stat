@@ -1,11 +1,12 @@
 'use client';
 
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { ChangeIcon, CheckIcon } from './icons';
+import { Change2Icon, CheckIcon, TestnetIcon } from './icons';
 import { cn } from '../lib/utils';
-import { Avatar } from './avatar';
+import { buttonVariants } from './button';
 import {
   DropdownMenu,
+  DropdownMenuArrow,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -19,9 +20,8 @@ export type NetworkType = 'mainnet' | 'testnet';
 
 export type NetworkOption = {
   id: string;
+  /** The text next to the type, for example the chain id. */
   name: string;
-  /** An image URL. The Avatar initials show when there is no logo or the image fails. */
-  logo?: string;
   type: NetworkType;
 };
 
@@ -50,13 +50,18 @@ const TYPE_LABELS: Record<NetworkType, string> = { mainnet: 'Mainnet', testnet: 
 const defaultTypeLabel = (type: NetworkType) => TYPE_LABELS[type];
 const PILL: Record<NetworkType, string> = { mainnet: 'bg-brand-700', testnet: 'bg-neutral-700' };
 
-// The super-app network button. The kit has no preflight, so the classes reset the button border, fill, and text align.
-// The button has the super-app button focus line: a 2 px foreground-color inset outline over the border.
+// The super-app chain button: a tertiary button of the normal size. The size classes are written here and not taken from
+// buttonVariants, because the normal size makes each svg 20 px and the testnet icon is 16 px. The content is at the start
+// and the icon is at the end, also when the button is wider than its content (for example w-full in the Sidebar).
+// flex, not the inline-flex of the Button: the trigger is a block, as before, with no line box around it.
 const TRIGGER = cn(
-  'group/network flex min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-neutral-200 bg-neutral-100 p-2 text-left font-body',
-  'transition-[color,background,border-color,box-shadow] motion-reduce:transition-none hover:border-brand-200 hover:paint-button-tertiary-hover',
-  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground',
+  buttonVariants({ variant: 'tertiary', size: null }),
+  'group/network flex min-w-0 justify-between rounded-md px-5 py-2 text-left button-md data-start-icon:pl-4 data-end-icon:pr-4',
 );
+
+// The menu box does not scroll: the pop-in motion sets a transform on it, and a box that scrolls clips the arrow during the
+// motion. The item group scrolls in its place, so 25 networks fit and the title stays at the top.
+const LIST = 'min-h-0 overflow-y-auto';
 
 /** The type pill of the super-app chain menu. It is not a Badge: the Badge sizes have no body-sm text. */
 function TypePill({ type, children }: { type: NetworkType; children: ReactNode }) {
@@ -67,7 +72,7 @@ function TypePill({ type, children }: { type: NetworkType; children: ReactNode }
   );
 }
 
-/** The network button of the super-app explorer with the chain menu on the kit DropdownMenu. */
+/** The chain button of the super-app explorer with the chain menu on the kit DropdownMenu. */
 export function NetworkSwitcher({
   networks,
   value,
@@ -84,43 +89,48 @@ export function NetworkSwitcher({
   ...props
 }: NetworkSwitcherProps) {
   const current = networks.find(network => network.id === value);
+  const testnet = current?.type === 'testnet';
   const select = (id: string) => {
     if (id !== value) onValueChange?.(id);
   };
   const itemContent = (network: NetworkOption) => (
-    <>
-      <Avatar src={network.logo} name={network.name} alt="" />
-      <span className="min-w-0 flex-1 truncate">{network.name}</span>
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <TypePill type={network.type}>{typeLabel(network.type)}</TypePill>
       {/* A flex row adds no space between its items, so the hidden space keeps the 2 words apart in the name. */}
       <span className="sr-only"> </span>
-      <TypePill type={network.type}>{typeLabel(network.type)}</TypePill>
-    </>
+      <span className="min-w-0 truncate">{network.name}</span>
+    </span>
   );
   return (
     <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <button type="button" {...props} data-slot="network-switcher" className={cn(TRIGGER, className)}>
-          <span className="flex min-w-0 items-center gap-2">
-            <Avatar src={current?.logo} name={current?.name} alt="" size="big" className="size-8" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm leading-5 font-semibold capitalize text-foreground group-hover/network:text-button-tertiary-content-hover">
-                {current ? current.name : placeholder}
-              </span>
-              {current && (
-                <>
-                  <span className="sr-only"> </span>
-                  <span className="truncate text-[10px] leading-3 font-normal text-muted-foreground">{typeLabel(current.type)}</span>
-                </>
-              )}
-            </span>
+        <button
+          type="button"
+          {...props}
+          data-slot="network-switcher"
+          data-start-icon={testnet ? '' : undefined}
+          data-end-icon=""
+          className={cn(TRIGGER, className)}
+        >
+          <span className="flex min-w-0 items-center gap-2.5">
+            {testnet && <TestnetIcon aria-hidden="true" className="size-4 shrink-0 text-neutral-700" />}
+            {current ? (
+              <>
+                <span className="truncate capitalize">{typeLabel(current.type)}</span>
+                <span className="sr-only"> </span>
+                <span className="truncate caption opacity-60">{current.name}</span>
+              </>
+            ) : (
+              <span className="truncate">{placeholder}</span>
+            )}
           </span>
-          <ChangeIcon aria-hidden="true" className="size-5 shrink-0 text-button-tertiary-content group-hover/network:text-button-tertiary-content-hover" />
+          <Change2Icon aria-hidden="true" className="size-5 shrink-0" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align}>
+      <DropdownMenuContent align={align} className="overflow-visible">
         <DropdownMenuLabel>{label}</DropdownMenuLabel>
         {renderItem ? (
-          <DropdownMenuGroup>
+          <DropdownMenuGroup className={LIST}>
             {networks.map(network => {
               const isCurrent = network.id === value;
               const content = (
@@ -142,12 +152,13 @@ export function NetworkSwitcher({
             })}
           </DropdownMenuGroup>
         ) : (
-          <DropdownMenuRadioGroup value={value} onValueChange={select}>
+          <DropdownMenuRadioGroup value={value} onValueChange={select} className={LIST}>
             {networks.map(network => (
               <DropdownMenuRadioItem key={network.id} value={network.id}>{itemContent(network)}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         )}
+        <DropdownMenuArrow />
       </DropdownMenuContent>
     </DropdownMenu>
   );

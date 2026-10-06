@@ -14,3 +14,13 @@ describe("supportsPools", () => {
     }
   });
 });
+
+describe("cluster", () => {
+  it("is the Solana cluster name that the network switcher shows next to the type", () => {
+    expect(NETWORK_LIST.map(n => [n.key, n.cluster])).toEqual([
+      ["mainnet", "mainnet-beta"],
+      ["testnet", "testnet"],
+      ["alpenglow", "alpenglow"],
+    ]);
+  });
+});

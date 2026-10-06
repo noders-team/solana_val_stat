@@ -28,4 +28,16 @@ describe("SiteShell", () => {
     expect(html).toContain('data-slot="top-bar"');
     expect(html).toContain('id="main"');
   });
+
+  it("shows the network type and the cluster name on the network switcher, with no logo", async () => {
+    const { default: SiteShell } = await import("@/components/SiteShell");
+    const { NetworkProvider } = await import("@/context/NetworkContext");
+    const html = renderToStaticMarkup(<NetworkProvider><SiteShell><p>Page</p></SiteShell></NetworkProvider>);
+    const trigger = html.match(/<button[^>]*data-slot="network-switcher"[^>]*>([\s\S]*?)<\/button>/);
+    expect(trigger?.[0]).toContain("w-full");
+    const text = trigger?.[1].replace(/<[^>]+>/g, "|").split("|").filter(part => part.trim()).join(" ");
+    expect(text).toBe("Mainnet mainnet-beta");
+    expect(trigger?.[1]).toContain('data-icon="change-2"');
+    expect(trigger?.[1]).not.toContain('data-slot="avatar"');
+  });
 });

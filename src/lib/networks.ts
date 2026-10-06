@@ -5,6 +5,8 @@ export type Network = "mainnet" | "testnet" | "alpenglow";
 export interface NetworkConfig {
   key: Network;
   label: string;
+  /** The Solana cluster name. The network switcher shows it next to the network type. */
+  cluster: string;
   rpcUrl: string;
   /** validators.app provides names/avatars/scores/software versions. */
   supportsIdentity: boolean;
@@ -22,6 +24,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
   mainnet: {
     key: "mainnet",
     label: "Mainnet",
+    cluster: "mainnet-beta",
     rpcUrl: "https://api.mainnet-beta.solana.com",
     supportsIdentity: true,
     supportsStaking: true,
@@ -32,6 +35,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
   testnet: {
     key: "testnet",
     label: "Testnet",
+    cluster: "testnet",
     rpcUrl: "https://api.testnet.solana.com",
     supportsIdentity: true,
     supportsStaking: true,
@@ -42,6 +46,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
   alpenglow: {
     key: "alpenglow",
     label: "Alpenglow",
+    cluster: "alpenglow",
     rpcUrl: "https://rpc.ag.validblocks.com/",
     supportsIdentity: false,
     supportsStaking: false,

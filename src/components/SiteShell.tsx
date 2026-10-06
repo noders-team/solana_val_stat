@@ -20,10 +20,10 @@ const RESOURCES = [
   { label: "Solana documentation", href: "https://solana.com/docs", icon: <DocsIcon aria-hidden="true" /> },
 ];
 
-// Mainnet is the mainnet type; testnet and Alpenglow are testnet types.
+// Mainnet is the mainnet type; testnet and Alpenglow are testnet types. The switcher shows the cluster name next to the type.
 const NETWORK_OPTIONS = NETWORK_LIST.map(item => ({
   id: item.key,
-  name: item.label,
+  name: item.cluster,
   type: item.key === "mainnet" ? ("mainnet" as const) : ("testnet" as const),
 }));
 
