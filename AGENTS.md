@@ -101,7 +101,7 @@ There is no theme toggle: the Solana theme is dark only.
 
 - `ValidatorDetail` — shared between `ValidatorModal` (lightweight, no Trillium) and validator page (full, with Trillium)
 - `ValidatorDetail` props: `{ validator, networkStats, epochInfo, serverEpochHistory?, showFullPageLink?, trilliumData?, trilliumLoading?, voteAccountBalance?, identityBalance? }`
-- `epochInfo` threaded: `page.tsx` → `ValidatorTable` → `ValidatorModal`
+- `epochInfo` threaded: `ValidatorsPage.tsx` (the validators page) → `ValidatorTable` → `ValidatorModal`
 - `StakeForm` receives `inSuperminority` prop for stake concentration warning
 
 ## UI kit

@@ -149,7 +149,8 @@ describe("dashboard parts", () => {
     expect(largest).toContain("9.00M SOL");
     expect(largest).toContain("2.50% of stake");
     expect(largest).toContain("#1 · Commission 7%");
-    expect(largest).toContain(">SM<");
+    expect(largest).toContain('title="In superminority (top 33% stake)"');
+    expect(largest).toContain('<span aria-hidden="true">SM</span><span class="sr-only">In superminority</span>');
     expect(largest).toContain(`href="/mainnet/validator/${big.nodePubkey}"`);
     expect(top.indexOf(">Best<")).toBeLessThan(top.indexOf(">Big<"));
     expect(top).not.toContain(">Late<");

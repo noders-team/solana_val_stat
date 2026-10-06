@@ -72,7 +72,7 @@ export function DashboardListItem({ media, title, tag, summary, value, caption, 
               <Skeleton width="20%" height={24} />
             ) : (
               <>
-                <span className="min-w-0 truncate">{title}</span>
+                <span className="-m-1 min-w-0 truncate p-1">{title}</span>
                 {tag != null && (
                   <span data-slot="dashboard-list-item-tag" className="shrink-0 truncate rounded-sm bg-neutral-200 px-2 py-1 text-xs leading-4 font-medium text-muted-foreground">
                     {tag}

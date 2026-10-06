@@ -36,6 +36,28 @@ describe("topPerformers", () => {
     expect(topPerformers([low, smallTop, bigTop, tieB]).map(v => v.votePubkey)).toEqual(["B", "D", "S", "L"]);
   });
 
+  it("ranks at the shown precision, then by the skip rate", () => {
+    const hidden = makeValidator({ votePubkey: "A", tvcPercent: 99.996, skipRate: 1 });
+    const clean = makeValidator({ votePubkey: "B", tvcPercent: 100, skipRate: 0.5 });
+    expect(topPerformers([hidden, clean]).map(v => v.votePubkey)).toEqual(["B", "A"]);
+    // The hidden decimals do not decide: 100 with a worse skip rate does not beat 99.996 with a better one.
+    const worse = makeValidator({ votePubkey: "C", tvcPercent: 100, skipRate: 1 });
+    const better = makeValidator({ votePubkey: "D", tvcPercent: 99.996, skipRate: 0.5 });
+    expect(topPerformers([worse, better]).map(v => v.votePubkey)).toEqual(["D", "C"]);
+  });
+
+  it("puts a validator with no skip rate after one with a skip rate at the same shown TVC", () => {
+    const none = makeValidator({ votePubkey: "A", tvcPercent: 100, skipRate: null, activatedStake: 900 });
+    const some = makeValidator({ votePubkey: "B", tvcPercent: 100, skipRate: 3, activatedStake: 1 });
+    expect(topPerformers([none, some]).map(v => v.votePubkey)).toEqual(["B", "A"]);
+  });
+
+  it("puts 99.994 (shown 99.99%) after 99.996 (shown 100.00%)", () => {
+    const lower = makeValidator({ votePubkey: "A", tvcPercent: 99.994, skipRate: 0 });
+    const higher = makeValidator({ votePubkey: "B", tvcPercent: 99.996, skipRate: 5 });
+    expect(topPerformers([lower, higher]).map(v => v.votePubkey)).toEqual(["B", "A"]);
+  });
+
   it("takes n and does not change the input", () => {
     const input = [makeValidator({ tvcPercent: 90 }), makeValidator({ tvcPercent: 99 })];
     const copy = [...input];

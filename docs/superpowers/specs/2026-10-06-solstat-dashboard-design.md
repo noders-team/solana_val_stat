@@ -90,7 +90,8 @@ Grid: `grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2 sm:gap-4 lg:grid-cols-4`, 
 `src/lib/top-validators.ts`:
 
 - `largestValidators(validators, n = 10)`: sorted by `activatedStake` from high to low; equal stake by `votePubkey` from A to Z; the first `n`.
-- `topPerformers(validators, n = 10)`: only validators with `delinquent === false` and a finite `tvcPercent`; sorted by `tvcPercent` from high to low; equal TVC by `activatedStake` from high to low, then by `votePubkey`; the first `n`.
+- `topPerformers(validators, n = 10)`: only validators with `delinquent === false` and a finite `tvcPercent`; sorted by `tvcPercent` at the shown precision (2 decimals) from high to low; equal: `skipRate` from low to high, with no skip rate last; equal: `activatedStake` from high to low, then `votePubkey`; the first `n`.
+  Changed on 2026-10-06 after the final review: about 88 mainnet validators show TVC 100.00%, so a sort on hidden decimals gave an order that the user cannot see.
 - The functions do not change the input array.
 
 The 2 kit DashboardLists, each with `renderViewAll` as a Next `Link` to `/{network}/validators`:

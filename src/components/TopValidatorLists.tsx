@@ -16,7 +16,14 @@ function ValidatorRow({ network, validator, summary, value, caption }: RowProps)
     <DashboardListItem
       media={<ValidatorAvatar url={validator.avatarUrl} name={validator.name} size={48} />}
       title={<Link href={`/${network}/validator/${validator.nodePubkey}`}>{validatorDisplayName(validator)}</Link>}
-      tag={validator.inSuperminority ? "SM" : undefined}
+      tag={
+        validator.inSuperminority ? (
+          <span title="In superminority (top 33% stake)">
+            <span aria-hidden="true">SM</span>
+            <span className="sr-only">In superminority</span>
+          </span>
+        ) : undefined
+      }
       summary={summary}
       value={value}
       caption={caption}
