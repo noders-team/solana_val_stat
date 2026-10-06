@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/ui-kit/components/badge";
 import { ChangeCell, RankCell } from "@/components/ui/ui-kit/components/data-table-cells";
@@ -9,12 +10,16 @@ import { cn } from "@/components/ui/ui-kit/lib/utils";
 import MetricBar from "@/components/local-ui/MetricBar";
 import ValidatorAvatar from "@/components/ValidatorAvatar";
 import { apyTone, commissionTone, skipRateTone, toneTextClass, tvcTone } from "@/lib/metric-tones";
+import type { Network } from "@/lib/networks";
 import type { NetworkStats, ValidatorData } from "@/lib/types";
 import { formatCompactNumber, formatCompactStake, truncateKey } from "@/lib/ui-format";
 import { locationOf } from "@/lib/validator-filters";
 import { isValidatorVersionOutdated, referenceVersionForClient } from "@/lib/validator-versions";
+import { validatorProfileHref } from "@/lib/validators-search";
 
 export type ValidatorColumnOptions = {
+  /** The network of the validator page links. */
+  network: Network;
   creditMode: NetworkStats["creditMode"];
   pageIndex: number;
   pageSize: number;
@@ -49,14 +54,17 @@ function Dash({ v }: { v: ValidatorData }) {
   return <span className={cn("text-subtle-foreground", dim(v))}>-</span>;
 }
 
-function ValidatorCell({ v }: { v: ValidatorData }) {
+function ValidatorCell({ v, network }: { v: ValidatorData; network: Network }) {
   const location = locationOf(v.dataCenterKey);
   return (
     <div className={cn("flex min-w-0 items-center gap-2.5", dim(v))}>
       <ValidatorAvatar url={v.avatarUrl} name={v.name} size={28} />
       <div className="flex min-w-0 flex-col">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate body-sm-medium text-foreground">{v.name || truncateKey(v.votePubkey)}</span>
+          {/* A row click opens the same page. The link adds Cmd-click and a middle click (a new tab). The row is the tab stop. */}
+          <Link href={validatorProfileHref(network, v.nodePubkey)} tabIndex={-1} className="truncate body-sm-medium text-foreground hover:underline">
+            {v.name || truncateKey(v.votePubkey)}
+          </Link>
           {v.inSuperminority && (
             <Badge tone="warning" size="small" title="In superminority (top 33% stake)" className="shrink-0">SM</Badge>
           )}
@@ -82,7 +90,7 @@ function versionClass(version: string, referenceVersions: string[]) {
  * Each width is the header (16 px padding, the sort icon) or the widest value, measured in Chrome, plus about 4 px.
  * All columns together stay at 1425 px or less: the table box of a 1920 px window is 1440 px.
  */
-export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVersions }: ValidatorColumnOptions): Column[] {
+export function validatorColumns({ network, creditMode, pageIndex, pageSize, referenceVersions }: ValidatorColumnOptions): Column[] {
   const weighted = creditMode === "stake-weighted";
 
   const apy: Column = {
@@ -118,7 +126,7 @@ export function validatorColumns({ creditMode, pageIndex, pageSize, referenceVer
       accessorFn: v => v.name || v.votePubkey,
       header: "Validator",
       enableSorting: true,
-      cell: ({ row: { original: v } }) => <ValidatorCell v={v} />,
+      cell: ({ row: { original: v } }) => <ValidatorCell v={v} network={network} />,
       meta: { width: 200 },
     },
     {

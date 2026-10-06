@@ -1,16 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ValidatorTable from "@/components/ValidatorTable";
 import { validatorColumns } from "@/components/validator-table/columns";
-import type { EpochInfo, NetworkStats } from "@/lib/types";
+import type { NetworkStats } from "@/lib/types";
+import { DEFAULT_FILTERS } from "@/lib/validator-filters";
+import { saveTableView } from "@/lib/validator-table-view";
 import { makeValidator } from "./fixtures/validators";
 
-const epochInfo = { epoch: 700, slotIndex: 1000, slotsInEpoch: 432000, absoluteSlot: 302401000, blockHeight: 280000000, transactionCount: null } as EpochInfo;
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
+}));
+
 const stats = (creditMode: NetworkStats["creditMode"] = "per-slot") => ({ creditMode, latestVersions: ["2.2.1"] }) as unknown as NetworkStats;
 
 describe("ValidatorTable", () => {
   it("renders the directory panel, the toolbar, and the column headers", () => {
-    const html = renderToStaticMarkup(<ValidatorTable validators={[makeValidator(), makeValidator()]} networkStats={stats()} epochInfo={epochInfo} />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[makeValidator(), makeValidator()]} networkStats={stats()} />);
     for (const text of ["Validator directory", "Search validators", "Include delinquent", "Show filters", "Validator", "Stake", "Comm.", "Est. APY", "TVC %", "Credits", "Skip Rate", "Version", "Status"]) {
       expect(html, text).toContain(text);
     }
@@ -19,20 +24,20 @@ describe("ValidatorTable", () => {
 
   it("renders a validator with null fields without null, NaN, or undefined", () => {
     const v = makeValidator({ name: null, dataCenterKey: null, softwareVersion: null, skipRate: null, tvcPercent: null, estimatedAPY: null, avatarUrl: null, totalScore: null });
-    const html = renderToStaticMarkup(<ValidatorTable validators={[v]} networkStats={stats()} epochInfo={epochInfo} />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[v]} networkStats={stats()} />);
     expect(html).not.toMatch(/>null<|NaN|undefined/);
     expect(html).toContain("N/A");
   });
 
   it("uses the stake-weighted headers and hides Est. APY", () => {
-    const html = renderToStaticMarkup(<ValidatorTable validators={[makeValidator()]} networkStats={stats("stake-weighted")} epochInfo={epochInfo} />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[makeValidator()]} networkStats={stats("stake-weighted")} />);
     expect(html).toContain("Vote efficiency");
     expect(html).toContain("Reward credits");
     expect(html).not.toContain("Est. APY");
   });
 
   it("shows the empty state when there is no validator", () => {
-    const html = renderToStaticMarkup(<ValidatorTable validators={[]} networkStats={stats()} epochInfo={epochInfo} />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[]} networkStats={stats()} />);
     expect(html).toContain("No validators match");
     expect(html).toContain("Reset all filters");
   });
@@ -41,7 +46,7 @@ describe("ValidatorTable", () => {
     const small = makeValidator({ name: "Small", activatedStake: 1_000, voteCreditsRank: 1 });
     const large = makeValidator({ name: "Large", activatedStake: 3_000_000, voteCreditsRank: 3 });
     const mid = makeValidator({ name: "Mid", activatedStake: 200_000, voteCreditsRank: 2 });
-    const html = renderToStaticMarkup(<ValidatorTable validators={[small, large, mid]} networkStats={stats()} epochInfo={epochInfo} />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[small, large, mid]} networkStats={stats()} />);
     // The table and the cards render the same rows: check the order in the table only.
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
     expect(table.indexOf("Large")).toBeLessThan(table.indexOf("Mid"));
@@ -52,19 +57,59 @@ describe("ValidatorTable", () => {
   });
 
   it("shows the skeleton rows while loading, with no stats and no NaN", () => {
-    const html = renderToStaticMarkup(<ValidatorTable validators={[]} loading />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[]} loading />);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("Validator directory");
     expect(html).toContain("Skip Rate");
     expect(html).not.toContain("No validators match");
     expect(html).not.toMatch(/NaN|undefined/);
   });
+
+  it("links the name of each row to the validator page, out of the tab order", () => {
+    const v = makeValidator({ name: "Linked" });
+    const html = renderToStaticMarkup(<ValidatorTable network="testnet" validators={[v]} networkStats={stats()} />);
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    // A row click opens the same page. The link lets Cmd-click and a middle click open it in a new tab.
+    // The row is the tab stop (Enter opens the page), so the link has tabindex -1.
+    const link = table.match(/<a [^>]*>Linked<\/a>/)?.[0] ?? "";
+    expect(link).toContain(`href="/testnet/validator/${v.nodePubkey}"`);
+    expect(link).toContain('tabindex="-1"');
+  });
+
+  it("starts from the saved view of the same network and first search only", () => {
+    const small = makeValidator({ name: "Small", activatedStake: 1_000 });
+    const large = makeValidator({ name: "Large", activatedStake: 3_000_000 });
+    // The view of the testnet table with no first search: stake from the smallest, and the filter panel open.
+    saveTableView("testnet:", {
+      filters: { ...DEFAULT_FILTERS, commission: "0-5" },
+      showFilters: true,
+      sorting: [{ id: "activatedStake", desc: false }],
+      pagination: { pageIndex: 0, pageSize: 50 },
+    });
+    const render = (network: "testnet" | "alpenglow", initialSearch = "") =>
+      renderToStaticMarkup(<ValidatorTable network={network} validators={[large, small]} networkStats={stats()} initialSearch={initialSearch} />);
+    const order = (html: string) => {
+      const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+      return table.indexOf("Small") < table.indexOf("Large") ? "small first" : "large first";
+    };
+
+    const saved = render("testnet");
+    expect(saved).toContain("Hide filters");
+    expect(saved).toContain('<span class="sr-only"> active</span>');
+    expect(order(saved)).toBe("small first");
+
+    for (const html of [render("alpenglow"), render("testnet", "Small")]) {
+      expect(html).toContain("Show filters");
+      expect(html).not.toContain('<span class="sr-only"> active</span>');
+    }
+    expect(order(render("alpenglow"))).toBe("large first");
+  });
 });
 
 describe("validatorColumns", () => {
   const WIDE_ONLY = "hidden min-[120rem]:table-cell";
   const MODES = ["per-slot", "stake-weighted"] as const;
-  const columns = (creditMode: NetworkStats["creditMode"]) => validatorColumns({ creditMode, pageIndex: 0, pageSize: 50, referenceVersions: ["2.2.1"] });
+  const columns = (creditMode: NetworkStats["creditMode"]) => validatorColumns({ network: "mainnet", creditMode, pageIndex: 0, pageSize: 50, referenceVersions: ["2.2.1"] });
   const wideOnly = (column: ReturnType<typeof columns>[number]) => column.meta?.cellClassName === WIDE_ONLY;
   const totalWidth = (list: ReturnType<typeof columns>) => list.reduce((sum, column) => sum + (column.meta?.width ?? 0), 0);
 
@@ -106,7 +151,7 @@ describe("validatorColumns", () => {
   it("starts with initialSearch in the search input and filters the rows", () => {
     const large = makeValidator({ name: "Large", activatedStake: 3_000_000 });
     const small = makeValidator({ name: "Small", activatedStake: 1_000 });
-    const html = renderToStaticMarkup(<ValidatorTable validators={[large, small]} networkStats={stats()} epochInfo={epochInfo} initialSearch="Large" />);
+    const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[large, small]} networkStats={stats()} initialSearch="Large" />);
     expect(html).toMatch(/<input[^>]*value="Large"/);
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
     expect(table).toContain("Large");

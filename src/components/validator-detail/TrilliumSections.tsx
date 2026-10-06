@@ -12,7 +12,7 @@ import { formatCommissionPercent } from "@/lib/display-metrics";
 import { performanceScoreTone } from "@/lib/metric-tones";
 import type { TrilliumData, TrilliumEpochReward } from "@/lib/types";
 import { MetricCard } from "./MetricsSection";
-import { STAT_GRID, surfaceClass } from "./surfaces";
+import { STAT_GRID } from "./surfaces";
 
 const ANCHOR = "scroll-mt-16 lg:scroll-mt-14";
 
@@ -59,14 +59,11 @@ export function TrilliumNotices({ trilliumData, trilliumLoading, hasTrillium }: 
 const sol4 = (value: number | undefined) => (value != null ? `${value.toFixed(4)} SOL` : "N/A");
 const percent2 = (value: number | undefined) => (value != null ? `${value.toFixed(2)}%` : "N/A");
 
-/** A. Revenue & APY, B. Jito & Programs, C. Performance Scores, and D. Stake Pool Distribution of the latest Trillium epoch. */
-export default function TrilliumSections({ latest: t, flat, anchors }: {
-  latest: TrilliumEpochReward | null;
-  /** The modal: no surface of its own. */
-  flat: boolean;
-  /** The page: the anchor ids of the section nav. */
-  anchors: boolean;
-}) {
+/**
+ * A. Revenue & APY, B. Jito & Programs, C. Performance Scores, and D. Stake Pool Distribution of the latest Trillium epoch.
+ * A and B have the anchor ids of the section nav.
+ */
+export default function TrilliumSections({ latest: t }: { latest: TrilliumEpochReward | null }) {
   if (!t) return null;
   const scores: [string, number | null | undefined][] = [
     ["Build Time", t.build_time_score],
@@ -80,10 +77,10 @@ export default function TrilliumSections({ latest: t, flat, anchors }: {
   return (
     <>
       <Panel
-        id={anchors ? "rewards" : undefined}
+        id="rewards"
         title="Revenue & APY"
         actions={<><Badge size="small" className="whitespace-nowrap">Trillium · E{t.epoch ?? "?"}</Badge><TrilliumLogo /></>}
-        className={surfaceClass(flat, anchors ? ANCHOR : undefined)}
+        className={ANCHOR}
       >
         <div className={STAT_GRID}>
           <MetricCard
@@ -112,10 +109,10 @@ export default function TrilliumSections({ latest: t, flat, anchors }: {
       </Panel>
 
       <Panel
-        id={anchors ? "delegation-programs" : undefined}
+        id="delegation-programs"
         title="Jito & Programs"
         actions={<TrilliumLogo />}
-        className={surfaceClass(flat, anchors ? ANCHOR : undefined)}
+        className={ANCHOR}
       >
         <div className="flex flex-wrap gap-2 empty:hidden">
           {t.jito_passing_eligibility_criteria != null && (
@@ -146,7 +143,7 @@ export default function TrilliumSections({ latest: t, flat, anchors }: {
       </Panel>
 
       {hasScores && (
-        <Panel title="Performance Scores" actions={<TrilliumLogo />} className={surfaceClass(flat)}>
+        <Panel title="Performance Scores" actions={<TrilliumLogo />}>
           <DetailList className="w-full">
             {scores.map(([label, score]) => (
               <DetailItem key={label} label={label}>
@@ -158,7 +155,7 @@ export default function TrilliumSections({ latest: t, flat, anchors }: {
       )}
 
       {hasPools && (
-        <Panel title="Stake Pool Distribution" actions={<TrilliumLogo />} className={surfaceClass(flat)}>
+        <Panel title="Stake Pool Distribution" actions={<TrilliumLogo />}>
           <StakeSources reward={t} />
         </Panel>
       )}

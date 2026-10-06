@@ -45,9 +45,9 @@ export function ValidatorsPage({ initialSearch }: { initialSearch: string }) {
       {(initialLoading || data) && (
         <div key={`${network}:${initialSearch}`} id="validator-directory" className="scroll-mt-16 lg:scroll-mt-14">
           <ValidatorTable
+            network={network}
             validators={data?.validators ?? []}
             networkStats={data?.networkStats}
-            epochInfo={data?.epochInfo}
             loading={initialLoading}
             initialSearch={initialSearch}
           />

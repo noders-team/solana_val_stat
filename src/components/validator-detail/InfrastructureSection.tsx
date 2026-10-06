@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui/ui-kit/components/data-table";
 import { DetailItem, DetailList } from "@/components/ui/ui-kit/components/detail-list";
 import { getClientTypeName } from "@/lib/client-types";
 import type { TrilliumData, TrilliumEpochReward } from "@/lib/types";
-import { accordionClasses } from "./surfaces";
+import { ACCORDION } from "./surfaces";
 
 type Column = ColumnDef<TrilliumEpochReward, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the kit DataTable takes ColumnDef<TData, any>.
 
@@ -29,10 +29,9 @@ const HISTORY_COLUMNS: Column[] = [
 ];
 
 /** E. Infrastructure and F. Trillium Epoch History of the Trillium data, as closed accordion items. */
-export default function InfrastructureSection({ latest: t, trilliumData, flat }: {
+export default function InfrastructureSection({ latest: t, trilliumData }: {
   latest: TrilliumEpochReward | null;
   trilliumData?: TrilliumData | null;
-  flat: boolean;
 }) {
   // Newest epoch first.
   const history = useMemo(
@@ -41,14 +40,13 @@ export default function InfrastructureSection({ latest: t, trilliumData, flat }:
   );
   const infrastructure = t && (t.city || t.country || t.provider || t.authorized_voter || t.authorized_withdrawer) ? t : null;
   if (!infrastructure && !history) return null;
-  const classes = accordionClasses(flat);
 
   return (
     <Accordion type="multiple" className="w-full">
       {infrastructure && (
-        <AccordionItem value="infrastructure" className={classes.item}>
-          <AccordionTrigger className={classes.trigger}>Infrastructure</AccordionTrigger>
-          <AccordionContent className={classes.content}>
+        <AccordionItem value="infrastructure">
+          <AccordionTrigger className={ACCORDION.trigger}>Infrastructure</AccordionTrigger>
+          <AccordionContent className={ACCORDION.content}>
             <DetailList>
               {(infrastructure.city || infrastructure.country) && <DetailItem label="Location">{[infrastructure.city, infrastructure.region, infrastructure.country].filter(Boolean).join(", ")}</DetailItem>}
               {infrastructure.provider && <DetailItem label="Provider">{infrastructure.provider}</DetailItem>}
@@ -63,14 +61,14 @@ export default function InfrastructureSection({ latest: t, trilliumData, flat }:
         </AccordionItem>
       )}
       {history && (
-        <AccordionItem value="trillium-history" className={classes.item}>
-          <AccordionTrigger className={classes.trigger}>
+        <AccordionItem value="trillium-history">
+          <AccordionTrigger className={ACCORDION.trigger}>
             <span className="flex flex-wrap items-center gap-2">
               Trillium Epoch History
               <Badge size="small">{history.length} epochs</Badge>
             </span>
           </AccordionTrigger>
-          <AccordionContent className={classes.content}>
+          <AccordionContent className={ACCORDION.content}>
             <DataTable columns={HISTORY_COLUMNS} data={history} getRowId={(row, index) => String(row.epoch ?? `idx-${index}`)} caption="Trillium Epoch History" cardsBelow={false} />
           </AccordionContent>
         </AccordionItem>

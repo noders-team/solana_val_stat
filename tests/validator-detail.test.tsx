@@ -65,17 +65,16 @@ function render(props: Partial<ValidatorDetailProps>, network = "mainnet") {
 }
 
 describe("ValidatorDetail", () => {
-  it("shows the name, the full page link, and the primary metrics in the modal mode, without the page-only parts", () => {
-    const html = render({ showFullPageLink: true, alpenglowLive, alpenglowCluster });
-    for (const text of ["Noders Test", "Full Details", "Activated Stake", "Commission", "Estimated APY", "TVC %", "Skip Rate", "Vote Lag"]) {
+  it("shows the name and the primary metrics, with no link to the page it is on", () => {
+    const html = render({});
+    for (const text of ["Noders Test", "Activated Stake", "Commission", "Estimated APY", "TVC %", "Skip Rate", "Vote Lag"]) {
       expect(html, text).toContain(text);
     }
     expect(html).toContain('data-slot="stat-card"');
-    expect(html).not.toContain("Alpenglow");
-    expect(html).not.toContain("Against the network");
+    expect(html).not.toContain("Full Details");
   });
 
-  it("shows the page-only parts on the page: the comparison, the anchor nav, and the Alpenglow sections", () => {
+  it("shows the comparison, the anchor nav, and the Alpenglow sections", () => {
     const html = render({ trilliumData, alpenglowLive, alpenglowCluster });
     for (const text of ["Against the network", "Overview", "Delegation programs", 'href="#rewards"', 'id="rewards"', "Revenue (live)", "Performance &amp; Latency"]) {
       expect(html, text).toContain(text);
@@ -127,10 +126,8 @@ describe("ValidatorDetail", () => {
 
   it("renders a validator with null fields without null, NaN, or undefined", () => {
     const validator = makeValidator({ name: null, dataCenterKey: null, softwareVersion: null, skipRate: null, tvcPercent: null, estimatedAPY: null, avatarUrl: null, totalScore: null });
-    for (const showFullPageLink of [true, false]) {
-      const html = render({ validator, showFullPageLink, voteAccountBalance: null, identityBalance: null });
-      expect(html).not.toMatch(/>null<|NaN|undefined/);
-      expect(html).toContain("N/A");
-    }
+    const html = render({ validator, voteAccountBalance: null, identityBalance: null });
+    expect(html).not.toMatch(/>null<|NaN|undefined/);
+    expect(html).toContain("N/A");
   });
 });

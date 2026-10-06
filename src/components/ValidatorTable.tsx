@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/ui-kit/components/badge";
 import { Button } from "@/components/ui/ui-kit/components/button";
@@ -11,7 +12,8 @@ import { Label } from "@/components/ui/ui-kit/components/label";
 import { Pagination } from "@/components/ui/ui-kit/components/pagination";
 import { Panel } from "@/components/ui/ui-kit/components/panel";
 import { SearchInput } from "@/components/ui/ui-kit/components/search-input";
-import type { EpochInfo, NetworkStats, ValidatorData } from "@/lib/types";
+import type { Network } from "@/lib/networks";
+import type { NetworkStats, ValidatorData } from "@/lib/types";
 import {
   DEFAULT_FILTERS,
   activeFilterCount,
@@ -20,8 +22,9 @@ import {
   versionOptions,
   type ValidatorFilterState,
 } from "@/lib/validator-filters";
+import { saveTableView, savedTableView } from "@/lib/validator-table-view";
 import { versionsFromKey, versionsKey } from "@/lib/validator-versions";
-import ValidatorModal from "./ValidatorModal";
+import { validatorProfileHref } from "@/lib/validators-search";
 import ValidatorFilters from "./validator-table/ValidatorFilters";
 import { validatorColumns } from "./validator-table/columns";
 
@@ -29,24 +32,32 @@ const PAGE_SIZE = 50;
 const ALL_GROUPS: Partial<ValidatorFilterState> = { commission: "all", stakeSize: "all", version: "all", country: "all", superminority: "all" };
 
 interface Props {
+  /** The network of the validator page links and of the saved view. */
+  network: Network;
   validators: ValidatorData[];
   /** Missing only during the first load. */
   networkStats?: NetworkStats;
-  epochInfo?: EpochInfo;
   /** Shows the skeleton rows of the table. */
   loading?: boolean;
   /** The first text of the search, for example the dashboard search (?q=). */
   initialSearch?: string;
 }
 
-export default function ValidatorTable({ validators, networkStats, epochInfo, loading = false, initialSearch = "" }: Props) {
+export default function ValidatorTable({ network, validators, networkStats, loading = false, initialSearch = "" }: Props) {
+  const router = useRouter();
   const searchId = useId();
   const filtersId = useId();
-  const [filters, setFilters] = useState<ValidatorFilterState>(() => ({ ...DEFAULT_FILTERS, search: initialSearch }));
-  const [showFilters, setShowFilters] = useState(false);
-  const [sorting, setSorting] = useState<SortingState>([{ id: "activatedStake", desc: true }]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
-  const [selectedValidator, setSelectedValidator] = useState<ValidatorData | null>(null);
+  // The same key as the table box in ValidatorsPage: the way back from a validator page starts from the last view.
+  const viewKey = `${network}:${initialSearch}`;
+  const [saved] = useState(() => savedTableView(viewKey));
+  const [filters, setFilters] = useState<ValidatorFilterState>(() => saved?.filters ?? { ...DEFAULT_FILTERS, search: initialSearch });
+  const [showFilters, setShowFilters] = useState(saved?.showFilters ?? false);
+  const [sorting, setSorting] = useState<SortingState>(saved?.sorting ?? [{ id: "activatedStake", desc: true }]);
+  const [pagination, setPagination] = useState<PaginationState>(saved?.pagination ?? { pageIndex: 0, pageSize: PAGE_SIZE });
+
+  useEffect(() => {
+    saveTableView(viewKey, { filters, showFilters, sorting, pagination });
+  }, [viewKey, filters, showFilters, sorting, pagination]);
 
   const creditMode = networkStats?.creditMode;
   // Every poll gives a new latestVersions array. Key the memo on the values, so the columns (and the cell functions
@@ -60,8 +71,8 @@ export default function ValidatorTable({ validators, networkStats, epochInfo, lo
   const versions = useMemo(() => versionOptions(validators, 8), [validators]);
   const countries = useMemo(() => countryOptions(validators, 12), [validators]);
   const columns = useMemo(
-    () => validatorColumns({ creditMode, pageIndex, pageSize, referenceVersions }),
-    [creditMode, pageIndex, pageSize, referenceVersions],
+    () => validatorColumns({ network, creditMode, pageIndex, pageSize, referenceVersions }),
+    [network, creditMode, pageIndex, pageSize, referenceVersions],
   );
 
   const namedCount = filtered.filter(v => v.name).length;
@@ -141,7 +152,7 @@ export default function ValidatorTable({ validators, networkStats, epochInfo, lo
             action={<Button variant="tertiary" onClick={() => updateFilters(DEFAULT_FILTERS)}>Reset all filters</Button>}
           />
         }
-        onRowClick={v => setSelectedValidator(v)}
+        onRowClick={v => router.push(validatorProfileHref(network, v.nodePubkey))}
         sorting={sorting}
         onSortingChange={setSorting}
         pagination={pagination}
@@ -155,15 +166,6 @@ export default function ValidatorTable({ validators, networkStats, epochInfo, lo
           page={pageIndex + 1}
           pageCount={pageCount}
           onPageChange={page => setPagination(current => ({ ...current, pageIndex: page - 1 }))}
-        />
-      )}
-
-      {selectedValidator && networkStats && epochInfo && (
-        <ValidatorModal
-          validator={selectedValidator}
-          networkStats={networkStats}
-          epochInfo={epochInfo}
-          onClose={() => setSelectedValidator(null)}
         />
       )}
     </Panel>
