@@ -37,7 +37,7 @@ const ITEM = {
     FOCUS,
   ),
   small: cn(
-    'inline-flex h-6 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 border-b border-transparent bg-transparent px-2 caption font-semibold whitespace-nowrap text-subtle-foreground transition-[background,border-color,color] motion-reduce:transition-none',
+    'inline-flex h-6 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 border-b border-transparent bg-transparent px-2 button-sm whitespace-nowrap text-subtle-foreground transition-[background,border-color,color] motion-reduce:transition-none',
     'data-[state=on]:border-neutral-300 data-[state=on]:bg-card data-[state=on]:text-foreground disabled:cursor-not-allowed disabled:border-dotted disabled:opacity-40',
     FOCUS,
   ),

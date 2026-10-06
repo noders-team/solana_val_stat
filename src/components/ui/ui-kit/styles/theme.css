@@ -407,6 +407,20 @@
 /* More super-app styles: Bodytext-text-lg, -text-base-article, and -text-xs; Components-table-link,
  * -table-header, and -chips. As above, they set no color: the super-app mixins set text-primary (body),
  * text-link (table link), text-tertiary (table header), and text-secondary (chips). */
+/* The super-app default text (%appDefaultFont on html): table cells, inputs, and other text with no mixin. */
+@utility body-default {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The super-app form label: the .label of sa-input, of the x-ui label, and of radio-buttons. */
+@utility label-text {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
 @utility body-lg {
   font-family: var(--body-font);
   font-weight: 400;

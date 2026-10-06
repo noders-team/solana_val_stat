@@ -392,8 +392,8 @@ export function NavLink({
           className={cn(
             'min-w-0 truncate button-md text-foreground',
             LABEL[state],
-            // The background shorthand of paint-promo resets background-clip, so bg-clip-text needs the important modifier.
-            promo && state === 'default' && 'paint-promo bg-clip-text! text-transparent',
+            // The super-app gradient mixin: the promo gradient as the text fill.
+            promo && state === 'default' && 'gradient-text',
             iconOnly && 'sr-only',
           )}
         >

@@ -24,10 +24,10 @@ export type StatCardProps = Omit<CardProps, 'interactive'> & {
 function Change({ change }: { change: number }) {
   const percent = formatPercent(Math.abs(change), { maximumFractionDigits: 2 });
   // A change that rounds to "0%" shows no arrow, the same as 0.
-  if (!/[1-9]/.test(percent)) return <span data-slot="stat-card-change" className="caption font-medium text-muted-foreground">{percent}</span>;
+  if (!/[1-9]/.test(percent)) return <span data-slot="stat-card-change" className="chip-text text-muted-foreground">{percent}</span>;
   const up = change > 0;
   return (
-    <span data-slot="stat-card-change" className={cn('caption font-medium', up ? 'text-status-success' : 'text-status-error')}>
+    <span data-slot="stat-card-change" className={cn('chip-text', up ? 'text-status-success' : 'text-status-error')}>
       <span aria-hidden="true">{up ? '↑' : '↓'}</span>
       <span className="sr-only">{up ? '+' : '-'}</span>
       {percent}

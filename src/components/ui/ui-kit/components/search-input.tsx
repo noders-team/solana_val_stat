@@ -37,7 +37,7 @@ const VARIANTS = {
 } as const;
 
 const FIELD = cn(
-  'h-full min-w-0 flex-1 border-0 bg-transparent py-0 pr-4 pl-2 font-body text-sm text-foreground outline-none appearance-none',
+  'h-full min-w-0 flex-1 border-0 bg-transparent py-0 pr-4 pl-2 body-default text-foreground outline-none appearance-none',
   'placeholder:body-sm placeholder:text-foreground/50 disabled:cursor-not-allowed disabled:opacity-50',
   '[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
 );

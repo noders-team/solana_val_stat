@@ -32,7 +32,7 @@ export function CodeBlock({ code, json, language, copyLabel = 'Copy to clipboard
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', language ? 'pt-1' : 'pt-0.5')}>
         {language && <span data-slot="code-block-language" className="caption text-subtle-foreground">{language}</span>}
         {/* tabIndex 0 lets a keyboard scroll a long line. */}
-        <pre tabIndex={0} className="m-0 overflow-x-auto whitespace-pre font-mono text-sm leading-5 text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <pre tabIndex={0} className="m-0 overflow-x-auto whitespace-pre code-text text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           {/* The browser gives code the generic monospace font, so the code takes the font of the pre. */}
           <code className="[font-family:inherit]">{text ?? '—'}</code>
         </pre>

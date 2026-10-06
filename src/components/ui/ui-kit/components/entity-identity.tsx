@@ -23,7 +23,7 @@ export type EntityIdentityProps = Omit<ComponentProps<'div'>, 'children'> & {
   loading?: boolean;
 };
 
-const INFO_CHIP = 'inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-neutral-200 p-1 caption font-medium text-muted-foreground';
+const INFO_CHIP = 'inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-neutral-200 p-1 chip-text text-muted-foreground';
 
 /** 1 identity: rank, avatar, name, a second line, and a status (the super-app validator identity). */
 export function EntityIdentity({ name, src, secondary, rank, rankLabel = value => `Rank #${value}`, status, href, size = 'default', align = 'start', loading = false, className, ...props }: EntityIdentityProps) {

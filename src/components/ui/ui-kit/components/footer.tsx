@@ -35,7 +35,7 @@ export type FooterProps = Omit<ComponentProps<'footer'>, 'children'> & {
 };
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-const LINK_TEXT = 'inline-flex items-center gap-2 text-sm leading-5 font-normal text-foreground no-underline';
+const LINK_TEXT = 'inline-flex items-center gap-2 body-default text-foreground no-underline';
 const TITLE = 'm-0 overline-text text-subtle-foreground';
 
 function FooterLinkItem({ link, externalLabel }: { link: FooterLink; externalLabel: string }) {
@@ -137,7 +137,8 @@ export function Footer({
         </div>
       )}
       {copyright != null && (
-        <p data-slot="footer-copyright" className="m-0 -mb-4 w-full text-center text-xs leading-6 font-normal text-foreground opacity-60">{copyright}</p>
+        // The super-app .copyright: 12 px, 400, with a 24 px line.
+        <p data-slot="footer-copyright" className="m-0 -mb-4 w-full text-center caption leading-6 text-foreground opacity-60">{copyright}</p>
       )}
     </footer>
   );

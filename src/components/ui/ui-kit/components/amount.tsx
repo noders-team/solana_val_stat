@@ -23,7 +23,7 @@ export type AmountProps = AmountBaseProps &
     | { /** A display number, for example 12.3456 or '0.000123'. */ value: number | string; decimals?: undefined }
   );
 
-const INFO_CHIP = 'inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-neutral-200 p-1 caption font-medium text-muted-foreground';
+const INFO_CHIP = 'inline-flex min-w-5 shrink-0 items-center justify-center rounded-md bg-neutral-200 p-1 chip-text text-muted-foreground';
 
 const STYLES = {
   default: { whole: 'body-sm-medium', fraction: 'caption leading-[18px]', denom: 'body-sm-medium' },

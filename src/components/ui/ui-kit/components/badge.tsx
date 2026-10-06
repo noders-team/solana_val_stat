@@ -2,7 +2,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 
-const badgeVariants = cva('inline-flex max-w-full items-center gap-1 border font-body font-medium [overflow-wrap:anywhere] [&_svg]:shrink-0', {
+// The text of each size is the super-app status-chip: small is Bodytext-text-xs, the default is Components-chips,
+// and large is Components-chips that grows to Bodytext-subtitle-2 (chipsize-big) from 768 px.
+const badgeVariants = cva('inline-flex max-w-full items-center gap-1 border [overflow-wrap:anywhere] [&_svg]:shrink-0', {
   variants: {
     tone: {
       neutral: 'border-neutral-300 bg-neutral-200 text-muted-foreground',
@@ -16,9 +18,9 @@ const badgeVariants = cva('inline-flex max-w-full items-center gap-1 border font
       veto: 'border-status-veto-border bg-status-veto-fill text-status-veto',
     },
     size: {
-      small: 'rounded-md px-1.5 py-0.5 text-[10px] leading-3 [&_svg]:size-3',
-      default: 'rounded-md px-2 py-1 text-xs leading-4 [&_svg]:size-4',
-      large: 'rounded-md px-2 py-1 text-xs leading-4 md:rounded-full md:px-3 md:py-2 md:text-sm md:leading-5 [&_svg]:size-4',
+      small: 'rounded-md px-1.5 py-0.5 body-xs [&_svg]:size-3',
+      default: 'rounded-md px-2 py-1 chip-text [&_svg]:size-4',
+      large: 'rounded-md px-2 py-1 chip-text md:rounded-full md:px-3 md:py-2 md:subtitle-2 [&_svg]:size-4',
     },
   },
   defaultVariants: { tone: 'neutral', size: 'default' },

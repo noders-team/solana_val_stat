@@ -42,7 +42,7 @@ export function AccordionContent({ className, children, ...props }: ComponentPro
       className="overflow-hidden motion-safe:data-[state=open]:animate-accordion-down motion-safe:data-[state=closed]:animate-accordion-up"
       {...props}
     >
-      <div className={cn('px-8 pb-6 font-body text-base leading-7 text-muted-foreground', className)}>{children}</div>
+      <div className={cn('px-8 pb-6 body-article text-muted-foreground', className)}>{children}</div>
     </AccordionPrimitive.Content>
   );
 }

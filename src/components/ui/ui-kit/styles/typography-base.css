@@ -6,10 +6,7 @@
  */
 @layer base {
   body {
-    font-family: var(--body-font);
-    font-weight: 400;
-    font-size: 14px;
-    line-height: 20px;
+    @apply body-default;
     letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

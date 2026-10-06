@@ -100,7 +100,7 @@ const HIDE_BELOW: Record<Breakpoint, string> = {
 };
 
 // The kit has no preflight, so the header cell, the body cell, and the sort button reset the browser styles here.
-const HEAD = 'relative h-14 border-b border-neutral-200 bg-card p-0 text-left align-middle font-normal transition-colors motion-reduce:transition-none';
+const HEAD = 'relative h-14 border-b border-neutral-200 bg-card p-0 text-left align-middle body-default transition-colors motion-reduce:transition-none';
 const CELL = 'h-14 overflow-hidden text-ellipsis whitespace-nowrap border-b border-neutral-200 px-4 py-0 align-middle';
 const SORT_BUTTON = cn(
   'group/sort m-0 flex min-w-0 flex-1 cursor-pointer items-center border-0 bg-transparent p-0 text-left [color:inherit] [font:inherit]',
@@ -288,10 +288,11 @@ function HeaderCell<TData>({ header, last, loading }: { header: Header<TData, un
   const title = (
     <span className={cn('flex min-w-0 flex-1 items-center gap-1 pr-4', JUSTIFY[align])}>
       {meta?.icon != null && <span aria-hidden="true" className="inline-flex shrink-0 text-icon-muted [&_svg]:size-[18px]">{meta.icon}</span>}
-      <span className={cn('truncate text-sm leading-5 font-semibold text-subtle-foreground select-none', active && 'group-hover/sort:text-foreground', sorted && !loading && 'text-foreground')}>
+      <span className={cn('truncate table-header text-subtle-foreground select-none', active && 'group-hover/sort:text-foreground', sorted && !loading && 'text-foreground')}>
         {flexRender(column.columnDef.header, header.getContext())}
       </span>
-      {meta?.subtitle != null && <span className="shrink-0 text-xs leading-5 opacity-60">{meta.subtitle}</span>}
+      {/* The super-app subtitle sets only a 12 px size, so it keeps the 20 px line of the header. */}
+      {meta?.subtitle != null && <span className="shrink-0 caption leading-5 opacity-60">{meta.subtitle}</span>}
     </span>
   );
   return (
@@ -441,7 +442,8 @@ export function DataTable<TData>({
   const showsTable = data.length > 0 || loading;
   useStickyHeader(stickyHeader && showsTable, stickyHeaderOffset, tableRef, headRef);
 
-  const root = cn('w-full min-w-0 font-body text-sm leading-5 font-normal text-foreground', className);
+  // The cells have the super-app default text (no mixin in the table cells).
+  const root = cn('w-full min-w-0 body-default text-foreground', className);
   if (!showsTable) {
     return (
       <div data-slot="data-table" className={root}>
@@ -459,7 +461,8 @@ export function DataTable<TData>({
       CELL,
       TEXT_ALIGN[meta?.align ?? 'left'],
       meta?.hideBelow && HIDE_BELOW[meta.hideBelow],
-      !loading && column.getCanSort() && column.getIsSorted() && 'bg-foreground/[1.5%] font-medium',
+      // The super-app sorted column: the default text at 500.
+      !loading && column.getCanSort() && column.getIsSorted() && 'bg-foreground/[1.5%] subtitle-2',
       meta?.cellClassName,
     );
   };

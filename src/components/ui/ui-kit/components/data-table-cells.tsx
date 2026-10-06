@@ -161,7 +161,7 @@ export function LinkCell({ href, value, truncate, tooltip = false, status, statu
       {...props}
       href={href}
       aria-label={shown === value ? props['aria-label'] : value}
-      className="min-w-0 truncate text-sm leading-6 font-medium text-link no-underline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="min-w-0 truncate table-link text-link no-underline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {shown}
     </a>

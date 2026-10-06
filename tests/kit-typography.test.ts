@@ -35,7 +35,7 @@ describe("kit typography in SolStat", () => {
 
   it("has the kit type utilities that came from the super-app", () => {
     const theme = readFileSync("src/components/ui/ui-kit/styles/theme.css", "utf8");
-    for (const name of ["body-lg", "body-article", "body-xs", "table-link", "table-header", "chip-text", "code-text", "gradient-text"]) {
+    for (const name of ["body-default", "label-text", "body-lg", "body-article", "body-xs", "table-link", "table-header", "chip-text", "code-text", "gradient-text"]) {
       expect(theme, name).toContain(`@utility ${name} {`);
     }
   });

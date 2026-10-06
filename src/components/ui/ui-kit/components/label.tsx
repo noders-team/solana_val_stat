@@ -16,7 +16,7 @@ export type LabelProps = ComponentProps<typeof LabelPrimitive.Root> & {
 /** The super-app sa-input label: 14 px, 600, --Text-primary, and a red asterisk. */
 export function Label({ className, required = false, count, children, ...props }: LabelProps) {
   return (
-    <LabelPrimitive.Root {...props} data-slot="label" className={cn('inline-flex items-center gap-2.5 font-body text-sm leading-5 font-semibold text-foreground', className)}>
+    <LabelPrimitive.Root {...props} data-slot="label" className={cn('inline-flex items-center gap-2.5 label-text text-foreground', className)}>
       <span>
         {children}
         {required && <span data-slot="label-required" aria-hidden="true" className="ml-0.5 text-status-error">*</span>}
