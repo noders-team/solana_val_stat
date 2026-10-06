@@ -22,7 +22,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
   const candidates: [string | undefined, string][] = [[profile.website, "Website"], [profile.docs, "Documentation"], [poolApplicationUrl(pool, entry.application_url), "Participation details"]];
   const links = [...new Map(candidates.filter((pair): pair is [string, string] => !!pair[0]?.startsWith("https://"))).entries()];
   const label = entry.label.replace(/\s*\(.*\)$/, "");
-  const wide = pool === "firedancer" || pool === "doublezero";
+  const logoShape = profile.logoShape;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -38,8 +38,8 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
         }
         title={
           <span className="flex min-w-0 items-center gap-4">
-            <span className={`flex h-12 shrink-0 items-center justify-center ${wide ? "w-[100px]" : "w-12"}`}>
-              <Image src={profile.logo} alt="" width={wide ? 100 : 48} height={48} className="size-full object-contain" unoptimized priority />
+            <span className={`flex h-12 shrink-0 items-center justify-center ${logoShape ? "w-[100px]" : "w-12"}`}>
+              <Image src={profile.logo} alt="" width={logoShape ? 100 : 48} height={48} className={`size-full object-contain${logoShape === "wordmark" ? " invert" : ""}`} unoptimized priority />
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="overline-text text-disabled-foreground">{profile.symbol} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</span>

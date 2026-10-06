@@ -1,9 +1,15 @@
+/**
+ * The shape of a logo that is not a 48 px square. "wide": a 100 px box. "wordmark": a 100 px box, and the image is black,
+ * so the dark theme turns it white.
+ */
+export type PoolLogoShape = "wide" | "wordmark";
+
 /** Editorial summaries; eligibility remains owned by the pool-fit registry. */
-export const POOL_PROFILES: Record<string, { description: string; logo: string; website: string; docs?: string; symbol: string; color: string; unverified?: boolean }> = {
+export const POOL_PROFILES: Record<string, { description: string; logo: string; logoShape?: PoolLogoShape; website: string; docs?: string; symbol: string; color: string; unverified?: boolean }> = {
   blazestake: { logo: "/pools/blazestake-small.webp", symbol: "bSOL", color: "#a84a35", website: "https://solblaze.org/", docs: "https://stake-docs.solblaze.org/protocol/delegation-strategy", description: "Liquid staking that distributes SOL across validators, balancing performance, staking rewards and network decentralization." },
-  doublezero: { logo: "/pools/doublezero-brand.svg", symbol: "dzSOL", color: "#5555ad", website: "https://doublezero.xyz/", description: "DoubleZero’s stake pool. The catalogue tracks network participation and infrastructure-related delegation criteria.", unverified: true },
+  doublezero: { logo: "/pools/doublezero-brand.svg", logoShape: "wordmark", symbol: "dzSOL", color: "#5555ad", website: "https://doublezero.xyz/", description: "DoubleZero’s stake pool. The catalogue tracks network participation and infrastructure-related delegation criteria.", unverified: true },
   dynosol: { logo: "/pools/dynosol-small.webp", symbol: "dynoSOL", color: "#966b30", website: "https://www.dynosol.io/", description: "Brew Labs’ liquid staking pool. The catalogue records validator stake, client software and ecosystem contribution as review factors." },
-  firedancer: { logo: "/pools/firedancer-small.webp", symbol: "Program", color: "#ae5735", website: "https://solana.org/delegation-program", docs: "https://solana.org/delegation-program", description: "A delegation-program entry for validators running Firedancer. Consult the Solana Foundation’s published participation and performance requirements." },
+  firedancer: { logo: "/pools/firedancer-small.webp", logoShape: "wide", symbol: "Program", color: "#ae5735", website: "https://solana.org/delegation-program", docs: "https://solana.org/delegation-program", description: "A delegation-program entry for validators running Firedancer. Consult the Solana Foundation’s published participation and performance requirements." },
   jagpool: { logo: "/pools/jagpool-small.webp", symbol: "jagSOL", color: "#674a91", website: "https://www.jagpool.xyz/", docs: "https://docs.jagpool.xyz/", description: "A Solana liquid staking pool issuing jagSOL. Explore the project documentation and validator participation information." },
   jito: { logo: "/pools/jito-small.webp", symbol: "JitoSOL", color: "#31705b", website: "https://www.jito.network/", docs: "https://www.jito.network/docs/jitosol/jitosol-liquid-staking/stake-pool-operations/delegation-criteria/", description: "Liquid staking through JitoSOL, with validator delegation governed by the pool’s published performance and operational criteria." },
   jpool: { logo: "/pools/jpool.svg", symbol: "jSOL", color: "#4568a3", website: "https://jpool.one/", docs: "https://docs.jpool.one/validator-docs/delegation-strategy/inclusion-and-removal-criteria", description: "A liquid staking pool using a validator selection strategy with published inclusion, removal and community contribution criteria." },

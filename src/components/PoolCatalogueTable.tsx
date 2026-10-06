@@ -77,18 +77,18 @@ function PoolCard({ entry, index, stats, checkedAt }: { entry: PoolCatalogueEntr
   const stale = isReviewStale(entry.oldestVerifiedAt, checkedAt);
   const poolStats = stats?.[entry.pool];
   const statFallback = stats === null ? "…" : "—";
-  const wide = ["firedancer", "doublezero"].includes(entry.pool);
+  const logoShape = profile?.logoShape;
   return (
     <Card className="gap-3">
       <Link href={`/mainnet/pools/${entry.pool}`} className="flex min-w-0 items-center gap-3 text-foreground no-underline">
-        <span className={`flex h-12 shrink-0 items-center justify-center ${wide ? "w-[100px]" : "w-12"}`}>
+        <span className={`flex h-12 shrink-0 items-center justify-center ${logoShape ? "w-[100px]" : "w-12"}`}>
           {profile?.logo && (
             <Image
               src={profile.logo}
               alt={`${entry.label} logo`}
-              width={wide ? 100 : 48}
+              width={logoShape ? 100 : 48}
               height={48}
-              className="size-full object-contain"
+              className={`size-full object-contain${logoShape === "wordmark" ? " invert" : ""}`}
               unoptimized
               loading={index < 3 ? "eager" : "lazy"}
               fetchPriority={index < 3 ? "high" : undefined}
@@ -117,6 +117,8 @@ function PoolCard({ entry, index, stats, checkedAt }: { entry: PoolCatalogueEntr
         {docs && <Button asChild variant="text" size="small"><a href={docs} target="_blank" rel="noopener noreferrer">Documentation</a></Button>}
         {apply && apply !== docs && <Button asChild variant="text" size="small"><a href={apply} target="_blank" rel="noopener noreferrer">Participation details</a></Button>}
       </div>
+      {/* Above the buttons: the text below the buttons has the same height in each card, so the buttons of a row line up. */}
+      {profile?.unverified && <p className="m-0 caption text-subtle-foreground">Website status unverified. Confirm current terms with the pool.</p>}
       <div className="mt-auto flex flex-col gap-2">
         <Button asChild variant="secondary" className="w-full"><Link href={`/mainnet/pools/${entry.pool}`}>View pool profile</Link></Button>
         <CriteriaSheet entry={entry} />
@@ -126,7 +128,6 @@ function PoolCard({ entry, index, stats, checkedAt }: { entry: PoolCatalogueEntr
           Criteria reviewed {entry.oldestVerifiedAt}
           {stale && <Badge tone="warning" size="small">Needs review</Badge>}
         </span>
-        {profile?.unverified && <span>Website status unverified. Confirm current terms with the pool.</span>}
       </div>
     </Card>
   );

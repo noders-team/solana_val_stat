@@ -35,6 +35,35 @@ describe("PoolCatalogueTable", () => {
   it("shows the empty state", () => {
     expect(renderToStaticMarkup(<PoolCatalogueTable catalogue={[]} />)).toContain("No pools in the catalogue.");
   });
+
+  it("puts the unverified website note above the buttons, so the buttons of all cards in a row line up", () => {
+    // Each card pushes its buttons and the text below them to the bottom. A taller text below the buttons lifts them.
+    const html = renderToStaticMarkup(<PoolCatalogueTable catalogue={getPoolCatalogue()} />);
+    const heading = html.indexOf(">DoubleZero</h2>");
+    const note = html.indexOf("Website status unverified");
+    const button = html.search(/href="\/mainnet\/pools\/doublezero"[^>]*>View pool profile</);
+    expect(heading).toBeGreaterThan(-1);
+    expect(note).toBeGreaterThan(heading);
+    expect(note).toBeLessThan(button);
+  });
+});
+
+describe("pool logos", () => {
+  const imgClasses = (html: string, src: string) =>
+    (html.match(new RegExp(`<img[^>]*src="${src}"[^>]*>`))?.[0].match(/class="([^"]*)"/)?.[1] ?? "").split(/\s+/);
+
+  it("turns the black DoubleZero wordmark white on the dark theme in the card, and no other logo", () => {
+    const html = renderToStaticMarkup(<PoolCatalogueTable catalogue={getPoolCatalogue()} />);
+    expect(imgClasses(html, "/pools/doublezero-brand.svg")).toContain("invert");
+    expect(imgClasses(html, "/pools/jito-small.webp")).not.toContain("invert");
+    expect(imgClasses(html, "/pools/firedancer-small.webp")).not.toContain("invert");
+  });
+
+  it("turns the DoubleZero wordmark white in the pool page header", async () => {
+    const { default: PoolPage } = await import("@/app/[network]/pools/[pool]/page");
+    const html = renderToStaticMarkup(await PoolPage({ params: Promise.resolve({ network: "mainnet", pool: "doublezero" }) }));
+    expect(imgClasses(html, "/pools/doublezero-brand.svg")).toContain("invert");
+  });
 });
 
 describe("CriteriaSheetBody", () => {
