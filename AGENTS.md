@@ -23,8 +23,9 @@ No test framework is configured.
 
 ### Routes
 
-- `src/app/page.tsx` — Main dashboard (validator table, analytics, network stats)
-- `src/app/validator/[identity]/` — Individual validator pages
+- `src/app/[network]/page.tsx` → `Dashboard.tsx` — Network dashboard: `DashboardHero` (intro and validator search), `NetworkMetrics` (12 kit StatCards with icons), `TopValidatorLists` (kit DashboardList: largest validators, top performers), `NetworkCharts`
+- `src/app/[network]/validators/` — Validators page: the full `ValidatorTable`; `?q=` sets the first search
+- `src/app/[network]/validator/[identity]/` — Individual validator pages
   - `page.tsx` (server) → `ValidatorPageClient.tsx` (client) → `ValidatorDetail` component
   - Trillium data fetched client-side via `useTrillium` hook (mainnet only)
 
@@ -107,10 +108,10 @@ There is no theme toggle: the Solana theme is dark only.
 
 - The UI is built with the Noders UI kit (a shadcn registry, `@noders`), installed into `src/components/ui/ui-kit/` (`components/`, `lib/`, `styles/`). These files are generated: do not edit them by hand. Install and update steps, and the kit source commit, are in `src/components/ui/ui-kit/README.md` (`npx shadcn@latest add @noders/<item> --overwrite` with `GITHUB_TOKEN`; see `components.json`).
 - Theme: `src/app/globals.css` imports `ui-kit/styles/theme.css` and `networks/solana.css`; `layout.tsx` sets `data-network="solana"` and the Inter and Space Grotesk fonts. Use kit tokens (`text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`, `bg-status-success`, ...), never the old classes (`tests/no-old-classes.test.ts` guards `src`).
-- Shell: `src/components/SiteShell.tsx` wraps every page in the kit `AppShell` (sidebar with Validators, Stake pools, Validator tools, RPC & snapshots, and resource links; the network switcher; `ConnectWalletButton`; the footer).
+- Shell: `src/components/SiteShell.tsx` wraps every page in the kit `AppShell` (sidebar with Dashboard, Validators, Stake pools, Validator tools, RPC & snapshots, and resource links; the network switcher; `ConnectWalletButton`; the footer).
 - Local parts for kit gaps: `src/components/local-ui/` (`BarList`, `ComparisonBar`, `MetricBar`, `StackedBar`, `tones.ts`) and `src/components/wallet/` (`WalletPicker`).
 - Validator detail is split into section files in `src/components/validator-detail/` (`IdentitySection`, `MetricsSection`, `WarningsSection`, `AlpenglowSections`, `TrilliumSections`, `InfrastructureSection`, `HistorySections`, `surfaces.ts`).
-- Shared UI libs: `src/lib/ui-format.ts` (number and text formatting), `src/lib/metric-tones.ts` (metric to tone), `src/lib/validator-filters.ts` (table filters), `src/lib/network-charts.ts` (chart series), `src/lib/client-types.ts` (types safe for client components).
+- Shared UI libs: `src/lib/ui-format.ts` (number and text formatting), `src/lib/metric-tones.ts` (metric to tone), `src/lib/validator-filters.ts` (table filters), `src/lib/network-charts.ts` (chart series), `src/lib/client-types.ts` (types safe for client components), `src/lib/top-validators.ts` (dashboard lists), `src/lib/network-path.ts` (network change path), `src/lib/validators-search.ts` (validators links).
 - Screenshots: with a server running, `npx -y -p playwright@1 node scripts/screenshots.mjs http://localhost:3100` saves `screenshots/<route>-<width>.png` (git-ignored) at 375 px and 1440 px and prints routes with horizontal scroll. Needs Google Chrome.
 
 ## Environment Variables

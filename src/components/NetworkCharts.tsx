@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ValidatorData, NetworkStats } from "@/lib/types";
 import BarList from "@/components/local-ui/BarList";
-import { Button } from "@/components/ui/ui-kit/components/button";
 import { Panel } from "@/components/ui/ui-kit/components/panel";
 import { commissionDistribution, dataCenterDistribution, stakeDistribution, versionDistribution, type ChartData } from "@/lib/network-charts";
 
@@ -23,30 +22,24 @@ function ChartPanel({ title, data, empty }: { title: string; data: ChartData; em
   );
 }
 
-export default function AnalyticsDashboard({ validators, networkStats }: Props) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const charts = useMemo(() => isExpanded ? {
+/** The 4 distributions of the network. They always show on the dashboard. */
+export default function NetworkCharts({ validators, networkStats }: Props) {
+  const charts = useMemo(() => ({
     stake: stakeDistribution(validators),
     dataCenter: dataCenterDistribution(validators),
     version: versionDistribution(networkStats),
     commission: commissionDistribution(validators),
-  } : null, [isExpanded, validators, networkStats]);
+  }), [validators, networkStats]);
 
   return (
-    <div className="flex flex-col gap-2 sm:gap-4">
-      <div>
-        <Button variant="tertiary" onClick={() => setIsExpanded(!isExpanded)} aria-expanded={isExpanded}>
-          {isExpanded ? "Hide network charts" : "Show network charts"}
-        </Button>
+    <section aria-labelledby="network-charts-heading" className="flex flex-col gap-2 sm:gap-4">
+      <h2 id="network-charts-heading" className="m-0 headline-4 text-foreground">Network distribution</h2>
+      <div className="grid grid-cols-1 gap-2 sm:gap-4 md:grid-cols-2">
+        <ChartPanel title="Stake Distribution" data={charts.stake} />
+        <ChartPanel title="Data Center Distribution" data={charts.dataCenter} empty="No data center information available" />
+        <ChartPanel title="Software Version Distribution" data={charts.version} />
+        <ChartPanel title="Commission Distribution" data={charts.commission} />
       </div>
-      {charts && (
-        <div className="grid grid-cols-1 gap-2 sm:gap-4 md:grid-cols-2">
-          <ChartPanel title="Stake Distribution" data={charts.stake} />
-          <ChartPanel title="Data Center Distribution" data={charts.dataCenter} empty="No data center information available" />
-          <ChartPanel title="Software Version Distribution" data={charts.version} />
-          <ChartPanel title="Commission Distribution" data={charts.commission} />
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

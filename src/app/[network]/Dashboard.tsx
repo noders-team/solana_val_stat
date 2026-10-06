@@ -4,18 +4,18 @@ import { useValidators } from "@/hooks/useValidators";
 import { useEpochHistory } from "@/hooks/useEpochHistory";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import { useNetwork } from "@/context/NetworkContext";
-import DashboardIntro from "@/components/DashboardIntro";
-import NetworkStatsBar from "@/components/NetworkStatsBar";
-import ValidatorTable from "@/components/ValidatorTable";
-import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import AlpenglowClusterPanel from "@/components/AlpenglowClusterPanel";
+import DashboardHero from "@/components/DashboardHero";
+import { DataSource, DataStatus } from "@/components/DataStatus";
+import NetworkCharts from "@/components/NetworkCharts";
+import NetworkMetrics from "@/components/NetworkMetrics";
+import TopValidatorLists from "@/components/TopValidatorLists";
 import { Alert } from "@/components/ui/ui-kit/components/alert";
-import { Badge } from "@/components/ui/ui-kit/components/badge";
 import { Button } from "@/components/ui/ui-kit/components/button";
 import { PageHeader } from "@/components/ui/ui-kit/components/page-header";
-import { NETWORK_LIST, NETWORKS } from "@/lib/networks";
-import { formatUpdatedTime } from "@/lib/ui-format";
+import { NETWORKS } from "@/lib/networks";
 
+/** The network dashboard, as the super-app explorer dashboard: the hero, the metrics, the short lists, and the charts. */
 export default function Dashboard() {
   const { network } = useNetwork();
   const { data, loading, error, refetch } = useValidators(network);
@@ -25,31 +25,20 @@ export default function Dashboard() {
 
   // Alpenglow live data — alpenglow only
   const { data: agLive } = useAlpenglowLive(NETWORKS[network].alpenglowLive);
-  // Alpenglow rows already carry Trillium name/icon/version: the API merges
-  // them server-side (fetchAlpenglowIdentities in solana.ts).
-  const validatorsForTable = data?.validators ?? [];
 
-  const currentNet = NETWORK_LIST.find((n) => n.key === network)!;
   const initialLoading = loading && !data;
 
   return (
     <div className="flex flex-col gap-2 sm:gap-4">
-      {/* The opening introduction has the page h1, so the page title is an h2. */}
-      <DashboardIntro />
+      {/* The opening introduction has the page h1, so the overview title is an h2. */}
+      <DashboardHero />
 
       <PageHeader
         headingLevel={2}
-        title="Solana validators"
-        description="Performance, participation and the people securing the network."
+        title="Network overview"
+        description={`Live data of the Solana ${NETWORKS[network].label} cluster.`}
         className="pb-4 md:pb-4"
-        actions={
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-            {data && <Button asChild variant="secondary"><a href="#validator-directory">Find a validator</a></Button>}
-            {data && <span className="caption text-subtle-foreground">Updated {formatUpdatedTime(data.timestamp)}</span>}
-            {data?.isStale && <Badge tone="warning">Cached — RPC unreachable</Badge>}
-            <Button variant="tertiary" onClick={refetch} loading={loading}>Refresh</Button>
-          </div>
-        }
+        actions={<DataStatus data={data} loading={loading} onRefresh={refetch} />}
       />
 
       {error && (
@@ -61,36 +50,15 @@ export default function Dashboard() {
         </Alert>
       )}
 
-      {initialLoading && <NetworkStatsBar loading />}
+      {(initialLoading || data) && <NetworkMetrics stats={data?.networkStats} epochInfo={data?.epochInfo} loading={initialLoading} />}
 
-      {data && (
-        <>
-          <NetworkStatsBar stats={data.networkStats} epochInfo={data.epochInfo} />
-          <AnalyticsDashboard validators={data.validators} networkStats={data.networkStats} />
+      {network === "alpenglow" && agLive && agLive.cluster && <AlpenglowClusterPanel agLive={agLive} />}
 
-          {network === "alpenglow" && agLive && agLive.cluster && <AlpenglowClusterPanel agLive={agLive} />}
-        </>
-      )}
+      {(initialLoading || data) && <TopValidatorLists network={network} validators={data?.validators ?? []} loading={initialLoading} />}
 
-      {/* 1 element for the first load and the data: the table keeps its search and filters when the data arrives.
-          The network key starts a new table (new filters) on a network change. */}
-      {(initialLoading || data) && (
-        <div key={network} id="validator-directory" className="scroll-mt-16 lg:scroll-mt-14">
-          <ValidatorTable
-            validators={validatorsForTable}
-            networkStats={data?.networkStats}
-            epochInfo={data?.epochInfo}
-            loading={initialLoading}
-          />
-        </div>
-      )}
+      {data && <NetworkCharts validators={data.validators} networkStats={data.networkStats} />}
 
-      {data && (
-        <div className="flex flex-wrap justify-between gap-2 caption text-subtle-foreground">
-          <span>Data source: Solana {currentNet.label} RPC ({new URL(currentNet.rpcUrl).host})</span>
-          <span>Auto-refresh every 60s</span>
-        </div>
-      )}
+      {data && <DataSource network={network} />}
     </div>
   );
 }
