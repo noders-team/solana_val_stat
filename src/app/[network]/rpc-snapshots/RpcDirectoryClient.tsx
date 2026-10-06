@@ -36,17 +36,17 @@ export function RpcNodeCard({ node, network, defaultOpen = false }: { node: RpcD
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <span className="body-sm-medium text-muted-foreground">Gossip version: {node.version || "Version unverified"}</span>
-            <code className="block rounded-md bg-secondary px-3 py-2 font-mono text-xs break-all text-foreground">{node.rpcUrl}</code>
+            <code className="block rounded-md bg-secondary px-3 py-2 code-text break-all text-foreground">{node.rpcUrl}</code>
             <span className="caption text-subtle-foreground">Announced in gossip · Not health-checked</span>
             <CopyButton variant="tertiary" size="small" value={node.rpcUrl} label="Copy address" aria-label={`Copy RPC address for ${owner}`} errorLabel="Copy failed. Select the address above and copy it manually." />
           </div>
           <Accordion type="single" collapsible defaultValue={defaultOpen ? "snapshots" : undefined}>
             <AccordionItem value="snapshots" className="bg-card">
-              <AccordionTrigger className="px-4 py-3 subtitle-2 data-[state=open]:pb-2"><span>Snapshot URLs <span className="body-sm font-normal text-muted-foreground">(Availability not checked)</span></span></AccordionTrigger>
-              <AccordionContent className="flex flex-col gap-4 px-4 pb-4 text-sm leading-6">
+              <AccordionTrigger className="px-4 py-3 subtitle-2 data-[state=open]:pb-2"><span>Snapshot URLs <span className="body-sm text-muted-foreground">(Availability not checked)</span></span></AccordionTrigger>
+              <AccordionContent className="flex flex-col gap-4 px-4 pb-4 body-sm">
                 {([["Full", node.fullSnapshotUrl], ["Incremental", node.incrementalSnapshotUrl]] as const).map(([label, url]) => <div key={label} className="flex min-w-0 flex-col gap-2">
                   <span className="body-sm-medium text-foreground">{label}</span>
-                  <code className="block font-mono text-xs break-all text-foreground">{url}</code>
+                  <code className="block code-text break-all text-foreground">{url}</code>
                   <CopyButton variant="tertiary" size="small" value={url} label="Copy URL" aria-label={`Copy ${label.toLowerCase()} snapshot URL for ${owner}`} errorLabel="Copy failed. Select the URL above and copy it manually." />
                 </div>)}
               </AccordionContent>

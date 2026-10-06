@@ -1,10 +1,12 @@
 @import "tailwindcss";
 @import "../components/ui/ui-kit/styles/base.css";
 @import "../components/ui/ui-kit/styles/theme.css";
+@import "../components/ui/ui-kit/styles/typography-base.css";
 @import "../components/ui/ui-kit/styles/networks/solana.css";
 
-/* next/font gives its own family names, so the Solana theme gets them here. */
+/* next/font gives its own family names, so the Solana theme and the kit mono font get them here. */
 html[data-network="solana"] {
   --Body-font-family: var(--font-inter);
   --Headline-font-family: var(--font-space-grotesk);
+  --mono-font-family: var(--font-jetbrains-mono);
 }

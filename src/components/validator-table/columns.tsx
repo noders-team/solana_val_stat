@@ -103,7 +103,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
       v.estimatedAPY === null ? (
         <Dash v={v} />
       ) : (
-        <span className={cn("font-medium", toneTextClass(apyTone(v.estimatedAPY)), dim(v))}>{v.estimatedAPY.toFixed(2)}%</span>
+        <span className={cn("subtitle-2", toneTextClass(apyTone(v.estimatedAPY)), dim(v))}>{v.estimatedAPY.toFixed(2)}%</span>
       ),
     meta: { width: 128, align: "right", hideBelow: "sm" },
   };
@@ -151,7 +151,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
       header: "Comm.",
       enableSorting: true,
       cell: ({ row: { original: v } }) => (
-        <span className={cn("font-medium", toneTextClass(commissionTone(v.commission)), dim(v))}>{v.commission}%</span>
+        <span className={cn("subtitle-2", toneTextClass(commissionTone(v.commission)), dim(v))}>{v.commission}%</span>
       ),
       meta: { width: 118, align: "right", hideBelow: "sm" },
     },
@@ -164,7 +164,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
       sortUndefined: "last",
       cell: ({ row: { original: v } }) => {
         if (v.tvcPercent !== null) {
-          return <span className={cn("font-medium", toneTextClass(tvcTone(v.tvcPercent)), dim(v))}>{v.tvcPercent.toFixed(1)}%</span>;
+          return <span className={cn("subtitle-2", toneTextClass(tvcTone(v.tvcPercent)), dim(v))}>{v.tvcPercent.toFixed(1)}%</span>;
         }
         if (!weighted) return <Dash v={v} />;
         return (

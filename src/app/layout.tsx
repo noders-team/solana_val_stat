@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 import SiteShell from "@/components/SiteShell";
 
+// The kit fonts: Inter (body) and Space Grotesk (headlines) of the Solana theme, and JetBrains Mono (code-text, font-mono).
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://solstat.noders.services"),
@@ -39,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-network="solana" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" data-network="solana" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen bg-background font-body text-foreground antialiased">
         <Providers>
           <SiteShell>{children}</SiteShell>

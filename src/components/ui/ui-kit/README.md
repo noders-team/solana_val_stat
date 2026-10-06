@@ -2,6 +2,7 @@
 
 The shadcn CLI installed these files from the `@noders` registry. Do not change them by hand.
 
-- Source: noders/ui-kit, branch `feat/dashboard-parts`, commit `62b0120` (2026-10-06). The branch starts from `feat/network-switcher`, which starts from `feat/charts`. It has stage 6a (LineChart, ChartContainer, ChartTooltip, chart-scale), the DataTable sticky header, the NetworkSwitcher chain look with `DropdownMenuArrow`, the StatCard `icon`, and DashboardList, which are not on `main` of the kit yet.
-- Update: `npx shadcn@latest add @noders/<item> --overwrite` with `GITHUB_TOKEN` set (see `components.json`). Until the kit branches merge, an update from GitHub `main` removes the charts, the sticky header, the chain look of the NetworkSwitcher, the StatCard icon, and DashboardList.
+- Source: noders/ui-kit, branch `feature/charts-and-dashboard-parts` (noders-team/ui-kit#1), commit `c5d72bc` (2026-10-06). It has stage 6a (LineChart, ChartContainer, ChartTooltip, chart-scale), the DataTable sticky header, the NetworkSwitcher chain look with `DropdownMenuArrow`, the StatCard `icon`, DashboardList, and the super-app typography (`body-lg`, `body-article`, `body-xs`, `table-link`, `table-header`, `chip-text`, `code-text`, `gradient-text`, the JetBrains Mono font token, and the opt-in `styles/typography-base.css`), which are not on `main` of the kit yet.
+- Update: `npx shadcn@latest add @noders/<item> --overwrite` with `GITHUB_TOKEN` set (see `components.json`). Until the kit PR merges, an update from GitHub `main` removes the parts and the typography above.
+- Fonts: `src/app/layout.tsx` loads Inter, Space Grotesk, and JetBrains Mono with `next/font`, and `src/app/globals.css` gives them to the kit (`--Body-font-family`, `--Headline-font-family`, `--mono-font-family`).
 - Kit gaps: local parts in `src/components/local-ui/` and `src/components/wallet/`.

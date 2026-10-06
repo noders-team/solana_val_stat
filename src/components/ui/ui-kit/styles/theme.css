@@ -109,6 +109,9 @@
   --shadow-base: var(--Shadow-base);
   --headline-font: var(--Headline-font-family), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --body-font: var(--Body-font-family), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* The super-app code font. The networks do not set it. An application that loads the font under another
+   * family name (for example with next/font) sets --mono-font-family. */
+  --mono-font: var(--mono-font-family, "JetBrains Mono"), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 @theme inline {
@@ -217,6 +220,7 @@
   --paint-disabled: var(--disabled);
   --font-headline: var(--headline-font);
   --font-body: var(--body-font);
+  --font-mono: var(--mono-font);
   --shadow-card: var(--shadow-base);
 }
 
@@ -399,4 +403,58 @@
   font-weight: 600;
   font-size: 12px;
   line-height: 16px;
+}
+/* More super-app styles: Bodytext-text-lg, -text-base-article, and -text-xs; Components-table-link,
+ * -table-header, and -chips. As above, they set no color: the super-app mixins set text-primary (body),
+ * text-link (table link), text-tertiary (table header), and text-secondary (chips). */
+@utility body-lg {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 32px;
+}
+@utility body-article {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 28px;
+}
+@utility body-xs {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 10px;
+  line-height: 12px;
+}
+@utility table-link {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 24px;
+}
+@utility table-header {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility chip-text {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+}
+/* The text of the super-app copy-code-block. */
+@utility code-text {
+  font-family: var(--mono-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The super-app gradient mixin: the promo gradient as the text fill. background-clip comes after the
+ * background shorthand, because the shorthand resets it. */
+@utility gradient-text {
+  background: var(--promo);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }

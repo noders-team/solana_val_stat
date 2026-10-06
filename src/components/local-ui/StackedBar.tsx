@@ -28,7 +28,8 @@ export default function StackedBar({ segments, formatValue = value => value.toFi
               </span>
             }
           >
-            {segment.detail != null && <span className="mr-3 font-normal text-subtle-foreground">{segment.detail}</span>}
+            {/* The kit value is body-sm-medium. The detail has the same size with the regular weight. */}
+            {segment.detail != null && <span className="mr-3 body-sm text-subtle-foreground">{segment.detail}</span>}
             {formatValue(segment.value)}%
           </DetailItem>
         ))}
