@@ -1,0 +1,108 @@
+/* Base theme: the light Noders values (layer 1, super-app names).
+ * The base values apply on :root and on every network container. :where() gives this rule
+ * zero specificity, so a network file overrides them under [data-network="<id>"], in any import order.
+ * A variable that a network file skips falls back to the base value, also in a nested container
+ * (for example a monad container inside <html data-network="canton">).
+ * [data-network="base"] lets a container force the base theme.
+ */
+:where(:root, [data-network]) {
+  color-scheme: light;
+  --Accent: #7A2BF9;
+  --Action-active: #7A2BF9;
+  --Action-disabled: #A3AAB8;
+  --Action-disabled-bg: #EFF1F5;
+  --Action-focus: #7A2BF9;
+  --Action-hover: #7A2BF9;
+  --Action-promo: linear-gradient(65deg, #AA4FFC 13.38%, #F35FBA 45.66%, #FD7C48 67.59%, #FFC717 93.1%);
+  --Action-table_row_hover: #F7F8FA;
+  --Background-body: #F3F3F8;
+  --Background-border: #D6D9E1;
+  --Background-hero-bg: #7A2BF9;
+  --Background-modal_bg: rgba(26, 31, 48, 0.8);
+  --Background-paper: #FFFFFF;
+  --Background-paper_accent: #E3D2FE;
+  --Background-paper_secondary: #F7F8FA;
+  --Body-font-family: Inter;
+  --Buttons-accent-content: #FFFFFF;
+  --Buttons-accent-fill-default: linear-gradient(65deg, #AA4FFC 13.38%, #F35FBA 45.66%, #FD7C48 67.59%, #FFC717 93.1%);
+  --Buttons-accent-fill-hover: linear-gradient(65deg, #9B2DFE 13.38%, #FF37B2 45.66%, #FF6829 67.59%, #FFC100 93.1%);
+  --Buttons-accent-fill-pressed: linear-gradient(65deg, #9B2DFE 13.38%, #FF37B2 45.66%, #FF6829 67.59%, #FFC100 93.1%);
+  --Buttons-filled-content: #7A2BF9;
+  --Buttons-filled-content-hover: #FFFFFF;
+  --Buttons-filled-fill-default: #E3D2FE;
+  --Buttons-filled-fill-hover: #7A2BF9;
+  --Buttons-filled-fill-pressed: #8C47FA;
+  --Buttons-primary-content: #FFFFFF;
+  --Buttons-primary-fill-default: #7A2BF9;
+  --Buttons-primary-fill-hover: linear-gradient(65deg, #AA4FFC 13.38%, #F35FBA 45.66%, #FD7C48 67.59%, #FFC717 93.1%);
+  --Buttons-primary-fill-pressed: linear-gradient(65deg, #9B2DFE 13.38%, #FF37B2 45.66%, #FF6829 67.59%, #FFC100 93.1%);
+  --Buttons-secondary-border-default: #7A2BF9;
+  --Buttons-secondary-content: #7A2BF9;
+  --Buttons-secondary-fill-default: #FFFFFF;
+  --Buttons-secondary-fill-hover: #F5EEFF;
+  --Buttons-secondary-fill-pressed: #E3D2FE;
+  --Buttons-tertiary-border-default: #D6D9E1;
+  --Buttons-tertiary-content: #1A1F30;
+  --Buttons-tertiary-content-hover: #7A2BF9;
+  --Buttons-tertiary-fill-default: #FFFFFF;
+  --Buttons-tertiary-fill-hover: #F5EEFF;
+  --Buttons-tertiary-fill-pressed: #E3D2FE;
+  --Components-chart_base: #7A2BF9;
+  --Components-chart_gradient: linear-gradient(176deg, rgba(122, 43, 249, 0.5) 31.79%, rgba(122, 43, 249, 0) 93.31%);
+  --Components-controls_primary: #EFF1F5;
+  --Components-controls_secondary: #C1C6D0;
+  --Components-divider: #C1C6D0;
+  --Components-hero_content: #FFFFFF;
+  --Components-tooltip_bg: #151825;
+  --Components-tooltip_content: #FFFFFF;
+  --Headline-font-family: Inter;
+  --Icons-inverse: #FFFFFF;
+  --Icons-primary: #7A2BF9;
+  --Icons-secondary: #707B8F;
+  --Neutral-100: #F7F8FA;
+  --Neutral-200: #EFF1F5;
+  --Neutral-300: #D6D9E1;
+  --Neutral-400: #C1C6D0;
+  --Neutral-500: #A3AAB8;
+  --Neutral-600: #8A93A3;
+  --Neutral-700: #707B8F;
+  --Neutral-D_Grey: #4D4D4D;
+  --Primary_Neutral-100: #F5EEFF;
+  --Primary_Neutral-200: #E3D2FE;
+  --Primary_Neutral-300: #C09AFC;
+  --Primary_Neutral-400: color-mix(in oklab, #8C47FA 70%, white);
+  --Primary_Neutral-500: color-mix(in oklab, #8C47FA 80%, white);
+  --Primary_Neutral-600: color-mix(in oklab, #8C47FA 90%, white);
+  --Primary_Neutral-700: #8C47FA;
+  --Shadow-base: 0px 8px 40px 0px rgba(40, 4, 99, 0.08);
+  --Status-abstain_border: #DEE1E7;
+  --Status-abstain_content: #8A93A3;
+  --Status-abstain_fill: #F7F8FA;
+  --Status-error_border: #FFC9C9;
+  --Status-error_content: #FF0000;
+  --Status-error_fill: #FFE6E6;
+  --Status-info_border: #CCE0FF;
+  --Status-info_content: #0066FF;
+  --Status-info_fill: #E6F0FF;
+  --Status-no_border: #FEDCD4;
+  --Status-no_content: #FC5939;
+  --Status-no_fill: #FFEEEA;
+  --Status-success_border: #CBF2E3;
+  --Status-success_content: #09C37C;
+  --Status-success_fill: #E7F9F2;
+  --Status-veto_border: #F1CECE;
+  --Status-veto_content: #B70808;
+  --Status-veto_fill: #F8E7E7;
+  --Status-voting_border: #E3D2FE;
+  --Status-voting_content: #7A2BF9;
+  --Status-voting_fill: #F5EEFF;
+  --Status-warning_border: #FFE8CC;
+  --Status-warning_content: #FF8A00;
+  --Status-warning_fill: #FFF4E6;
+  --Text-link: #7A2BF9;
+  --Text-link-pressed: color-mix(in oklab, #7A2BF9 85%, black);
+  --Text-primary: #1A1F30;
+  --Text-primary-inverse: #FFFFFF;
+  --Text-secondary: #616572;
+  --Text-tertiary: #90949D;
+}

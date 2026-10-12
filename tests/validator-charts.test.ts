@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchPerformance } from "@/components/ValidatorCharts";
-import { bestIntervalCredits } from "@/lib/tvc-batches";
+import { batchPerformance, bestIntervalCredits } from "@/lib/tvc-batches";
 
 describe("interval TVC chart", () => {
   it("compares interval increments, not cumulative counters", () => {

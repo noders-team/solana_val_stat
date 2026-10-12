@@ -3,6 +3,8 @@
 import { Suspense, type ReactNode } from "react";
 import { NetworkProvider } from "@/context/NetworkContext";
 import { SolanaWalletProvider } from "@/context/WalletContext";
+import { TooltipProvider } from "@/components/ui/ui-kit/components/tooltip";
+import { Toaster } from "@/components/ui/ui-kit/components/toast";
 
 export default function Providers({ children }: { children: ReactNode }) {
   // Client-side URL hooks (usePathname in NetworkProvider, wallet adapter
@@ -10,7 +12,12 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={null}>
       <NetworkProvider>
-        <SolanaWalletProvider>{children}</SolanaWalletProvider>
+        <SolanaWalletProvider>
+          <TooltipProvider>
+            {children}
+            <Toaster />
+          </TooltipProvider>
+        </SolanaWalletProvider>
       </NetworkProvider>
     </Suspense>
   );

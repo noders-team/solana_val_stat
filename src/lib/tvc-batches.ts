@@ -12,3 +12,15 @@ export function bestIntervalCredits(
   }
   return best > 0 ? best : null;
 }
+
+export type Batch = { timestamp: number; credits: number; maxCredits: number; bestIntervalCredits?: number | null };
+
+export function batchPerformance(batches: Batch[]) {
+  return batches.slice(1).map((batch, index) => {
+    const previous = batches[index];
+    const earned = batch.credits - previous.credits;
+    const reference = batch.bestIntervalCredits ?? 0;
+    const valid = Number.isFinite(earned) && Number.isFinite(reference) && earned >= 0 && reference > 0 && earned <= reference && batch.timestamp > previous.timestamp;
+    return { timestamp: batch.timestamp, earned, reference, percent: valid ? earned / reference * 100 : null };
+  });
+}

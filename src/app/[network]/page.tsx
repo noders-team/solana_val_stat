@@ -16,8 +16,8 @@ export async function generateMetadata({
   if (!isValidNetwork(network)) return {};
   const label = NETWORKS[network].label;
   return {
-    title: `Solana ${label} Validators — NODERS`,
-    description: `Real-time Solana ${label} validator statistics: TVC%, skip rate, APY, stake distribution and more.`,
+    title: `Solana ${label} Dashboard — NODERS`,
+    description: `Solana ${label} network dashboard: epoch, stake, skip rate, decentralization, top validators and distributions.`,
   };
 }
 

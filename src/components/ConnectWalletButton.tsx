@@ -1,11 +1,28 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useWallet, useConnection } from "@solana/wallet-adapter-react";
+import { useState, useEffect, useCallback, type ComponentProps } from "react";
+import Link from "next/link";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { useNetwork } from "@/context/NetworkContext";
-import type { ValidatorData } from "@/lib/types";
-import ValidatorAvatar from "./ValidatorAvatar";
+import { useValidators } from "@/hooks/useValidators";
+import { truncateKey } from "@/lib/ui-format";
+import { Button } from "@/components/ui/ui-kit/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/ui-kit/components/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/ui-kit/components/dropdown-menu";
+import { AddressDisplay } from "@/components/ui/ui-kit/components/address-display";
+import { toast } from "@/components/ui/ui-kit/components/toast";
+import { cn } from "@/components/ui/ui-kit/lib/utils";
+import ValidatorAvatar from "@/components/ValidatorAvatar";
+import WalletPicker from "@/components/wallet/WalletPicker";
 
 interface StakeAccountInfo {
   pubkey: string;
@@ -14,36 +31,64 @@ interface StakeAccountInfo {
   status: "active" | "activating" | "deactivating" | "inactive";
 }
 
-interface Props {
-  validators?: ValidatorData[];
-  onSelectValidator?: (votePubkey: string) => void;
-}
-
 const NODERS_NAME = "NODERS";
 
-export default function ConnectWalletButton({ validators, onSelectValidator }: Props) {
-  const { select, wallets, publicKey, disconnect, connected, connecting } =
-    useWallet();
-  const { connection } = useConnection();
+const STATUS_DOT: Record<StakeAccountInfo["status"], string> = {
+  active: "bg-status-success",
+  activating: "bg-status-warning",
+  deactivating: "bg-status-no",
+  inactive: "bg-neutral-500",
+};
+
+const STATUS_TEXT: Record<StakeAccountInfo["status"], string> = {
+  active: "text-status-success",
+  activating: "text-status-warning",
+  deactivating: "text-status-no",
+  inactive: "text-subtle-foreground",
+};
+
+/** One stake account row: the status dot, the validator name, the SOL amount, and the status text. */
+export function StakeAccountRow({ account, name }: { account: StakeAccountInfo; name: string }) {
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-2">
+        <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[account.status])} />
+        <span className="body-sm truncate text-foreground">{name}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="body-sm-medium text-foreground">{(account.lamports / LAMPORTS_PER_SOL).toFixed(2)} SOL</span>
+        <span className={cn("caption uppercase", STATUS_TEXT[account.status])}>{account.status}</span>
+      </span>
+    </li>
+  );
+}
+
+/** The connected trigger: the success dot as the button icon, the short address, and the balance (hidden on phones; the menu has it). */
+export function WalletTrigger({ addr, balance, ...props }: { addr: string; balance: number | null } & Omit<ComponentProps<typeof Button>, "children" | "startIcon">) {
+  return (
+    <Button
+      variant="tertiary"
+      startIcon={<span className="size-2 rounded-full bg-status-success" />}
+      {...props}
+    >
+      <span className="flex items-center gap-2">
+        <span>{truncateKey(addr)}</span>
+        {balance !== null && <span className="hidden text-subtle-foreground sm:inline">{balance.toFixed(4)} SOL</span>}
+      </span>
+    </Button>
+  );
+}
+
+export default function ConnectWalletButton() {
+  const { publicKey, disconnect, connected, connecting } = useWallet();
   const { network } = useNetwork();
+  const { data } = useValidators(network, { enabled: connected });
+  const validators = data?.validators;
 
   const [balance, setBalance] = useState<number | null>(null);
   const [stakeAccounts, setStakeAccounts] = useState<StakeAccountInfo[]>([]);
-  const [stakesLoading, setStakesLoading] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Fetch wallet data via server-side API (avoids CORS blocks on public RPCs)
   const fetchWalletData = useCallback(async () => {
@@ -53,13 +98,11 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
       return;
     }
     try {
-      const res = await fetch(
-        `/api/wallet?address=${publicKey.toBase58()}&network=${network}`,
-      );
+      const res = await fetch(`/api/wallet?address=${publicKey.toBase58()}&network=${network}`);
       if (!res.ok) throw new Error("API error");
-      const data = await res.json();
-      setBalance(data.balance ?? null);
-      setStakeAccounts(data.stakeAccounts ?? []);
+      const json = await res.json();
+      setBalance(json.balance ?? null);
+      setStakeAccounts(json.stakeAccounts ?? []);
     } catch {
       // keep previous values on error
     }
@@ -73,242 +116,103 @@ export default function ConnectWalletButton({ validators, onSelectValidator }: P
     return () => clearInterval(interval);
   }, [publicKey, fetchWalletData]);
 
-  // Also refresh when dropdown opens
+  // Also refresh when the menu opens
   useEffect(() => {
-    if (connected && dropdownOpen) {
-      fetchWalletData();
-    }
-  }, [connected, dropdownOpen, fetchWalletData]);
+    if (connected && menuOpen) fetchWalletData();
+  }, [connected, menuOpen, fetchWalletData]);
 
-  const addr = publicKey?.toBase58() ?? "";
-  const truncated = addr ? `${addr.slice(0, 4)}...${addr.slice(-4)}` : "";
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(addr);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  // Helper: find validator name by vote pubkey
-  const getValidatorName = (votePubkey: string): string => {
-    const v = validators?.find((val) => val.votePubkey === votePubkey);
-    return v?.name || `${votePubkey.slice(0, 6)}...${votePubkey.slice(-4)}`;
-  };
-
-  // Find NODERS validator
-  const nodersValidator = validators?.find(
-    (v) => v.name && v.name.toUpperCase().includes(NODERS_NAME),
-  );
-
-  // Total staked
-  const totalStaked = stakeAccounts.reduce((sum, s) => sum + s.lamports, 0) / LAMPORTS_PER_SOL;
-
-  // Check if already staking to NODERS
-  const stakingToNoders = nodersValidator
-    ? stakeAccounts.some((s) => s.votePubkey === nodersValidator.votePubkey)
-    : false;
-
-  const statusColors: Record<string, string> = {
-    active: "text-brand",
-    activating: "text-yellow-700",
-    deactivating: "text-orange-700",
-    inactive: "text-muted",
-  };
-
-  const statusDots: Record<string, string> = {
-    active: "bg-brand",
-    activating: "bg-yellow-400",
-    deactivating: "bg-orange-400",
-    inactive: "bg-line",
-  };
-
-  // Not connected — show wallet picker
   if (!connected) {
-    const seen = new Set<string>();
-    const installable = wallets.filter((w) => {
-      if (w.readyState !== "Installed" && w.readyState !== "Loadable") return false;
-      if (seen.has(w.adapter.name)) return false;
-      seen.add(w.adapter.name);
-      return true;
-    });
-
     return (
-      <div className="relative" ref={ref}>
-        <button
-          onClick={() => setDropdownOpen((o) => !o)}
-          disabled={connecting}
-          className="px-4 py-2 text-sm bg-surface border border-brand/40 rounded-lg text-brand hover:bg-brand/10 transition-colors disabled:opacity-50"
-        >
-          {connecting ? "Connecting..." : "Connect Wallet"}
-        </button>
-
-        {dropdownOpen && (
-          <div className="absolute right-0 mt-2 w-56 bg-surface border border-line rounded-xl shadow-xl z-50 overflow-hidden">
-            {installable.length === 0 && (
-              <div className="px-4 py-3 text-xs text-muted">
-                No wallets found.{" "}
-                <a
-                  href="https://phantom.app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand hover:underline"
-                >
-                  Install Phantom
-                </a>
-              </div>
-            )}
-            {installable.map((w) => (
-              <button
-                key={w.adapter.name}
-                onClick={() => {
-                  select(w.adapter.name);
-                  setDropdownOpen(false);
-                }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-ink hover:bg-canvas transition-colors"
-              >
-                {w.adapter.icon && (
-                  <img
-                    src={w.adapter.icon}
-                    alt={w.adapter.name}
-                    className="w-5 h-5"
-                  />
-                )}
-                {w.adapter.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="accent" loading={connecting} loadingLabel="Connecting…">
+            Connect wallet
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent aria-label="Choose a wallet" className="w-64">
+          <WalletPicker onSelected={() => setPickerOpen(false)} />
+        </PopoverContent>
+      </Popover>
     );
   }
 
-  // Connected
+  const addr = publicKey?.toBase58() ?? "";
+
+  const getValidatorName = (votePubkey: string): string => {
+    const v = validators?.find((val) => val.votePubkey === votePubkey);
+    return v?.name || truncateKey(votePubkey, 6, 4);
+  };
+
+  const nodersValidator = validators?.find((v) => v.name && v.name.toUpperCase().includes(NODERS_NAME));
+  const totalStaked = stakeAccounts.reduce((sum, s) => sum + s.lamports, 0) / LAMPORTS_PER_SOL;
+  const stakingToNoders = nodersValidator ? stakeAccounts.some((s) => s.votePubkey === nodersValidator.votePubkey) : false;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(addr);
+      toast.success("Address copied");
+    } catch {
+      toast.error("Could not copy the address");
+    }
+  };
+
   return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setDropdownOpen((o) => !o)}
-        className="flex items-center gap-2 px-3 py-2 text-sm bg-surface border border-line rounded-lg hover:border-brand/50 transition-colors"
-      >
-        <span className="w-2 h-2 rounded-full bg-brand" />
-        <span className="text-ink font-mono text-xs">{truncated}</span>
-        {balance !== null && (
-          <span className="text-brand text-xs font-mono">
-            {balance.toFixed(2)} SOL
-          </span>
-        )}
-      </button>
-
-      {dropdownOpen && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-surface border border-line rounded-xl shadow-xl z-50 overflow-hidden">
-          {/* Balance section */}
-          <div className="px-4 pt-4 pb-3 border-b border-line">
-            <div className="text-muted text-[11px] uppercase tracking-wider mb-1">
-              Wallet Balance
-            </div>
-            <div className="text-ink text-lg font-mono font-semibold">
-              {balance !== null ? `${balance.toFixed(4)} SOL` : "..."}
-            </div>
-            <div className="text-muted text-[10px] font-mono mt-0.5 break-all">
-              {addr}
-            </div>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenuTrigger asChild>
+        <WalletTrigger addr={addr} balance={balance} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-80 max-w-[calc(100vw-2rem)]">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Wallet balance</DropdownMenuLabel>
+          <div className="flex flex-col gap-1 px-3 pb-2">
+            <div className="headline-5 text-foreground">{balance !== null ? `${balance.toFixed(4)} SOL` : "…"}</div>
+            <AddressDisplay value={addr} truncate={false} />
           </div>
-
-          {/* Active Stakes */}
-          <div className="px-4 py-3 border-b border-line">
-            <div className="text-muted text-[11px] uppercase tracking-wider mb-2">
-              Active Stakes {stakeAccounts.length > 0 && (
-                <span className="text-muted">
-                  ({totalStaked.toFixed(2)} SOL total)
-                </span>
-              )}
-            </div>
-            {stakesLoading ? (
-              <div className="text-muted text-xs py-1">Loading stakes...</div>
-            ) : stakeAccounts.length === 0 ? (
-              <div className="text-muted text-xs py-1">No active stake accounts</div>
-            ) : (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                {stakeAccounts.map((s) => (
-                  <div
-                    key={s.pubkey}
-                    className="flex items-center justify-between bg-canvas rounded-lg px-3 py-2 group"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${statusDots[s.status]}`} />
-                      <span className="text-ink text-xs truncate max-w-[100px] sm:max-w-[140px]">
-                        {s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-ink text-xs font-mono">
-                        {(s.lamports / LAMPORTS_PER_SOL).toFixed(2)}
-                      </span>
-                      <span className={`text-[11px] uppercase ${statusColors[s.status]}`}>
-                        {s.status}
-                      </span>
-                    </div>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            Active stakes{stakeAccounts.length > 0 ? ` (${totalStaked.toFixed(2)} SOL total)` : ""}
+          </DropdownMenuLabel>
+          {stakeAccounts.length === 0 ? (
+            <p className="body-sm px-3 pb-2 text-muted-foreground">No active stake accounts</p>
+          ) : (
+            <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto px-3 pb-2">
+              {stakeAccounts.map((s) => (
+                <StakeAccountRow key={s.pubkey} account={s} name={s.votePubkey ? getValidatorName(s.votePubkey) : "No delegation"} />
+              ))}
+            </ul>
+          )}
+        </DropdownMenuGroup>
+        {nodersValidator && !stakingToNoders && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Recommended validator</DropdownMenuLabel>
+              <div className="flex items-center gap-2 px-3 pb-1">
+                <ValidatorAvatar url={nodersValidator.avatarUrl} name={nodersValidator.name || NODERS_NAME} size={28} />
+                <div className="min-w-0">
+                  <div className="body-sm-medium text-foreground">{nodersValidator.name}</div>
+                  <div className="caption text-subtle-foreground">
+                    {nodersValidator.commission}% comm.
+                    {nodersValidator.estimatedAPY !== null && <> · {nodersValidator.estimatedAPY.toFixed(2)}% APY</>}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recommended: NODERS */}
-          {nodersValidator && !stakingToNoders && (
-            <div className="px-4 py-3 border-b border-line">
-              <div className="text-muted text-[11px] uppercase tracking-wider mb-2">
-                Recommended Validator
-              </div>
-              <div
-                className="bg-brand/5 border border-brand/20 rounded-lg px-3 py-2.5 cursor-pointer hover:bg-brand/10 transition-colors"
-                onClick={() => {
-                  onSelectValidator?.(nodersValidator.votePubkey);
-                  setDropdownOpen(false);
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ValidatorAvatar url={nodersValidator.avatarUrl} name={nodersValidator.name || "NODERS"} size={28} />
-                    <div>
-                      <div className="text-brand text-xs font-medium">
-                        {nodersValidator.name}
-                      </div>
-                      <div className="text-muted text-[10px]">
-                        {nodersValidator.commission}% comm.
-                        {nodersValidator.estimatedAPY !== null && (
-                          <> · {nodersValidator.estimatedAPY.toFixed(2)}% APY</>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="text-brand text-[10px]">
-                    Stake &#x2197;
-                  </span>
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* Actions */}
-          <div>
-            <button
-              onClick={handleCopy}
-              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-ink hover:bg-canvas transition-colors"
-            >
-              {copied ? "Copied!" : "Copy Address"}
-            </button>
-            <button
-              onClick={() => {
-                disconnect();
-                setDropdownOpen(false);
-              }}
-              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-red-700 hover:bg-canvas transition-colors border-t border-line"
-            >
-              Disconnect
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+              <DropdownMenuItem asChild>
+                <Link href={`/${network}/validator/${nodersValidator.nodePubkey}`}>Stake with NODERS</Link>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={handleCopy}>Copy address</DropdownMenuItem>
+          <DropdownMenuItem className="text-status-error" onSelect={() => disconnect()}>
+            Disconnect
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

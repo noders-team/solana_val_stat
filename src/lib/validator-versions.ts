@@ -33,3 +33,12 @@ export function isValidatorVersionOutdated(version: string, references: string[]
   const reference = referenceVersionForClient(version, references);
   return reference !== null && compareValidatorVersions(version, reference) < 0;
 }
+
+/** A string key of the reference versions. A memo that depends on the key (not on the array) survives a poll that gives equal versions. */
+export function versionsKey(versions: string[]): string {
+  return versions.join(",");
+}
+
+export function versionsFromKey(key: string): string[] {
+  return key ? key.split(",") : [];
+}

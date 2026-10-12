@@ -1,0 +1,32 @@
+/* Opt-in: the super-app default text (src/app/_styles/typography.scss and resets.scss).
+ * An application imports this file after theme.css. The kit parts do not need it.
+ * The rules are in the base layer, so a class on the element (a utility) still wins.
+ * The super-app sets the 14 px size on html. Here it is on body: a size on html changes 1rem, and so all
+ * Tailwind spacing. The color comes from the application (for example text-foreground on body).
+ */
+@layer base {
+  body {
+    @apply body-default;
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  b {
+    font-weight: 500;
+  }
+  h1 {
+    @apply headline-1;
+  }
+  h2 {
+    @apply headline-2;
+  }
+  h3 {
+    @apply headline-3;
+  }
+  h4 {
+    @apply headline-4;
+  }
+  h5 {
+    @apply headline-5;
+  }
+}

@@ -1,0 +1,474 @@
+/* Layer 2: maps the super-app variables (layer 1) to shadcn and kit tokens.
+ * It is declared on :root and on [data-network], because a var() reference
+ * resolves on the element that declares it. A container with its own
+ * data-network value then resolves its own network values.
+ */
+:root, [data-network] {
+  --background: var(--Background-body);
+  --foreground: var(--Text-primary);
+  --card: var(--Background-paper);
+  --card-foreground: var(--Text-primary);
+  --popover: var(--Background-paper);
+  --popover-foreground: var(--Text-primary);
+  --primary: var(--Accent);
+  --primary-foreground: var(--Text-primary-inverse);
+  --secondary: var(--Background-paper_secondary);
+  --secondary-foreground: var(--Text-primary);
+  --muted: var(--Neutral-200);
+  --muted-foreground: var(--Text-secondary);
+  --accent: var(--Buttons-tertiary-fill-hover);
+  --accent-foreground: var(--Buttons-tertiary-content-hover);
+  --destructive: var(--Status-error_content);
+  --border: var(--Background-border);
+  --input: var(--Components-controls_secondary);
+  --ring: var(--Action-focus);
+  --chart-1: var(--Components-chart_base);
+  --subtle-foreground: var(--Text-tertiary);
+  --link: var(--Text-link);
+  --link-pressed: var(--Text-link-pressed);
+  --active: var(--Action-active);
+  --row-hover: var(--Action-table_row_hover);
+  --disabled: var(--Action-disabled-bg);
+  --disabled-foreground: var(--Action-disabled);
+  --control: var(--Components-controls_primary);
+  --control-secondary: var(--Components-controls_secondary);
+  --divider: var(--Components-divider);
+  --tooltip: var(--Components-tooltip_bg);
+  --tooltip-foreground: var(--Components-tooltip_content);
+  --hero: var(--Background-hero-bg);
+  --hero-foreground: var(--Components-hero_content);
+  --paper-accent: var(--Background-paper_accent);
+  --overlay: var(--Background-modal_bg);
+  --icon: var(--Icons-primary);
+  --icon-muted: var(--Icons-secondary);
+  --icon-inverse: var(--Icons-inverse);
+  --neutral-100: var(--Neutral-100);
+  --neutral-200: var(--Neutral-200);
+  --neutral-300: var(--Neutral-300);
+  --neutral-400: var(--Neutral-400);
+  --neutral-500: var(--Neutral-500);
+  --neutral-600: var(--Neutral-600);
+  --neutral-700: var(--Neutral-700);
+  --brand-100: var(--Primary_Neutral-100);
+  --brand-200: var(--Primary_Neutral-200);
+  --brand-300: var(--Primary_Neutral-300);
+  --brand-400: var(--Primary_Neutral-400);
+  --brand-500: var(--Primary_Neutral-500);
+  --brand-600: var(--Primary_Neutral-600);
+  --brand-700: var(--Primary_Neutral-700);
+  --status-success: var(--Status-success_content);
+  --status-success-fill: var(--Status-success_fill);
+  --status-success-border: var(--Status-success_border);
+  --status-error: var(--Status-error_content);
+  --status-error-fill: var(--Status-error_fill);
+  --status-error-border: var(--Status-error_border);
+  --status-warning: var(--Status-warning_content);
+  --status-warning-fill: var(--Status-warning_fill);
+  --status-warning-border: var(--Status-warning_border);
+  --status-info: var(--Status-info_content);
+  --status-info-fill: var(--Status-info_fill);
+  --status-info-border: var(--Status-info_border);
+  --status-voting: var(--Status-voting_content);
+  --status-voting-fill: var(--Status-voting_fill);
+  --status-voting-border: var(--Status-voting_border);
+  --status-abstain: var(--Status-abstain_content);
+  --status-abstain-fill: var(--Status-abstain_fill);
+  --status-abstain-border: var(--Status-abstain_border);
+  --status-no: var(--Status-no_content);
+  --status-no-fill: var(--Status-no_fill);
+  --status-no-border: var(--Status-no_border);
+  --status-veto: var(--Status-veto_content);
+  --status-veto-fill: var(--Status-veto_fill);
+  --status-veto-border: var(--Status-veto_border);
+  --button-primary-content: var(--Buttons-primary-content);
+  --button-secondary-content: var(--Buttons-secondary-content);
+  --button-secondary-border: var(--Buttons-secondary-border-default);
+  --button-tertiary-content: var(--Buttons-tertiary-content);
+  --button-tertiary-content-hover: var(--Buttons-tertiary-content-hover);
+  --button-tertiary-border: var(--Buttons-tertiary-border-default);
+  --button-accent-content: var(--Buttons-accent-content);
+  --button-filled-content: var(--Buttons-filled-content);
+  --button-filled-content-hover: var(--Buttons-filled-content-hover);
+  --button-primary-fill: var(--Buttons-primary-fill-default);
+  --button-primary-fill-hover: var(--Buttons-primary-fill-hover);
+  --button-primary-fill-pressed: var(--Buttons-primary-fill-pressed);
+  --button-secondary-fill: var(--Buttons-secondary-fill-default);
+  --button-secondary-fill-hover: var(--Buttons-secondary-fill-hover);
+  --button-secondary-fill-pressed: var(--Buttons-secondary-fill-pressed);
+  --button-tertiary-fill: var(--Buttons-tertiary-fill-default);
+  --button-tertiary-fill-hover: var(--Buttons-tertiary-fill-hover);
+  --button-tertiary-fill-pressed: var(--Buttons-tertiary-fill-pressed);
+  --button-accent-fill: var(--Buttons-accent-fill-default);
+  --button-accent-fill-hover: var(--Buttons-accent-fill-hover);
+  --button-accent-fill-pressed: var(--Buttons-accent-fill-pressed);
+  --button-filled-fill: var(--Buttons-filled-fill-default);
+  --button-filled-fill-hover: var(--Buttons-filled-fill-hover);
+  --button-filled-fill-pressed: var(--Buttons-filled-fill-pressed);
+  --promo: var(--Action-promo);
+  --chart-gradient: var(--Components-chart_gradient);
+  --shadow-base: var(--Shadow-base);
+  --headline-font: var(--Headline-font-family), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --body-font: var(--Body-font-family), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* The super-app code font. The networks do not set it. An application that loads the font under another
+   * family name (for example with next/font) sets --mono-font-family. */
+  --mono-font: var(--mono-font-family, "JetBrains Mono"), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-link: var(--link);
+  --color-link-pressed: var(--link-pressed);
+  --color-active: var(--active);
+  --color-row-hover: var(--row-hover);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-control: var(--control);
+  --color-control-secondary: var(--control-secondary);
+  --color-divider: var(--divider);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-paper-accent: var(--paper-accent);
+  --color-overlay: var(--overlay);
+  --color-icon: var(--icon);
+  --color-icon-muted: var(--icon-muted);
+  --color-icon-inverse: var(--icon-inverse);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-status-success: var(--status-success);
+  --color-status-success-fill: var(--status-success-fill);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-error: var(--status-error);
+  --color-status-error-fill: var(--status-error-fill);
+  --color-status-error-border: var(--status-error-border);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-fill: var(--status-warning-fill);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-info: var(--status-info);
+  --color-status-info-fill: var(--status-info-fill);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-voting: var(--status-voting);
+  --color-status-voting-fill: var(--status-voting-fill);
+  --color-status-voting-border: var(--status-voting-border);
+  --color-status-abstain: var(--status-abstain);
+  --color-status-abstain-fill: var(--status-abstain-fill);
+  --color-status-abstain-border: var(--status-abstain-border);
+  --color-status-no: var(--status-no);
+  --color-status-no-fill: var(--status-no-fill);
+  --color-status-no-border: var(--status-no-border);
+  --color-status-veto: var(--status-veto);
+  --color-status-veto-fill: var(--status-veto-fill);
+  --color-status-veto-border: var(--status-veto-border);
+  --color-button-primary-content: var(--button-primary-content);
+  --color-button-secondary-content: var(--button-secondary-content);
+  --color-button-secondary-border: var(--button-secondary-border);
+  --color-button-tertiary-content: var(--button-tertiary-content);
+  --color-button-tertiary-content-hover: var(--button-tertiary-content-hover);
+  --color-button-tertiary-border: var(--button-tertiary-border);
+  --color-button-accent-content: var(--button-accent-content);
+  --color-button-filled-content: var(--button-filled-content);
+  --color-button-filled-content-hover: var(--button-filled-content-hover);
+  --paint-button-primary: var(--button-primary-fill);
+  --paint-button-primary-hover: var(--button-primary-fill-hover);
+  --paint-button-primary-pressed: var(--button-primary-fill-pressed);
+  --paint-button-secondary: var(--button-secondary-fill);
+  --paint-button-secondary-hover: var(--button-secondary-fill-hover);
+  --paint-button-secondary-pressed: var(--button-secondary-fill-pressed);
+  --paint-button-tertiary: var(--button-tertiary-fill);
+  --paint-button-tertiary-hover: var(--button-tertiary-fill-hover);
+  --paint-button-tertiary-pressed: var(--button-tertiary-fill-pressed);
+  --paint-button-accent: var(--button-accent-fill);
+  --paint-button-accent-hover: var(--button-accent-fill-hover);
+  --paint-button-accent-pressed: var(--button-accent-fill-pressed);
+  --paint-button-filled: var(--button-filled-fill);
+  --paint-button-filled-hover: var(--button-filled-fill-hover);
+  --paint-button-filled-pressed: var(--button-filled-fill-pressed);
+  --paint-promo: var(--promo);
+  --paint-chart: var(--chart-gradient);
+  --paint-disabled: var(--disabled);
+  --font-headline: var(--headline-font);
+  --font-body: var(--body-font);
+  --font-mono: var(--mono-font);
+  --shadow-card: var(--shadow-base);
+}
+
+/* Fixed values from the super-app SCSS. They are the same for all networks. */
+@theme {
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-lift: 0 8px 40px 0 rgb(40 4 99 / 0.08);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease-out;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+  --animate-zoom-in: zoom-in 150ms ease-out;
+  --animate-pop-in: pop-in 150ms ease-out;
+  --animate-pop-out: pop-out 150ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 150ms ease-out;
+  --animate-overlay-in: fade-in 300ms ease-out;
+  --animate-overlay-out: fade-out 300ms ease-out;
+  --animate-sheet-in: sheet-in 300ms ease-out;
+  --animate-sheet-out: sheet-out 300ms ease-out;
+  --animate-spinner: spinner 1s linear infinite;
+  --animate-spinner-slow: spinner 3s linear infinite;
+  --animate-accordion-down: accordion-down 300ms ease-out;
+  --animate-accordion-up: accordion-up 300ms ease-out;
+  @keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+  }
+  @keyframes zoom-in {
+    from { opacity: 0; transform: scale(0.1); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  /* Floating parts start 6 px nearer to their trigger. The part sets --pop-x and --pop-y from data-side. */
+  @keyframes pop-in {
+    from { opacity: 0; transform: translate(var(--pop-x, 0), var(--pop-y, 0)); }
+  }
+  @keyframes pop-out {
+    to { opacity: 0; transform: translate(var(--pop-x, 0), var(--pop-y, 0)); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes fade-out {
+    to { opacity: 0; }
+  }
+  /* A sheet sets --sheet-x or --sheet-y to the side that it comes from. */
+  @keyframes sheet-in {
+    from { transform: translate(var(--sheet-x, 0), var(--sheet-y, 0)); }
+  }
+  @keyframes sheet-out {
+    to { transform: translate(var(--sheet-x, 0), var(--sheet-y, 0)); }
+  }
+  @keyframes spinner {
+    to { transform: rotate(360deg); }
+  }
+  /* Radix sets --radix-accordion-content-height on the accordion content. */
+  @keyframes accordion-down {
+    from { height: 0; opacity: 0; }
+    to { height: var(--radix-accordion-content-height); opacity: 1; }
+  }
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); opacity: 1; }
+    to { height: 0; opacity: 0; }
+  }
+}
+
+/* Kit parts use border-box sizing, as with Tailwind preflight. :where() keeps zero
+ * specificity, and only elements with data-slot change, so the rest of the
+ * application is not reset.
+ */
+@layer base {
+  :where([data-slot]) {
+    box-sizing: border-box;
+  }
+}
+
+/* Fill tokens that can be gradients. They set background, not background-color. */
+@utility paint-* {
+  background: --value(--paint-*);
+}
+
+@utility headline-1 {
+  font-family: var(--headline-font);
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 40px;
+  @media (width >= 48rem) { font-size: 40px; line-height: 48px; }
+}
+@utility headline-2 {
+  font-family: var(--headline-font);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 32px;
+  @media (width >= 48rem) { font-size: 32px; line-height: 40px; }
+}
+@utility headline-3 {
+  font-family: var(--headline-font);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 24px;
+  @media (width >= 48rem) { font-size: 24px; line-height: 24px; }
+}
+@utility headline-4 {
+  font-family: var(--headline-font);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 28px;
+  @media (width >= 48rem) { font-size: 20px; line-height: 28px; }
+}
+@utility headline-5 {
+  font-family: var(--headline-font);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+}
+@utility subtitle-1 {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 24px;
+}
+@utility subtitle-2 {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility body-base {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 24px;
+  @media (width >= 48rem) { font-size: 16px; line-height: 24px; }
+}
+@utility body-sm {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+  @media (width >= 48rem) { font-size: 14px; line-height: 24px; }
+}
+@utility body-sm-medium {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  @media (width >= 48rem) { font-size: 14px; line-height: 24px; }
+}
+@utility caption {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+}
+@utility overline-text {
+  font-family: var(--body-font);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+@utility button-lg {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.16px;
+}
+@utility button-md {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 24px;
+}
+@utility button-sm {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+}
+/* More super-app styles: Bodytext-text-lg, -text-base-article, and -text-xs; Components-table-link,
+ * -table-header, and -chips. As above, they set no color: the super-app mixins set text-primary (body),
+ * text-link (table link), text-tertiary (table header), and text-secondary (chips). */
+/* The super-app default text (%appDefaultFont on html): table cells, inputs, and other text with no mixin. */
+@utility body-default {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The super-app form label: the .label of sa-input, of the x-ui label, and of radio-buttons. */
+@utility label-text {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility body-lg {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 32px;
+}
+@utility body-article {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 28px;
+}
+@utility body-xs {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 10px;
+  line-height: 12px;
+}
+@utility table-link {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 24px;
+}
+@utility table-header {
+  font-family: var(--body-font);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility chip-text {
+  font-family: var(--body-font);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+}
+/* The text of the super-app copy-code-block. */
+@utility code-text {
+  font-family: var(--mono-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The super-app gradient mixin: the promo gradient as the text fill. background-clip comes after the
+ * background shorthand, because the shorthand resets it. */
+@utility gradient-text {
+  background: var(--promo);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

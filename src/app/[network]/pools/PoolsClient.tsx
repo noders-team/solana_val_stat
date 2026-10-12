@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Network } from "@/lib/networks";
 import type { PoolCatalogueEntry } from "@/lib/pools";
 import type { PoolVerdict } from "solana-pool-fit";
 import PoolCatalogueTable from "@/components/PoolCatalogueTable";
 import PoolVerdictTable from "@/components/PoolVerdictTable";
-import BrandLoader from "@/components/BrandLoader";
+import { Alert } from "@/components/ui/ui-kit/components/alert";
+import { Button } from "@/components/ui/ui-kit/components/button";
+import { Label } from "@/components/ui/ui-kit/components/label";
+import { PageHeader } from "@/components/ui/ui-kit/components/page-header";
+import { SearchInput } from "@/components/ui/ui-kit/components/search-input";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/ui-kit/components/segmented-control";
+import { Skeleton } from "@/components/ui/ui-kit/components/skeleton";
 import { useValidators } from "@/hooks/useValidators";
 import { findValidators } from "@/lib/validator-tools";
 
@@ -59,19 +65,10 @@ function useCatalogue(network: Network) {
 
 function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   return (
-    <div className="pool-mode-toggle" aria-label="Stake pool view">
-      {(["catalogue", "operator"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          aria-pressed={mode === m}
-          onClick={() => onChange(m)}
-          className="pool-mode-option"
-        >
-          {m === "catalogue" ? "Catalogue" : "Check a validator"}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl value={mode} onValueChange={(value) => onChange(value as Mode)} aria-label="Stake pool view">
+      <SegmentedControlItem value="catalogue">Catalogue</SegmentedControlItem>
+      <SegmentedControlItem value="operator">Check a validator</SegmentedControlItem>
+    </SegmentedControl>
   );
 }
 
@@ -86,18 +83,25 @@ function CatalogueSection({
   error: string | null;
   onRetry: () => void;
 }) {
-  if (loading) return <BrandLoader label="Loading stake pools…" />;
-  if (error) return <ErrorBox message={error} onRetry={onRetry} />;
+  if (loading) {
+    return (
+      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <span className="sr-only">Loading stake pools…</span>
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={320} shape="rect" />)}
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <Alert tone="error">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{error}</span>
+          <Button variant="tertiary" size="small" onClick={onRetry}>Try again</Button>
+        </div>
+      </Alert>
+    );
+  }
   return <PoolCatalogueTable catalogue={catalogue ?? []} />;
-}
-
-function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return (
-    <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6">
-      <p className="text-red-700 text-sm">{message}</p>
-      {onRetry && <button type="button" onClick={onRetry} className="text-red-700 text-sm underline mt-2">Try again</button>}
-    </div>
-  );
 }
 
 function OperatorForm({
@@ -106,40 +110,61 @@ function OperatorForm({
   onSubmit,
   loading,
   matches,
+  selectedVote,
   onSelect,
+  error,
 }: {
   voteInput: string;
   onVoteInputChange: (v: string) => void;
   onSubmit: () => void;
   loading: boolean;
   matches: { name: string | null; votePubkey: string; nodePubkey: string }[];
+  selectedVote: string;
   onSelect: (vote: string) => void;
+  error: string | null;
 }) {
+  const errorId = useId();
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
       }}
-      className="pool-operator-form"
+      className="flex max-w-2xl flex-col gap-3"
     >
-      <label htmlFor="pool-vote-account">Find by validator name, identity or vote account</label>
-      <input
-        id="pool-vote-account"
-        type="text"
-        autoComplete="off"
-        value={voteInput}
-        onChange={(e) => onVoteInputChange(e.target.value)}
-        placeholder="Search validators or paste a vote account"
-      />
-      {matches.length > 0 && <ul className="pool-operator-matches" aria-label="Matching validators">{matches.map((match) => <li key={match.votePubkey}><button type="button" onClick={() => onSelect(match.votePubkey)}><strong>{match.name || `${match.nodePubkey.slice(0, 8)}…`}</strong><small>{match.votePubkey}</small></button></li>)}</ul>}
-      <button
-        type="submit"
-        disabled={loading || voteInput.trim().length === 0}
-        className="pool-operator-submit"
-      >
-        {loading ? "Checking…" : "Check eligibility"}
-      </button>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="pool-vote-account">Find by validator name, identity or vote account</Label>
+        <SearchInput
+          id="pool-vote-account"
+          autoComplete="off"
+          value={voteInput}
+          onValueChange={onVoteInputChange}
+          placeholder="Search validators or paste a vote account"
+          clearLabel="Clear"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        {error && <p id={errorId} role="alert" className="m-0 caption text-status-error">{error}</p>}
+      </div>
+      {matches.length > 0 && (
+        <ul aria-label="Matching validators" className="m-0 flex list-none flex-col gap-2 p-0">
+          {matches.map((match) => (
+            <li key={match.votePubkey}>
+              <Button variant="tertiary" className="h-auto w-full justify-start text-left" aria-pressed={selectedVote === match.votePubkey} onClick={() => onSelect(match.votePubkey)}>
+                <span className="flex min-w-0 flex-col items-start">
+                  <strong className="body-sm-medium">{match.name || `${match.nodePubkey.slice(0, 8)}…`}</strong>
+                  <small className="caption font-mono text-subtle-foreground">{match.votePubkey}</small>
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <Button type="submit" variant="accent" disabled={voteInput.trim().length === 0} loading={loading} loadingLabel="Checking…">
+          Check eligibility
+        </Button>
+      </div>
     </form>
   );
 }
@@ -147,10 +172,10 @@ function OperatorForm({
 function OperatorResult({ result }: { result: VerdictResult | null }) {
   if (!result) return null;
   return (
-    <div>
-      <p className="text-muted text-xs mb-2">
+    <div className="flex flex-col gap-2">
+      <p className="m-0 caption text-muted-foreground">
         Epoch {result.epoch} — {result.verdicts.length} channels evaluated for{" "}
-        <span className="text-ink">{result.voteAccount}</span>
+        <span className="text-foreground">{result.voteAccount}</span>
       </p>
       <PoolVerdictTable verdicts={result.verdicts} />
     </div>
@@ -196,18 +221,19 @@ function OperatorSection({ network, initialVote }: { network: Network; initialVo
   const matches = selectedVote ? [] : findValidators(validators.data?.validators ?? [], voteInput).slice(0, 6);
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <OperatorForm
         voteInput={voteInput}
         onVoteInputChange={(value) => { setVoteInput(value); setSelectedVote(""); }}
         onSelect={(vote) => { setVoteInput(vote); setSelectedVote(vote); setError(null); }}
         matches={matches}
+        selectedVote={selectedVote}
         onSubmit={() => { void lookup(); }}
         loading={loading}
+        error={error}
       />
-      {validators.loading && <p className="text-muted text-sm mb-3" role="status">Loading validator names… You can still paste a vote account.</p>}
-      {validators.error && <p className="text-muted text-sm mb-3">Name search is unavailable. Paste a vote account to continue.</p>}
-      {error && <ErrorBox message={error} />}
+      {validators.loading && <p className="m-0 body-sm text-muted-foreground" role="status">Loading validator names… You can still paste a vote account.</p>}
+      {validators.error && <p className="m-0 body-sm text-muted-foreground">Name search is unavailable. Paste a vote account to continue.</p>}
       <OperatorResult result={result} />
     </div>
   );
@@ -218,15 +244,13 @@ export default function PoolsClient({ network, initialVote }: { network: Network
   const catalogueState = useCatalogue(network);
 
   return (
-    <main className={`site-page pools-page${mode === "catalogue" && catalogueState.loading ? " page-initial-loading" : ""}`}>
-      <div className="mb-6">
-        <h1 className="page-title">Stake pools</h1>
-        <p className="page-description">
-          Explore delegation programs, their published criteria and participating validators.
-        </p>
-      </div>
-
-      <ModeToggle mode={mode} onChange={setMode} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        className="pb-0"
+        title="Stake pools"
+        description="Explore delegation programs, their published criteria and participating validators."
+      />
+      <div><ModeToggle mode={mode} onChange={setMode} /></div>
 
       {mode === "catalogue" ? (
         <CatalogueSection
@@ -238,6 +262,6 @@ export default function PoolsClient({ network, initialVote }: { network: Network
       ) : (
         <OperatorSection network={network} initialVote={initialVote} />
       )}
-    </main>
+    </div>
   );
 }

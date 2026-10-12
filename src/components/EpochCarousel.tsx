@@ -1,6 +1,10 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/ui-kit/components/button";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/ui-kit/components/icons";
+import { StatCard } from "@/components/ui/ui-kit/components/stat-card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/ui-kit/components/tabs";
 import type { EpochValidatorHistoryEntry, TrilliumEpochReward, ValidatorData } from "@/lib/types";
 import { historicalEpochMetrics } from "@/lib/epoch-metrics";
 
@@ -11,6 +15,9 @@ export function selectEpochs(data: [number, number][], currentEpoch: number) {
 const format = (value: number | null | undefined, unit = "") =>
   value != null && Number.isFinite(value) ? `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${unit}` : "Not recorded";
 
+type Metric = { label: string; value: number | null | undefined; before?: number | null; unit: string; deltaUnit?: string };
+
+/** The metrics of the last 5 epochs. 1 tab for each epoch; the arrow buttons and the arrow keys move between them. */
 export default function EpochCarousel({ validator, currentEpoch, bestCredits, history = [], rewards = [], weightedCredits = false }: {
   validator: ValidatorData;
   currentEpoch: number;
@@ -21,11 +28,8 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
 }) {
   const { epochs, defaultEpoch } = selectEpochs(validator.epochCreditsHistory, currentEpoch);
   const [chosen, setChosen] = useState<number | undefined>();
-  const [navigation, setNavigation] = useState<"next" | "previous" | null>(null);
-  const uid = useId();
-  const touch = useRef<{ x: number; y: number } | null>(null);
   const epoch = epochs.some(([id]) => id === chosen) ? chosen! : defaultEpoch;
-  if (epoch === undefined) return <p className="text-sm text-muted">Epoch statistics are not available yet.</p>;
+  if (epoch === undefined) return <p className="m-0 body-sm text-subtle-foreground">Epoch statistics are not available yet.</p>;
   const index = epochs.findIndex(([id]) => id === epoch);
   const credits = epochs[index][1];
   const current = epoch === currentEpoch;
@@ -42,13 +46,8 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
   const reference = bestCredits[epoch];
   const tvc = weightedCredits ? (current ? validator.tvcPercent : null) : reference > 0 ? credits / reference * 100 : null;
   const previousTvc = !weightedCredits && previousCredits != null && bestCredits[epoch - 1] > 0 ? previousCredits / bestCredits[epoch - 1] * 100 : null;
-  const choose = (nextEpoch: number) => {
-    if (nextEpoch === epoch) return;
-    setNavigation(nextEpoch > epoch ? "next" : "previous");
-    setChosen(nextEpoch);
-  };
-  const move = (step: number) => choose(epochs[Math.max(0, Math.min(epochs.length - 1, index + step))][0]);
-  const metrics = [
+  const move = (step: number) => setChosen(epochs[Math.max(0, Math.min(epochs.length - 1, index + step))][0]);
+  const metrics: Metric[] = [
     { label: weightedCredits ? "Vote efficiency" : "TVC", value: tvc, before: previousTvc, unit: "%", deltaUnit: " pp" },
     { label: weightedCredits ? "Reward credits" : "Vote credits", value: credits, before: previousCredits, unit: "", deltaUnit: "" },
     ...(!weightedCredits ? [{ label: "Credits below network best", value: reference > 0 ? Math.max(0, reference - credits) : null, unit: "" }] : []),
@@ -61,31 +60,56 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
       { label: "MEV earned", value: reward.mev_earned, before: previousReward?.mev_earned, unit: " SOL", deltaUnit: " SOL" },
     ] : []),
   ];
-  return <div className="epoch-carousel" aria-roledescription="carousel" aria-label="Epoch statistics">
-    <div className="epoch-carousel-toolbar">
-      <span>{epochs.length} available epochs</span>
-      <div><button type="button" aria-label="Previous epoch" disabled={index === 0} onClick={() => move(-1)}>←</button><button type="button" aria-label="Next epoch" disabled={index === epochs.length - 1} onClick={() => move(1)}>→</button></div>
+  const delta = (metric: Metric) => {
+    if (current || metric.value == null || metric.before == null || !Number.isFinite(metric.value) || !Number.isFinite(metric.before)) return undefined;
+    const difference = metric.value - metric.before;
+    return `${difference > 0 ? "+" : ""}${format(difference, metric.deltaUnit)} vs E${epoch - 1}`;
+  };
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="caption text-subtle-foreground">{epochs.length} available epochs</span>
+        <div className="flex gap-2">
+          <Button variant="tertiary" size="icon-normal" aria-label="Previous epoch" disabled={index === 0} onClick={() => move(-1)}><ArrowLeftIcon /></Button>
+          <Button variant="tertiary" size="icon-normal" aria-label="Next epoch" disabled={index === epochs.length - 1} onClick={() => move(1)}><ArrowRightIcon /></Button>
+        </div>
+      </div>
+      <Tabs value={String(epoch)} onValueChange={value => setChosen(Number(value))}>
+        <TabsList aria-label="Epochs">
+          {epochs.map(([id]) => (
+            <TabsTrigger key={id} value={String(id)} className="flex-col items-start gap-0">
+              <span>E{id}</span>
+              <span className="caption text-subtle-foreground">{id === currentEpoch ? "In progress" : "Completed"}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {/* Radix renders an empty panel for each tab that is not selected, so each tab has its panel. */}
+        {epochs.map(([id]) => (
+          <TabsContent key={id} value={String(id)} className="flex flex-col gap-4 pb-0">
+            {id === epoch && (
+              <>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h3 className="m-0 headline-5 text-foreground">Epoch {epoch}</h3>
+                  <span className="caption text-subtle-foreground">{current ? "Live · totals still accumulating" : "Completed epoch"}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {metrics.map(metric => (
+                    <StatCard key={metric.label} label={metric.label} value={format(metric.value, metric.unit)} footer={delta(metric)} />
+                  ))}
+                </div>
+                <p className="m-0 caption text-subtle-foreground">
+                  {weightedCredits ? "Current vote efficiency compares reward credits per SOL; historical efficiency needs stake from the same epoch and is not available here." : "TVC compares vote credits with the network best for this epoch."}{" "}
+                  {reward ? <>Historical metrics and rewards: <a href="https://trillium.so" target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">Data: Trillium</a>.</> : "Reward data is unavailable for this epoch."}{" "}
+                  {!current && usedSnapshot && "Some metrics use a SolStat epoch snapshot."}{" "}
+                  {!current && missingHistory && "Unavailable metrics were not recorded for this epoch."}
+                </p>
+              </>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
+      <span className="sr-only" aria-live="polite">Selected epoch {epoch}</span>
     </div>
-    <div className="epoch-tabs" role="tablist" aria-label="Choose epoch">
-      {epochs.map(([id], i) => <button key={id} type="button" role="tab" id={`${uid}-tab-${id}`} aria-selected={epoch === id} aria-controls={`${uid}-panel`} tabIndex={epoch === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={event => {
-        const next = event.key === "ArrowRight" ? Math.min(epochs.length-1,i+1) : event.key === "ArrowLeft" ? Math.max(0,i-1) : event.key === "Home" ? 0 : event.key === "End" ? epochs.length-1 : null;
-        if (next !== null) { event.preventDefault(); choose(epochs[next][0]); (event.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus(); }
-      }}><strong>E{id}</strong><span>{id === currentEpoch ? "In progress" : "Completed"}</span></button>)}
-    </div>
-    <div key={epoch} className={`epoch-panel${navigation ? ` epoch-panel-enter-${navigation}` : ""}`} role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${epoch}`} tabIndex={0} onTouchStart={event => { touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={event => {
-      if (!touch.current) return;
-      const dx = event.changedTouches[0].clientX - touch.current.x;
-      const dy = event.changedTouches[0].clientY - touch.current.y;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
-      touch.current = null;
-    }} onTouchCancel={() => { touch.current = null; }}>
-      <div className="epoch-panel-heading"><h3>Epoch {epoch}</h3><span>{current ? "Live · totals still accumulating" : "Completed epoch"}</span></div>
-      <div className="epoch-panel-metrics">{metrics.map(metric => <div key={metric.label}>
-        <span>{metric.label}</span><strong>{format(metric.value, metric.unit)}</strong>
-        {!current && metric.value != null && metric.before != null && Number.isFinite(metric.value) && Number.isFinite(metric.before) && <small>{metric.value - metric.before > 0 ? "+" : ""}{format(metric.value - metric.before, metric.deltaUnit)} vs E{epoch-1}</small>}
-      </div>)}</div>
-      <p className="chart-caption">{weightedCredits ? "Current vote efficiency compares reward credits per SOL; historical efficiency needs stake from the same epoch and is not available here." : "TVC compares vote credits with the network best for this epoch."} {reward ? <>Historical metrics and rewards: <a href="https://trillium.so" target="_blank" rel="noopener noreferrer">Data: Trillium</a>.</> : "Reward data is unavailable for this epoch."} {!current && usedSnapshot && "Some metrics use a SolStat epoch snapshot."} {!current && missingHistory && "Unavailable metrics were not recorded for this epoch."}</p>
-    </div>
-    <span className="sr-only" aria-live="polite">Selected epoch {epoch}</span>
-  </div>;
+  );
 }
