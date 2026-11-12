@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadValidatorSnapshots } from "@/lib/db";
 import { isValidNetwork, type Network } from "@/lib/networks";
-import { postRpc } from "@/lib/rpc-fallback";
+import { postRpc, rpcFailureReason } from "@/lib/rpc-fallback";
 import { buildRpcDirectory, type RpcDirectoryNode } from "@/lib/rpc-directory";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     cache[network] = result;
     return NextResponse.json(result);
   } catch (error) {
-    console.error("RPC directory fetch failed:", error);
+    console.error(`RPC directory fetch failed: ${rpcFailureReason(error)}`);
     if (previous) return NextResponse.json({ ...previous, stale: true });
     return NextResponse.json({ error: "RPC directory is temporarily unavailable" }, { status: 502 });
   } finally {

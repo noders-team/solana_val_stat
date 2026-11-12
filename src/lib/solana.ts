@@ -371,7 +371,7 @@ async function refreshValidatorsData(network: Network): Promise<ValidatorsRespon
   try {
     return await fetchFromRpc(network);
   } catch (err) {
-    console.error(`[rpc] Failed to fetch from RPC for ${network}:`, err);
+    console.error(`[rpc] Failed to fetch from RPC for ${network}: ${rpcFailureReason(err)}`);
 
     // Return stale in-memory cache if available
     if (cached.data) {

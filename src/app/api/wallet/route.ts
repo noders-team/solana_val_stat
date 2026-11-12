@@ -3,7 +3,7 @@ import { PublicKey, StakeProgram } from "@solana/web3.js";
 import type { Network } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
 import { isValidNetwork } from "@/lib/networks";
-import { rpcConnection, withRpcFallback } from "@/lib/rpc-fallback";
+import { rpcConnection, rpcFailureReason, withRpcFallback } from "@/lib/rpc-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ balance, stakeAccounts });
   } catch (error) {
-    console.error("Wallet API error:", error);
+    console.error(`Wallet API error: ${rpcFailureReason(error)}`);
     return NextResponse.json({ error: "Failed to fetch wallet data" }, { status: 500 });
   }
 }
