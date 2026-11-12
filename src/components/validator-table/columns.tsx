@@ -69,6 +69,7 @@ function ValidatorCell({ v, network }: { v: ValidatorData; network: Network }) {
           {v.inSuperminority && (
             <Badge tone="warning" size="small" title="In superminority (top 33% stake)" className="shrink-0">SM</Badge>
           )}
+          {/* validators.app total_score, max 13: https://www.validators.app/faq ("How Does the Validator Score V1 Work?"). */}
           {v.totalScore !== null && v.totalScore >= 8 && <Badge size="small" title={`validators.app score: ${v.totalScore} of 13`} className="shrink-0">{v.totalScore}</Badge>}
         </div>
         <div className="flex min-w-0 items-center gap-1.5">

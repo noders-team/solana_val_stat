@@ -145,6 +145,8 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
           </Lines>
         }
       />
+      {/* validators.app total_score: "The maximum score is currently thirteen (13) points" (6 metrics at 0-2 plus a
+          1-point bonus, minus penalties), https://www.validators.app/faq, "How Does the Validator Score V1 Work?". */}
       <MetricCard
         label={weightedCredits ? "Efficiency rank" : "Vote Credits Rank"}
         value={`${v.voteCreditsRank}`}
