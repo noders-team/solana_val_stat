@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Network } from "@/lib/types";
-import { getRpcUrl, isValidNetwork } from "@/lib/networks";
+import { isValidNetwork } from "@/lib/networks";
+import { postRpc, rpcFailureReason } from "@/lib/rpc-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -94,11 +95,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "method not allowed" }, { status: 403 });
     }
 
-    const res = await fetch(getRpcUrl(network), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    });
+    // Same primary/fallback list as server-side data fetching (src/lib/networks.ts).
+    const res = await postRpc(network, "proxy", body);
 
     const data = await res.text();
 
@@ -107,7 +105,7 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("RPC proxy error:", error);
+    console.error(`RPC proxy error (${network}): ${rpcFailureReason(error)}`);
     return NextResponse.json(
       { jsonrpc: "2.0", error: { code: -32000, message: "RPC proxy error" }, id: null },
       { status: 502 },

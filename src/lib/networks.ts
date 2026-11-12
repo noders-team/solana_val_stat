@@ -8,6 +8,8 @@ export interface NetworkConfig {
   /** The Solana cluster name. The network switcher shows it next to the network type. */
   cluster: string;
   rpcUrl: string;
+  /** Tried in order when rpcUrl fails with a transport error (server-side only). */
+  fallbackRpcUrls: string[];
   /** validators.app provides names/avatars/scores/software versions. */
   supportsIdentity: boolean;
   /** Wallet staking (StakeForm) is offered. */
@@ -26,6 +28,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     label: "Mainnet",
     cluster: "mainnet-beta",
     rpcUrl: "https://api.mainnet-beta.solana.com",
+    fallbackRpcUrls: ["https://solana-rpc.publicnode.com"],
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: true,
@@ -37,6 +40,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     label: "Testnet",
     cluster: "testnet",
     rpcUrl: "https://api.testnet.solana.com",
+    fallbackRpcUrls: ["https://solana-testnet-rpc.publicnode.com"],
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: false,
@@ -48,6 +52,8 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     label: "Alpenglow",
     cluster: "alpenglow",
     rpcUrl: "https://rpc.ag.validblocks.com/",
+    // No independent public RPC exists for this test cluster.
+    fallbackRpcUrls: [],
     supportsIdentity: false,
     supportsStaking: false,
     supportsTrillium: false,

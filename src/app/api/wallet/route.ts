@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { Connection, PublicKey, StakeProgram } from "@solana/web3.js";
+import { PublicKey, StakeProgram } from "@solana/web3.js";
 import type { Network } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
-import { getRpcUrl, isValidNetwork } from "@/lib/networks";
+import { isValidNetwork } from "@/lib/networks";
+import { rpcConnection, withRpcFallback } from "@/lib/rpc-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +26,17 @@ export async function GET(request: Request) {
 
   try {
     const pubkey = new PublicKey(address);
-    const connection = new Connection(getRpcUrl(network), "confirmed");
-
-    // Fetch balance + stake accounts + epoch info in parallel
-    const [lamports, stakeAccountsRaw, epochInfo] = await Promise.all([
-      connection.getBalance(pubkey, "confirmed"),
-      connection.getParsedProgramAccounts(StakeProgram.programId, {
-        filters: [{ memcmp: { offset: 12, bytes: address } }],
-      }),
-      connection.getEpochInfo("confirmed"),
-    ]);
+    // Fetch balance + stake accounts + epoch info in parallel, from one node
+    const [lamports, stakeAccountsRaw, epochInfo] = await withRpcFallback(network, "wallet", (url) => {
+      const connection = rpcConnection(url);
+      return Promise.all([
+        connection.getBalance(pubkey, "confirmed"),
+        connection.getParsedProgramAccounts(StakeProgram.programId, {
+          filters: [{ memcmp: { offset: 12, bytes: address } }],
+        }),
+        connection.getEpochInfo("confirmed"),
+      ]);
+    });
 
     const balance = lamports / LAMPORTS_PER_SOL;
     const currentEpoch = epochInfo.epoch;

@@ -1,7 +1,7 @@
-import { Connection } from "@solana/web3.js";
 import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
 import * as db from "./db";
-import { NETWORKS, getRpcUrl } from "./networks";
+import { NETWORKS } from "./networks";
+import { rpcConnection, withRpcFallback } from "./rpc-fallback";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
 import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
@@ -390,17 +390,21 @@ function loadFromSqlite(network: Network): ValidatorsResponse {
 
 async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const now = Date.now();
-  const connection = new Connection(getRpcUrl(network), "confirmed");
-
-  const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult, rpcVersionResult] =
-    await Promise.all([
-      connection.getVoteAccounts(),
-      connection.getEpochInfo(),
-      connection.getBlockProduction().catch(() => null),
-      fetchValidatorIdentities(network),
-      connection.getInflationRate().catch(() => null),
-      connection.getVersion().catch(() => null),
-    ]);
+  const identitiesPromise = fetchValidatorIdentities(network);
+  // All RPC reads come from one node so vote accounts, epoch and block
+  // production describe the same moment; a transport failure retries the set.
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult] =
+    await withRpcFallback(network, "validators", (url) => {
+      const connection = rpcConnection(url);
+      return Promise.all([
+        connection.getVoteAccounts(),
+        connection.getEpochInfo(),
+        connection.getBlockProduction().catch(() => null),
+        connection.getInflationRate().catch(() => null),
+        connection.getVersion().catch(() => null),
+      ]);
+    });
+  const identities = await identitiesPromise;
 
   const epochInfo: EpochInfo = {
     epoch: epochInfoResult.epoch,

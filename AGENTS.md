@@ -87,9 +87,10 @@ On fetch failure, stale cache is returned as fallback at every layer.
 
 ### RPC Endpoints
 
-Hardcoded in two places that must stay in sync:
-- `src/lib/solana.ts` — `RPC_URLS` (server-side data fetching)
-- `src/app/api/rpc/route.ts` — `RPC_URLS` (client-side wallet proxy)
+Single source: `src/lib/networks.ts` (`rpcUrl` + `fallbackRpcUrls`). Server-side RPC
+reads (`src/lib/solana.ts`, API routes incl. the `rpc/route.ts` wallet proxy) go through
+`src/lib/rpc-fallback.ts`, which retries transport failures (unreachable, timeout, 5xx,
+429) on the fallbacks in order. `src/lib/pools.ts` still uses the primary only.
 
 ### Provider Hierarchy
 

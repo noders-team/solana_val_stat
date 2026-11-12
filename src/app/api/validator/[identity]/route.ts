@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { fetchValidatorsData } from "@/lib/solana";
 import * as db from "@/lib/db";
 import type { Network, SingleValidatorResponse } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
-import { NETWORKS, getRpcUrl, isValidNetwork } from "@/lib/networks";
+import { NETWORKS, isValidNetwork } from "@/lib/networks";
+import { rpcConnection, withRpcFallback } from "@/lib/rpc-fallback";
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -14,11 +15,13 @@ async function fetchAccountBalances(
   nodePubkey: string,
 ): Promise<{ voteAccountBalance: number | null; identityBalance: number | null }> {
   try {
-    const connection = new Connection(getRpcUrl(network), "confirmed");
-    const [voteBal, idBal] = await Promise.all([
-      connection.getBalance(new PublicKey(votePubkey)).catch(() => null),
-      connection.getBalance(new PublicKey(nodePubkey)).catch(() => null),
-    ]);
+    const [voteBal, idBal] = await withRpcFallback(network, "balances", (url) => {
+      const connection = rpcConnection(url);
+      return Promise.all([
+        connection.getBalance(new PublicKey(votePubkey)),
+        connection.getBalance(new PublicKey(nodePubkey)),
+      ]);
+    });
     return {
       voteAccountBalance: voteBal !== null ? voteBal / LAMPORTS_PER_SOL : null,
       identityBalance: idBal !== null ? idBal / LAMPORTS_PER_SOL : null,
