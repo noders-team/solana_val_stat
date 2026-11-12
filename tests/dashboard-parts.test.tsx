@@ -62,6 +62,10 @@ describe("dashboard parts", () => {
       expect(html, text).toContain(text);
     }
     expect(html).toContain("150 ms");
+    // A text source link: trillium.so refuses its badge image to other sites (403).
+    expect(html).toContain('href="https://trillium.so"');
+    expect(html).toContain("Data: Trillium");
+    expect(html).not.toContain("<img");
   });
 
   it("renders nothing for the Alpenglow panel with no cluster data", async () => {

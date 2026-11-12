@@ -8,7 +8,7 @@ import { skipRateTone } from "@/lib/metric-tones";
 import type { AlpenglowCluster, AlpenglowValidatorLive } from "@/lib/types";
 import { MetricCard } from "./MetricsSection";
 import { STAT_GRID } from "./surfaces";
-import { TrilliumLogo } from "./TrilliumSections";
+import { TrilliumAttribution } from "./TrilliumSections";
 
 const sol = (value: number, digits = 4) => `${value.toFixed(digits)} SOL`;
 const ms = (value: number) => `${value.toFixed(0)} ms`;
@@ -37,7 +37,7 @@ export default function AlpenglowSections({ live: ag, cluster, reported }: {
   return (
     <>
       {showRevenue && (
-        <Panel title="Revenue (live)" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · 15m</Badge><TrilliumLogo /></>}>
+        <Panel title="Revenue (live)" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · 15m</Badge><TrilliumAttribution /></>}>
           <div className={STAT_GRID}>
             {shown("totalRev") && <MetricCard label="Total Revenue" value={sol(ag.totalRev)} help="Total revenue earned over the last 15-minute window (Alpenglow test cluster, live)." />}
             {shown("priorityFees") && <MetricCard label="Priority Fees" value={sol(ag.priorityFees)} help="Priority fees earned over the last 15-minute window." />}
@@ -48,7 +48,7 @@ export default function AlpenglowSections({ live: ag, cluster, reported }: {
       )}
 
       {showPerformance && (
-        <Panel title="Performance & Latency" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · live</Badge><TrilliumLogo /></>}>
+        <Panel title="Performance & Latency" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · live</Badge><TrilliumAttribution /></>}>
           <div className={STAT_GRID}>
             {shown("avgLatency") && <MetricCard label="Avg Latency" value={ms(ag.avgLatency!)} help="Average vote latency in milliseconds (Alpenglow test cluster, live)." />}
             {shown("avgSlotMs") && <MetricCard label="Avg Slot Time" value={ms(ag.avgSlotMs!)} help="Average slot production time in milliseconds." />}
@@ -68,7 +68,7 @@ export default function AlpenglowSections({ live: ag, cluster, reported }: {
         </Panel>
       )}
 
-      <Panel title="Infrastructure" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · live</Badge><TrilliumLogo /></>}>
+      <Panel title="Infrastructure" actions={<><Badge size="small" className="whitespace-nowrap">Test cluster · live</Badge><TrilliumAttribution /></>}>
         <div className={STAT_GRID}>
           <MetricCard label="ASN" value={ag.asName ?? "—"} help="Autonomous system / network provider name." />
           <MetricCard label="Metro" value={ag.metro ?? "—"} help="Metro area where the validator is hosted." />
