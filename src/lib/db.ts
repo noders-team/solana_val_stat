@@ -1,7 +1,8 @@
 import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
-import type { ValidatorData, NetworkStats, EpochInfo, Network, EpochSnapshot, TrilliumData } from "./types";
+import type { ValidatorData, NetworkStats, EpochInfo, Network, EpochSnapshot, EpochValidatorHistoryEntry, TrilliumData } from "./types";
+import { snapshotVoteEfficiencies } from "./vote-credits";
 
 // --- Singleton ---
 
@@ -226,14 +227,14 @@ export function loadEpochHistory(network: Network): EpochSnapshot[] {
 export function loadValidatorEpochHistory(
   votePubkey: string,
   network: Network,
-): { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] {
+): EpochValidatorHistoryEntry[] {
   try {
     const d = getDb();
     const rows = d
       .prepare("SELECT snapshot_json FROM epoch_history WHERE network = ? ORDER BY epoch ASC")
       .all(network) as { snapshot_json: string }[];
 
-    const result: { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] = [];
+    const result: EpochValidatorHistoryEntry[] = [];
     for (const row of rows) {
       const snapshot = JSON.parse(row.snapshot_json) as EpochSnapshot;
       const entry = snapshot.entries.find((e) => e.votePubkey === votePubkey);
@@ -242,6 +243,7 @@ export function loadValidatorEpochHistory(
           ...entry,
           epoch: snapshot.epoch,
           timestamp: snapshot.timestamp,
+          voteEfficiency: snapshotVoteEfficiencies(snapshot).get(votePubkey) ?? null,
         });
       }
     }

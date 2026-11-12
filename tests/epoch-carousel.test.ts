@@ -37,6 +37,17 @@ describe("epoch carousel", () => {
     expect(html).toContain("Vote efficiency");
     expect(html).toContain("89.5%");
     expect(html).not.toContain("Credits below network best");
-    expect(html).toContain("historical efficiency needs stake from the same epoch");
+    expect(html).toContain("90th percentile");
+  });
+  it("shows stake-weighted efficiency for a completed epoch from its snapshot, and Not recorded without one", () => {
+    const validator = { epochCreditsHistory: [[10, 400], [11, 500], [12, 50]], tvcPercent: 90, activatedStake: 1_000, commission: 5 } as ValidatorData;
+    const history = [{ epoch: 11, timestamp: 0, votePubkey: "v", credits: 490, stake: 1_000, skipRate: 0, commission: 5, voteEfficiency: 97.25 }];
+    const props = { validator, currentEpoch: 12, bestCredits: {}, weightedCredits: true, history };
+    const html = renderToStaticMarkup(createElement(EpochCarousel, props));
+    expect(html).toContain("Epoch 11");
+    expect(html).toContain("97.25%");
+    expect(html).toContain("last snapshot of that epoch");
+    const missing = renderToStaticMarkup(createElement(EpochCarousel, { ...props, history: [] }));
+    expect(missing).toMatch(/Vote efficiency<\/div>(?:(?!stat-card-label).)*Not recorded/);
   });
 });

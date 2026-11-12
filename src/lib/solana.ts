@@ -719,12 +719,16 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     timestamp: now,
     totalStake: networkStats.totalStake,
     activeValidators: networkStats.activeValidators,
+    creditMode: networkStats.creditMode,
+    slotIndex: epochInfo.slotIndex,
+    slotsInEpoch: epochInfo.slotsInEpoch,
     entries: validators.map((v) => ({
       votePubkey: v.votePubkey,
       credits: v.currentEpochCredits,
       stake: v.activatedStake,
       skipRate: v.skipRate,
       commission: v.commission,
+      delinquent: v.delinquent,
     })),
   };
   db.saveEpochSnapshot(network, epochSnapshot);

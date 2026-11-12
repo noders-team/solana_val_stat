@@ -117,7 +117,7 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
         tone={tvcTone(v.tvcPercent)}
         footer={`${credits} ${weightedCredits ? "reward credits" : "earned"}${missed}`}
         help={weightedCredits
-          ? "Current credits per SOL compared with the 90th percentile of active validators. Approximate until stake history is available; hidden early in each epoch while rewards are still arriving."
+          ? "Current credits per SOL compared with the 90th percentile of active validators. Uses this epoch's activated stake; hidden early in each epoch while rewards are still arriving."
           : "Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."}
       />
       {!weightedCredits && (
