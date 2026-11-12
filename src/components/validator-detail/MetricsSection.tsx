@@ -148,7 +148,7 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
       <MetricCard
         label={weightedCredits ? "Efficiency rank" : "Vote Credits Rank"}
         value={`${v.voteCreditsRank}`}
-        footer={v.totalScore !== null ? `Score: ${v.totalScore}/10` : undefined}
+        footer={v.totalScore !== null ? `validators.app score: ${v.totalScore}/13` : undefined}
         help={weightedCredits
           ? "Position by current reward credits per SOL among active validators. This can move while the epoch is in progress."
           : "Validator's position by vote credits earned in the current epoch. #1 = most credits earned."}

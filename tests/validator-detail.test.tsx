@@ -81,6 +81,12 @@ describe("ValidatorDetail", () => {
     expect(html).toContain("Vote efficiency");
   });
 
+  it("shows the validators.app score on its 13-point scale", () => {
+    const html = render({ validator: makeValidator({ name: "Noders Test", totalScore: 13 }) });
+    expect(html).toContain("validators.app score: 13/13");
+    expect(html).not.toContain("/10");
+  });
+
   it("drops the raw-credit epoch trend and its warning on stake-weighted clusters", () => {
     const validator = makeValidator({ name: "Noders Test", epochCredits: 340_000, previousEpochCredits: 425_000 });
     expect(render({ validator })).toContain("Performance declining");
