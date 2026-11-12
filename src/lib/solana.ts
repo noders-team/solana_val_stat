@@ -1,16 +1,17 @@
-import { Connection } from "@solana/web3.js";
 import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
 import * as db from "./db";
-import { NETWORKS, getRpcUrl } from "./networks";
+import { NETWORKS } from "./networks";
+import type { Connection } from "@solana/web3.js";
+import { rpcConnection, rpcFailureReason, withRpcFallback } from "./rpc-fallback";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
-import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
+import { estimatedInflationApy, parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
 import { compareValidatorVersions, validatorClientFamily } from "./validator-versions";
 import { bestIntervalCredits } from "./tvc-batches";
+import { slotSeconds } from "./slot-time";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
-const SLOT_TIME_SECONDS = 0.4; // average Solana slot time
 
 // Per-network caches
 const cache: Record<Network, { data: ValidatorsResponse | null; timestamp: number }> = {
@@ -330,12 +331,26 @@ function computeVersionDistribution(
   return { distribution, latestVersions };
 }
 
+// One refresh per network at a time: concurrent callers (the API routes, the collector and page metadata) after the
+// cache expires share it instead of each starting the whole RPC and validators.app fetch.
+const inFlightValidators: Partial<Record<Network, Promise<ValidatorsResponse>>> = {};
+
 export async function fetchValidatorsData(network: Network = "testnet"): Promise<ValidatorsResponse> {
-  const now = Date.now();
   const cached = cache[network];
-  if (cached.data && now - cached.timestamp < CACHE_TTL) {
+  if (cached.data && Date.now() - cached.timestamp < CACHE_TTL) {
     return cached.data;
   }
+  const pending = inFlightValidators[network];
+  if (pending) return pending;
+  const refresh = refreshValidatorsData(network).finally(() => {
+    delete inFlightValidators[network];
+  });
+  inFlightValidators[network] = refresh;
+  return refresh;
+}
+
+async function refreshValidatorsData(network: Network): Promise<ValidatorsResponse> {
+  const cached = cache[network];
 
   // Hydrate batch buffer from SQLite on first call (after restart)
   const buf = batchBuffer[network];
@@ -356,7 +371,7 @@ export async function fetchValidatorsData(network: Network = "testnet"): Promise
   try {
     return await fetchFromRpc(network);
   } catch (err) {
-    console.error(`[rpc] Failed to fetch from RPC for ${network}:`, err);
+    console.error(`[rpc] Failed to fetch from RPC for ${network}: ${rpcFailureReason(err)}`);
 
     // Return stale in-memory cache if available
     if (cached.data) {
@@ -388,19 +403,44 @@ function loadFromSqlite(network: Network): ValidatorsResponse {
   };
 }
 
+// Total supply moves by inflation only, so one read per hour is plenty; it is
+// the slowest call in the RPC set (5-10s on public mainnet).
+const SUPPLY_CACHE_TTL = 60 * 60_000;
+const supplyCache: Partial<Record<Network, { value: number; timestamp: number }>> = {};
+
+async function cachedTotalSupply(network: Network, connection: Connection): Promise<number | null> {
+  const cached = supplyCache[network];
+  if (cached && Date.now() - cached.timestamp < SUPPLY_CACHE_TTL) return cached.value;
+  try {
+    const supply = await connection.getSupply({ excludeNonCirculatingAccountsList: true });
+    const value = supply.value.total / LAMPORTS_PER_SOL;
+    supplyCache[network] = { value, timestamp: Date.now() };
+    return value;
+  } catch (err) {
+    console.warn(`[rpc] ${network} getSupply failed (${rpcFailureReason(err)}); APY uses the last known supply`);
+    return cached?.value ?? null;
+  }
+}
+
 async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const now = Date.now();
-  const connection = new Connection(getRpcUrl(network), "confirmed");
-
-  const [voteAccountsResult, epochInfoResult, blockProductionResult, identities, inflationResult, rpcVersionResult] =
-    await Promise.all([
-      connection.getVoteAccounts(),
-      connection.getEpochInfo(),
-      connection.getBlockProduction().catch(() => null),
-      fetchValidatorIdentities(network),
-      connection.getInflationRate().catch(() => null),
-      connection.getVersion().catch(() => null),
-    ]);
+  const identitiesPromise = fetchValidatorIdentities(network);
+  // All RPC reads come from one node so vote accounts, epoch and block
+  // production describe the same moment; a transport failure retries the set.
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult, totalSupply, performanceSamples] =
+    await withRpcFallback(network, "validators", (url) => {
+      const connection = rpcConnection(url);
+      return Promise.all([
+        connection.getVoteAccounts(),
+        connection.getEpochInfo(),
+        connection.getBlockProduction().catch(() => null),
+        connection.getInflationRate().catch(() => null),
+        connection.getVersion().catch(() => null),
+        cachedTotalSupply(network, connection),
+        connection.getRecentPerformanceSamples(10).catch(() => null),
+      ]);
+    });
+  const identities = await identitiesPromise;
 
   const epochInfo: EpochInfo = {
     epoch: epochInfoResult.epoch,
@@ -561,13 +601,13 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
       v.voteCreditsRank = sortedByCredits.length + 1;
     });
 
-  // Compute estimated APY
-  // APY = inflationRate * (validatorTVC / 100) * (1 - commission/100) * epochsPerYear_factor
-  // Simplified: the TVC already accounts for performance relative to best
+  // Estimated inflation APY. tvcPercent is TVC on per-slot clusters and the
+  // stake-normalized vote efficiency on stake-weighted ones; it stays null
+  // until efficiency is measurable, which leaves the estimate unavailable too.
+  // The 5.5% inflation fallback above is a display default, never an APY input.
+  const measuredInflation = inflationResult?.total ? inflationResult.total * 100 : null;
   for (const v of validators) {
-    if (!stakeWeighted && v.tvcPercent !== null && v.tvcPercent > 0) {
-      v.estimatedAPY = inflationRate * (v.tvcPercent / 100) * (1 - v.commission / 100);
-    }
+    v.estimatedAPY = estimatedInflationApy(measuredInflation, totalSupply, totalStake, v.tvcPercent, v.commission);
   }
 
   // Compute superminority. superminoritySet holds indices into `validators`,
@@ -610,7 +650,8 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
 
   // Epoch ETA
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
-  const epochEtaSeconds = remainingSlots * SLOT_TIME_SECONDS;
+  const secondsPerSlot = slotSeconds(performanceSamples, NETWORKS[network].fallbackSlotSeconds);
+  const epochEtaSeconds = secondsPerSlot !== null ? remainingSlots * secondsPerSlot : null;
 
   // Compute max credits per epoch across all active validators
   const maxEpochCredits: Record<number, number> = {};
@@ -694,12 +735,16 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
     timestamp: now,
     totalStake: networkStats.totalStake,
     activeValidators: networkStats.activeValidators,
+    creditMode: networkStats.creditMode,
+    slotIndex: epochInfo.slotIndex,
+    slotsInEpoch: epochInfo.slotsInEpoch,
     entries: validators.map((v) => ({
       votePubkey: v.votePubkey,
       credits: v.currentEpochCredits,
       stake: v.activatedStake,
       skipRate: v.skipRate,
       commission: v.commission,
+      delinquent: v.delinquent,
     })),
   };
   db.saveEpochSnapshot(network, epochSnapshot);

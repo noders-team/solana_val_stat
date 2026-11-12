@@ -21,8 +21,13 @@ import type { EpochInfo, NetworkStats, ValidatorData } from "@/lib/types";
 import { formatSol } from "@/lib/ui-format";
 import { STAT_GRID } from "./surfaces";
 
-/** The change of the vote credits between the last 2 completed epochs, in percent. null without a previous epoch. */
-export function creditsChange(v: ValidatorData): number | null {
+/**
+ * The change of the vote credits between the last 2 completed epochs, in percent. null without a previous epoch.
+ * Also null on stake-weighted clusters: reward credits move with stake, so their change is not a performance trend
+ * (per-epoch vote efficiency is in the epoch carousel).
+ */
+export function creditsChange(v: ValidatorData, weightedCredits: boolean): number | null {
+  if (weightedCredits) return null;
   return v.previousEpochCredits > 0 ? ((v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits) * 100 : null;
 }
 
@@ -83,7 +88,7 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
   /** The anchor id of the page ("overview"). */
   id?: string;
 }) {
-  const trend = creditsChange(v);
+  const trend = creditsChange(v, weightedCredits);
   const credits = weightedCredits
     ? v.currentEpochCredits.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 })
     : v.currentEpochCredits.toLocaleString("en-US");
@@ -104,22 +109,20 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
         help="Percentage of staking rewards the validator keeps. The rest goes to delegators. Lower = more profitable for stakers."
         footer={<Comparison value={`${networkStats.medianCommission.toFixed(1)}%`} above={v.commission > networkStats.medianCommission} />}
       />
-      {!weightedCredits && (
-        <MetricCard
-          label="Estimated APY"
-          value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
-          tone={apyTone(v.estimatedAPY)}
-          footer={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
-          help="Estimated annual percentage yield for delegators, based on current inflation rate, validator performance (TVC%), and commission. Formula: inflation * TVC% * (1 - commission)."
-        />
-      )}
+      <MetricCard
+        label="Estimated APY"
+        value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
+        tone={apyTone(v.estimatedAPY)}
+        footer={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
+        help={`Estimated annual inflation yield for delegators: inflation × (supply ÷ staked SOL) × ${weightedCredits ? "vote efficiency" : "TVC%"} × (1 − commission). Excludes MEV and block rewards.${weightedCredits ? " Unavailable early in the epoch, until vote efficiency can be measured." : ""}`}
+      />
       <MetricCard
         label={weightedCredits ? "Vote efficiency" : "TVC %"}
         value={v.tvcPercent !== null ? `${v.tvcPercent.toFixed(2)}%` : "N/A"}
         tone={tvcTone(v.tvcPercent)}
         footer={`${credits} ${weightedCredits ? "reward credits" : "earned"}${missed}`}
         help={weightedCredits
-          ? "Current credits per SOL compared with the 90th percentile of active validators. Approximate until stake history is available; hidden early in each epoch while rewards are still arriving."
+          ? "Current credits per SOL compared with the 90th percentile of active validators. Uses this epoch's activated stake; hidden early in each epoch while rewards are still arriving."
           : "Timely Vote Credits: percentage of credits earned relative to the best active validator. 100% = top performer."}
       />
       {!weightedCredits && (
@@ -142,10 +145,12 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
           </Lines>
         }
       />
+      {/* validators.app total_score: "The maximum score is currently thirteen (13) points" (6 metrics at 0-2 plus a
+          1-point bonus, minus penalties), https://www.validators.app/faq, "How Does the Validator Score V1 Work?". */}
       <MetricCard
         label={weightedCredits ? "Efficiency rank" : "Vote Credits Rank"}
         value={`${v.voteCreditsRank}`}
-        footer={v.totalScore !== null ? `Score: ${v.totalScore}/10` : undefined}
+        footer={v.totalScore !== null ? `validators.app score: ${v.totalScore}/13` : undefined}
         help={weightedCredits
           ? "Position by current reward credits per SOL among active validators. This can move while the epoch is in progress."
           : "Validator's position by vote credits earned in the current epoch. #1 = most credits earned."}
@@ -156,13 +161,15 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
         tone={voteLagTone(v.voteLagSlots)}
         help="How many slots behind is the validator's latest vote from the current slot. Lower = faster, more responsive."
       />
-      <MetricCard
-        label="Epoch Trend"
-        value={trend !== null ? `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}%` : "N/A"}
-        tone={epochTrendTone(trend)}
-        footer={trend !== null ? "Last 2 completed epochs" : "No previous data"}
-        help="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
-      />
+      {!weightedCredits && (
+        <MetricCard
+          label="Epoch Trend"
+          value={trend !== null ? `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}%` : "N/A"}
+          tone={epochTrendTone(trend)}
+          footer={trend !== null ? "Last 2 completed epochs" : "No previous data"}
+          help="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
+        />
+      )}
       <MetricCard
         label="Last Vote / Root"
         value={v.lastVote.toLocaleString("en-US")}

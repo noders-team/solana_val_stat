@@ -22,13 +22,14 @@ export function latestReward(data: TrilliumData | null | undefined): TrilliumEpo
   return data.epochRewards.reduce((best, cur) => ((cur.epoch ?? 0) > (best.epoch ?? 0) ? cur : best));
 }
 
-/** The "Fueled by Trillium" logo link of each Trillium and Alpenglow section. */
-export function TrilliumLogo() {
+/**
+ * The "Data: Trillium" source link of each Trillium and Alpenglow section. Text, not Trillium's badge image:
+ * trillium.so refuses that image to other sites (403), which left a broken image in each panel header.
+ */
+export function TrilliumAttribution() {
   return (
-    <a href="https://trillium.so" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 opacity-50 transition-opacity hover:opacity-80">
-      {/* A fixed box: an image that does not load (its alt text) or loads late does not change the width of the panel header. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- an external image of the data source; next/image needs a remote pattern for it. */}
-      <img src="https://trillium.so/images/fueled-by-trillium.png" alt="Fueled by Trillium" className="h-3.5 w-24 overflow-hidden object-contain object-right" />
+    <a href="https://trillium.so" target="_blank" rel="noopener noreferrer" className="shrink-0 whitespace-nowrap caption text-link underline-offset-4 hover:underline">
+      Data: Trillium
     </a>
   );
 }
@@ -79,7 +80,7 @@ export default function TrilliumSections({ latest: t }: { latest: TrilliumEpochR
       <Panel
         id="rewards"
         title="Revenue & APY"
-        actions={<><Badge size="small" className="whitespace-nowrap">Trillium · E{t.epoch ?? "?"}</Badge><TrilliumLogo /></>}
+        actions={<><Badge size="small" className="whitespace-nowrap">Trillium · E{t.epoch ?? "?"}</Badge><TrilliumAttribution /></>}
         className={ANCHOR}
       >
         <div className={STAT_GRID}>
@@ -111,7 +112,7 @@ export default function TrilliumSections({ latest: t }: { latest: TrilliumEpochR
       <Panel
         id="delegation-programs"
         title="Jito & Programs"
-        actions={<TrilliumLogo />}
+        actions={<TrilliumAttribution />}
         className={ANCHOR}
       >
         <div className="flex flex-wrap gap-2 empty:hidden">
@@ -143,7 +144,7 @@ export default function TrilliumSections({ latest: t }: { latest: TrilliumEpochR
       </Panel>
 
       {hasScores && (
-        <Panel title="Performance Scores" actions={<TrilliumLogo />}>
+        <Panel title="Performance Scores" actions={<TrilliumAttribution />}>
           <DetailList className="w-full">
             {scores.map(([label, score]) => (
               <DetailItem key={label} label={label}>
@@ -155,7 +156,7 @@ export default function TrilliumSections({ latest: t }: { latest: TrilliumEpochR
       )}
 
       {hasPools && (
-        <Panel title="Stake Pool Distribution" actions={<TrilliumLogo />}>
+        <Panel title="Stake Pool Distribution" actions={<TrilliumAttribution />}>
           <StakeSources reward={t} />
         </Panel>
       )}

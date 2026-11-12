@@ -1,3 +1,5 @@
+import type { EpochSnapshot } from "./types";
+
 /** A u64::MAX epoch separates the legacy and stake-weighted credit streams. */
 export function parseEpochCredits(entries: [number, number, number][], currentEpoch: number) {
   const separator = entries.findLastIndex(([epoch]) => !Number.isSafeInteger(epoch));
@@ -44,4 +46,63 @@ export function weightedCreditReference(samples: CreditSample[]): number {
     .map(v => v.currentEpochCredits / v.activatedStake)
     .sort((a, b) => a - b);
   return ratios.length >= 10 ? ratios[Math.floor((ratios.length - 1) * 0.9)] : 0;
+}
+
+/**
+ * Snapshots written before creditMode/slotIndex were stored carry neither.
+ * Per-slot credits are at most 16 per slot, so judging them against a full
+ * 432,000-slot epoch keeps the credits-per-slot test in stakeWeightedCredits
+ * discriminating (per-slot ≈ 16, stake-weighted ≫ 1,000).
+ */
+const LEGACY_SNAPSHOT_SLOT_INDEX = 431_999;
+
+/** Same readiness rule as the live score: reward posting is uneven early in an epoch. */
+const MIN_EPOCH_PROGRESS = 0.05;
+
+/**
+ * Vote efficiency per vote account from one stored epoch snapshot: credits per
+ * SOL relative to the 90th percentile of that snapshot, capped at 100%. Stake
+ * in a snapshot is the activated stake of that epoch, so the ratio is exact
+ * for the moment the snapshot was taken. Empty when the epoch used per-slot
+ * credits (TVC applies there) or the snapshot was taken too early.
+ */
+export function snapshotVoteEfficiencies(snapshot: EpochSnapshot): Map<string, number> {
+  const result = new Map<string, number>();
+  const samples = snapshot.entries.map((e) => ({
+    activatedStake: e.stake,
+    currentEpochCredits: e.credits,
+    delinquent: e.delinquent ?? false,
+  }));
+  const weighted = snapshot.creditMode
+    ? snapshot.creditMode === "stake-weighted"
+    : stakeWeightedCredits(samples, LEGACY_SNAPSHOT_SLOT_INDEX, false);
+  if (!weighted) return result;
+  if (snapshot.slotIndex !== undefined && snapshot.slotsInEpoch
+    && snapshot.slotIndex / snapshot.slotsInEpoch < MIN_EPOCH_PROGRESS) return result;
+  const reference = weightedCreditReference(samples);
+  if (reference <= 0) return result;
+  for (const e of snapshot.entries) {
+    if (e.delinquent || !(e.stake > 0)) continue;
+    result.set(e.votePubkey, Math.min((e.credits / e.stake / reference) * 100, 100));
+  }
+  return result;
+}
+
+/**
+ * Estimated annual inflation yield for a delegator, in percent.
+ * Inflation is a share of total supply but is paid only to staked SOL, so the
+ * network rate is scaled by supply / stake, then by the validator's vote
+ * performance (TVC on per-slot clusters, stake-normalized vote efficiency on
+ * stake-weighted ones) and commission. Excludes MEV and block rewards.
+ */
+export function estimatedInflationApy(
+  inflationRatePercent: number | null,
+  totalSupply: number | null,
+  totalStake: number,
+  performancePercent: number | null,
+  commission: number,
+): number | null {
+  if (inflationRatePercent === null || totalSupply === null || performancePercent === null) return null;
+  if (!(totalStake > 0) || !(totalSupply >= totalStake) || !(performancePercent > 0)) return null;
+  return inflationRatePercent * (totalSupply / totalStake) * (Math.min(performancePercent, 100) / 100) * (1 - commission / 100);
 }

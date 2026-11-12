@@ -1,7 +1,8 @@
 import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
-import type { ValidatorData, NetworkStats, EpochInfo, Network, EpochSnapshot, TrilliumData } from "./types";
+import type { ValidatorData, NetworkStats, EpochInfo, Network, EpochSnapshot, EpochValidatorHistoryEntry, EpochValidatorSnapshot, TrilliumData } from "./types";
+import { snapshotVoteEfficiencies } from "./vote-credits";
 
 // --- Singleton ---
 
@@ -121,6 +122,19 @@ export function loadValidatorSnapshots(network: Network): ValidatorData[] | null
   }
 }
 
+/** The last stored snapshot of a validator on a network, by its identity or its vote key. */
+export function loadValidatorByKey(key: string, network: Network): ValidatorData | null {
+  try {
+    const row = getDb()
+      .prepare("SELECT data_json FROM validator_snapshots WHERE network = ? AND (node_pubkey = ? OR vote_pubkey = ?) ORDER BY updated_at DESC LIMIT 1")
+      .get(network, key, key) as { data_json: string } | undefined;
+    return row ? (JSON.parse(row.data_json) as ValidatorData) : null;
+  } catch (err) {
+    console.error("[db] loadValidatorByKey error:", err);
+    return null;
+  }
+}
+
 export function loadValidatorByNodePubkey(
   nodePubkey: string,
   network?: Network,
@@ -223,27 +237,57 @@ export function loadEpochHistory(network: Network): EpochSnapshot[] {
   }
 }
 
+interface IndexedEpochSnapshot {
+  epoch: number;
+  timestamp: number;
+  /** Each validator's entry with its vote efficiency (stake-weighted epochs; null otherwise). */
+  entries: Map<string, { entry: EpochValidatorSnapshot; voteEfficiency: number | null }>;
+}
+
+// Parsed epoch snapshots with their vote efficiencies, by "<network>:<epoch>:<updated_at>". A snapshot row changes
+// only when its epoch is written again (a new updated_at), so each one is parsed and scored once instead of on every
+// /api/validator request. Keys of rows that were replaced or pruned are dropped on the next read of that network.
+const indexedSnapshots = new Map<string, IndexedEpochSnapshot>();
+
+function indexSnapshot(snapshot: EpochSnapshot): IndexedEpochSnapshot {
+  const efficiencies = snapshotVoteEfficiencies(snapshot);
+  return {
+    epoch: snapshot.epoch,
+    timestamp: snapshot.timestamp,
+    entries: new Map(snapshot.entries.map((entry) => [entry.votePubkey, { entry, voteEfficiency: efficiencies.get(entry.votePubkey) ?? null }])),
+  };
+}
+
 export function loadValidatorEpochHistory(
   votePubkey: string,
   network: Network,
-): { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] {
+): EpochValidatorHistoryEntry[] {
   try {
     const d = getDb();
     const rows = d
-      .prepare("SELECT snapshot_json FROM epoch_history WHERE network = ? ORDER BY epoch ASC")
-      .all(network) as { snapshot_json: string }[];
+      .prepare("SELECT epoch, updated_at FROM epoch_history WHERE network = ? ORDER BY epoch ASC")
+      .all(network) as { epoch: number; updated_at: number }[];
+    const loadJson = d.prepare("SELECT snapshot_json FROM epoch_history WHERE network = ? AND epoch = ?");
 
-    const result: { epoch: number; timestamp: number; votePubkey: string; credits: number; stake: number; skipRate: number | null; commission: number }[] = [];
+    const current = new Set<string>();
+    const result: EpochValidatorHistoryEntry[] = [];
     for (const row of rows) {
-      const snapshot = JSON.parse(row.snapshot_json) as EpochSnapshot;
-      const entry = snapshot.entries.find((e) => e.votePubkey === votePubkey);
-      if (entry) {
-        result.push({
-          ...entry,
-          epoch: snapshot.epoch,
-          timestamp: snapshot.timestamp,
-        });
+      const key = `${network}:${row.epoch}:${row.updated_at}`;
+      current.add(key);
+      let indexed = indexedSnapshots.get(key);
+      if (!indexed) {
+        const json = loadJson.get(network, row.epoch) as { snapshot_json: string } | undefined;
+        if (!json) continue;
+        indexed = indexSnapshot(JSON.parse(json.snapshot_json) as EpochSnapshot);
+        indexedSnapshots.set(key, indexed);
       }
+      const found = indexed.entries.get(votePubkey);
+      if (found) {
+        result.push({ ...found.entry, epoch: indexed.epoch, timestamp: indexed.timestamp, voteEfficiency: found.voteEfficiency });
+      }
+    }
+    for (const key of indexedSnapshots.keys()) {
+      if (key.startsWith(`${network}:`) && !current.has(key)) indexedSnapshots.delete(key);
     }
     return result;
   } catch (err) {

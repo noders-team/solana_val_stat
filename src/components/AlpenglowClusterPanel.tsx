@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/ui-kit/components/badge";
 import { Panel } from "@/components/ui/ui-kit/components/panel";
 import { StatCard } from "@/components/ui/ui-kit/components/stat-card";
 import { StatusChip, type StatusTone } from "@/components/ui/ui-kit/components/status-chip";
+import { TrilliumAttribution } from "@/components/validator-detail/TrilliumSections";
 import type { AlpenglowLiveData } from "@/lib/types";
 
 function severityTone(severity: string): StatusTone {
@@ -10,21 +11,18 @@ function severityTone(severity: string): StatusTone {
   return "neutral";
 }
 
-/** The live cluster panel of the Alpenglow network. It shows only with cluster data. */
+/** The live cluster panel of the separate Alpenglow test cluster. It shows only with cluster data. */
 export default function AlpenglowClusterPanel({ agLive }: { agLive: AlpenglowLiveData }) {
   const { cluster, epoch, anomalies } = agLive;
   if (!cluster) return null;
   return (
     <Panel
-      title="Alpenglow Cluster"
+      title="Alpenglow test cluster"
       actions={
         <>
           <Badge>{cluster.consensusType || "—"}</Badge>
           {agLive.stale && <Badge tone="warning">live data delayed</Badge>}
-          <a href="https://trillium.so" target="_blank" rel="noopener noreferrer" className="flex-shrink-0 opacity-50 transition-opacity hover:opacity-80">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="https://trillium.so/images/fueled-by-trillium.png" alt="Fueled by Trillium" className="h-3.5" />
-          </a>
+          <TrilliumAttribution />
         </>
       }
     >

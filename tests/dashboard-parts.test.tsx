@@ -58,10 +58,14 @@ describe("dashboard parts", () => {
   it("renders the Alpenglow cluster panel", async () => {
     const { default: AlpenglowClusterPanel } = await import("@/components/AlpenglowClusterPanel");
     const html = renderToStaticMarkup(<AlpenglowClusterPanel agLive={live} />);
-    for (const text of ["Alpenglow Cluster", "Finality p50 (5m)", "Anomalies", "live data delayed", "Slow finality", "Leader A"]) {
+    for (const text of ["Alpenglow test cluster", "Finality p50 (5m)", "Anomalies", "live data delayed", "Slow finality", "Leader A"]) {
       expect(html, text).toContain(text);
     }
     expect(html).toContain("150 ms");
+    // A text source link: trillium.so refuses its badge image to other sites (403).
+    expect(html).toContain('href="https://trillium.so"');
+    expect(html).toContain("Data: Trillium");
+    expect(html).not.toContain("<img");
   });
 
   it("renders nothing for the Alpenglow panel with no cluster data", async () => {
@@ -99,6 +103,14 @@ describe("dashboard parts", () => {
     expect(html).toContain(">—<");
     expect(html).toContain("No version data");
     expect(html).not.toContain(">0%<");
+  });
+
+  it("shows the epoch progress without an ETA when slot time is unknown", async () => {
+    const { default: NetworkMetrics } = await import("@/components/NetworkMetrics");
+    const html = renderToStaticMarkup(<NetworkMetrics stats={{ ...stats, epochEtaSeconds: null }} epochInfo={epochInfo} />);
+    expect(html).toContain("42.5%");
+    expect(html).not.toContain("left");
+    expect(html).not.toContain("NaN");
   });
 
   it("shows 12 loading cards with their icons and labels", async () => {
@@ -158,6 +170,13 @@ describe("dashboard parts", () => {
     expect(top).toContain("Skip rate —");
     expect(html.match(/href="\/mainnet\/validators"/g)).toHaveLength(2);
     expect(html).not.toMatch(/NaN|undefined|>null</);
+  });
+
+  it("labels the top performers by vote efficiency on stake-weighted clusters", async () => {
+    const { default: TopValidatorLists } = await import("@/components/TopValidatorLists");
+    const html = renderToStaticMarkup(<TopValidatorLists network="mainnet" creditMode="stake-weighted" validators={[makeValidator({ name: "Best", tvcPercent: 99.9 })]} />);
+    expect(html).toContain("Efficiency 99.90%");
+    expect(html).not.toContain("TVC");
   });
 
   it("shows the loading rows of both lists", async () => {

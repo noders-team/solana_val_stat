@@ -36,7 +36,7 @@ export default function Dashboard() {
       <PageHeader
         headingLevel={2}
         title="Network overview"
-        description={`Live data of the Solana ${NETWORKS[network].label} cluster.`}
+        description={network === "alpenglow" ? "Live data of the separate Alpenglow test cluster. Solana Mainnet and Testnet also run Alpenglow." : `Live data of the Solana ${NETWORKS[network].label} cluster.`}
         className="pb-4 md:pb-4"
         actions={<DataStatus data={data} loading={loading} onRefresh={refetch} />}
       />
@@ -54,7 +54,7 @@ export default function Dashboard() {
 
       {network === "alpenglow" && agLive && agLive.cluster && <AlpenglowClusterPanel agLive={agLive} />}
 
-      {(initialLoading || data) && <TopValidatorLists network={network} validators={data?.validators ?? []} loading={initialLoading} />}
+      {(initialLoading || data) && <TopValidatorLists network={network} validators={data?.validators ?? []} creditMode={data?.networkStats.creditMode} loading={initialLoading} />}
 
       {data && <NetworkCharts validators={data.validators} networkStats={data.networkStats} />}
 

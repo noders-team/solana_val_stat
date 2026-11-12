@@ -12,7 +12,7 @@ import ValidatorAvatar from "@/components/ValidatorAvatar";
 import { apyTone, commissionTone, skipRateTone, toneTextClass, tvcTone } from "@/lib/metric-tones";
 import type { Network } from "@/lib/networks";
 import type { NetworkStats, ValidatorData } from "@/lib/types";
-import { formatCompactNumber, formatCompactStake, truncateKey } from "@/lib/ui-format";
+import { formatCompactStake, truncateKey } from "@/lib/ui-format";
 import { locationOf } from "@/lib/validator-filters";
 import { isValidatorVersionOutdated, referenceVersionForClient } from "@/lib/validator-versions";
 import { validatorProfileHref } from "@/lib/validators-search";
@@ -35,6 +35,7 @@ const STATUS_MAP: StatusChipMap = {
 };
 
 const WAITING_TEXT = "Waiting for enough of the epoch to measure vote efficiency";
+const APY_TITLE = "Estimated annual inflation yield for delegators: inflation × (supply ÷ staked SOL) × vote performance × (1 − commission). Excludes MEV and block rewards.";
 
 // The kit hideBelow stops at 2xl (1536 px). These columns show from 1920 px, so that the table fits its box from a 1440 px window.
 // The th and the td get the classes; the cards below 768 px still show the values.
@@ -68,7 +69,8 @@ function ValidatorCell({ v, network }: { v: ValidatorData; network: Network }) {
           {v.inSuperminority && (
             <Badge tone="warning" size="small" title="In superminority (top 33% stake)" className="shrink-0">SM</Badge>
           )}
-          {v.totalScore !== null && v.totalScore >= 8 && <Badge size="small" className="shrink-0">{v.totalScore}</Badge>}
+          {/* validators.app total_score, max 13: https://www.validators.app/faq ("How Does the Validator Score V1 Work?"). */}
+          {v.totalScore !== null && v.totalScore >= 8 && <Badge size="small" title={`validators.app score: ${v.totalScore} of 13`} className="shrink-0">{v.totalScore}</Badge>}
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 caption font-mono text-subtle-foreground">{truncateKey(v.votePubkey)}</span>
@@ -96,7 +98,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
   const apy: Column = {
     id: "estimatedAPY",
     accessorFn: v => sortValue(v.estimatedAPY),
-    header: "Est. APY",
+    header: () => <span title={APY_TITLE}>Est. APY</span>,
     enableSorting: true,
     sortUndefined: "last",
     cell: ({ row: { original: v } }) =>
@@ -106,6 +108,30 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
         <span className={cn("subtitle-2", toneTextClass(apyTone(v.estimatedAPY)), dim(v))}>{v.estimatedAPY.toFixed(2)}%</span>
       ),
     meta: { width: 128, align: "right", hideBelow: "sm" },
+  };
+
+  // Raw vote credits and their epoch-over-epoch change. On stake-weighted clusters credits scale with stake, so the
+  // number and its trend compare stake, not voting; Vote efficiency is the comparable metric there and the column is left out.
+  const credits: Column = {
+    id: "currentEpochCredits",
+    accessorKey: "currentEpochCredits",
+    header: "Credits",
+    enableSorting: true,
+    cell: ({ row: { original: v } }) => (
+      <span className={cn("inline-flex items-baseline justify-end gap-1", dim(v))}>
+        <span className="font-mono">{v.currentEpochCredits.toLocaleString("en-US")}</span>
+        {v.previousEpochCredits > 0 && (
+          // The change of the last completed epoch against the epoch before it, as a ratio.
+          <ChangeCell
+            percent
+            value={(v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits}
+            title={`Last completed: ${v.epochCredits.toLocaleString("en-US")} vs prev: ${v.previousEpochCredits.toLocaleString("en-US")}`}
+            className="caption"
+          />
+        )}
+      </span>
+    ),
+    meta: { width: 164, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY, hideInCard: true },
   };
 
   return [
@@ -155,7 +181,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
       ),
       meta: { width: 118, align: "right", hideBelow: "sm" },
     },
-    ...(weighted ? [] : [apy]),
+    apy,
     {
       id: "tvcPercent",
       accessorFn: v => sortValue(v.tvcPercent),
@@ -178,29 +204,7 @@ export function validatorColumns({ network, creditMode, pageIndex, pageSize, ref
       },
       meta: { width: weighted ? 172 : 116, align: "right", hideBelow: "md" },
     },
-    {
-      id: "currentEpochCredits",
-      accessorKey: "currentEpochCredits",
-      header: weighted ? "Reward credits" : "Credits",
-      enableSorting: true,
-      cell: ({ row: { original: v } }) => (
-        <span className={cn("inline-flex items-baseline justify-end gap-1", dim(v))}>
-          <span className="font-mono" title={v.currentEpochCredits.toLocaleString("en-US")}>
-            {weighted ? formatCompactNumber(v.currentEpochCredits) : v.currentEpochCredits.toLocaleString("en-US")}
-          </span>
-          {v.previousEpochCredits > 0 && (
-            // The change of the last completed epoch against the epoch before it, as a ratio.
-            <ChangeCell
-              percent
-              value={(v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits}
-              title={`Last completed: ${v.epochCredits.toLocaleString("en-US")} vs prev: ${v.previousEpochCredits.toLocaleString("en-US")}`}
-              className="caption"
-            />
-          )}
-        </span>
-      ),
-      meta: { width: weighted ? 172 : 164, align: "right", headerClassName: WIDE_ONLY, cellClassName: WIDE_ONLY, hideInCard: true },
-    },
+    ...(weighted ? [] : [credits]),
     {
       id: "skipRate",
       accessorFn: v => sortValue(v.skipRate),

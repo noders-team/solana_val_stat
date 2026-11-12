@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://solstat.noders.services"),
   title: "Solana Validator Statistic — NODERS",
   description:
-    "Real-time Solana validator monitoring dashboard by NODERS. Track performance, TVC%, skip rates, APY, stake distribution and more across Mainnet and Testnet.",
+    "Real-time Solana validator monitoring dashboard by NODERS. Track vote performance, skip rates, APY, stake distribution and more across Mainnet and Testnet.",
   icons: {
     icon: "/noders-logo.png",
     apple: "/noders-logo.png",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Solana Validator Statistic — NODERS",
     description:
-      "Real-time Solana validator monitoring: TVC%, skip rates, APY, stake distribution. Built by NODERS.",
+      "Real-time Solana validator monitoring: vote performance, skip rates, APY, stake distribution. Built by NODERS.",
     images: [{ url: "/noders-logo.png", width: 512, height: 512, alt: "NODERS" }],
     siteName: "NODERS Solana Validator Dashboard",
     type: "website",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "Solana Validator Statistic — NODERS",
     description:
-      "Real-time Solana validator monitoring: TVC%, skip rates, APY, stake distribution.",
+      "Real-time Solana validator monitoring: vote performance, skip rates, APY, stake distribution.",
     images: ["/noders-logo.png"],
   },
 };

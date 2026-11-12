@@ -74,6 +74,37 @@ describe("ValidatorDetail", () => {
     expect(html).not.toContain("Full Details");
   });
 
+  it("keeps Estimated APY on stake-weighted clusters", () => {
+    const html = render({ networkStats: { ...stats, creditMode: "stake-weighted" }, validator: makeValidator({ name: "Noders Test", estimatedAPY: 5.2 }) });
+    expect(html).toContain("Estimated APY");
+    expect(html).toContain("5.20%");
+    expect(html).toContain("Vote efficiency");
+  });
+
+  it("hides Alpenglow live fields the test cluster does not report, and empty panels", () => {
+    const html = render({ alpenglowLive: { ...alpenglowLive, clientType: "3" }, alpenglowCluster: { ...alpenglowCluster, finalityP50Ms5m: null, finalityP95Ms5m: null }, alpenglowReported: new Set(["blocks", "votesCast"]) }, "alpenglow");
+    expect(html).not.toContain("Revenue (live)");
+    expect(html).not.toContain("Avg Latency");
+    expect(html).not.toContain("Finality p50");
+    expect(html).toContain("Votes Cast");
+    expect(html).toContain("Test cluster · live");
+    expect(html).toContain("Agave");
+  });
+
+  it("shows the validators.app score on its 13-point scale", () => {
+    const html = render({ validator: makeValidator({ name: "Noders Test", totalScore: 13 }) });
+    expect(html).toContain("validators.app score: 13/13");
+    expect(html).not.toContain("/10");
+  });
+
+  it("drops the raw-credit epoch trend and its warning on stake-weighted clusters", () => {
+    const validator = makeValidator({ name: "Noders Test", epochCredits: 340_000, previousEpochCredits: 425_000 });
+    expect(render({ validator })).toContain("Performance declining");
+    const html = render({ validator, networkStats: { ...stats, creditMode: "stake-weighted" } });
+    expect(html).not.toContain("Epoch Trend");
+    expect(html).not.toContain("Performance declining");
+  });
+
   it("shows the comparison, the anchor nav, and the Alpenglow sections", () => {
     const html = render({ trilliumData, alpenglowLive, alpenglowCluster });
     for (const text of ["Against the network", "Overview", "Delegation programs", 'href="#rewards"', 'id="rewards"', "Revenue (live)", "Performance &amp; Latency"]) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +15,22 @@ import { CodeBlock } from "@/components/ui/ui-kit/components/code-block";
 import { PageHeader } from "@/components/ui/ui-kit/components/page-header";
 import { criterionTitle, describeCriterionRule } from "@/lib/pool-criteria";
 
+/** The pool label without its parenthesized suffix, for example "BlazeStake" from "BlazeStake (bSOL)". */
+function poolLabel(label: string): string {
+  return label.replace(/\s*\(.*\)$/, "");
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ network: string; pool: string }> }): Promise<Metadata> {
+  const { network, pool } = await params;
+  const entry = getPoolEntry(pool);
+  if (network !== "mainnet" || !entry || !POOL_PROFILES[pool]) return {};
+  const label = poolLabel(entry.label);
+  return {
+    title: `${label} Stake Pool Requirements — Solana Mainnet — NODERS`,
+    description: `The published conditions ${label} sets for Solana validators to receive its stake, tracked by SolStat.`,
+  };
+}
+
 export default async function PoolPage({ params }: { params: Promise<{ network: string; pool: string }> }) {
   const { network, pool } = await params;
   const entry = getPoolEntry(pool);
@@ -21,7 +38,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
   if (network !== "mainnet" || !entry || !profile) notFound();
   const candidates: [string | undefined, string][] = [[profile.website, "Website"], [profile.docs, "Documentation"], [poolApplicationUrl(pool, entry.application_url), "Participation details"]];
   const links = [...new Map(candidates.filter((pair): pair is [string, string] => !!pair[0]?.startsWith("https://"))).entries()];
-  const label = entry.label.replace(/\s*\(.*\)$/, "");
+  const label = poolLabel(entry.label);
   const logoShape = profile.logoShape;
   return (
     <div className="flex flex-col gap-6">

@@ -44,8 +44,14 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
   const usedSnapshot = historicalValues.some(metric => metric.source === "SolStat snapshot");
   const missingHistory = historicalValues.some(metric => metric.value === null);
   const reference = bestCredits[epoch];
-  const tvc = weightedCredits ? (current ? validator.tvcPercent : null) : reference > 0 ? credits / reference * 100 : null;
-  const previousTvc = !weightedCredits && previousCredits != null && bestCredits[epoch - 1] > 0 ? previousCredits / bestCredits[epoch - 1] * 100 : null;
+  // Stake-weighted: completed epochs use SolStat's last snapshot of that epoch
+  // (credits per SOL vs that snapshot's p90); "Not recorded" without one.
+  const tvc = weightedCredits
+    ? (current ? validator.tvcPercent : snapshot?.voteEfficiency ?? null)
+    : reference > 0 ? credits / reference * 100 : null;
+  const previousTvc = weightedCredits
+    ? previousSnapshot?.voteEfficiency ?? null
+    : previousCredits != null && bestCredits[epoch - 1] > 0 ? previousCredits / bestCredits[epoch - 1] * 100 : null;
   const move = (step: number) => setChosen(epochs[Math.max(0, Math.min(epochs.length - 1, index + step))][0]);
   const metrics: Metric[] = [
     { label: weightedCredits ? "Vote efficiency" : "TVC", value: tvc, before: previousTvc, unit: "%", deltaUnit: " pp" },
@@ -99,7 +105,7 @@ export default function EpochCarousel({ validator, currentEpoch, bestCredits, hi
                   ))}
                 </div>
                 <p className="m-0 caption text-subtle-foreground">
-                  {weightedCredits ? "Current vote efficiency compares reward credits per SOL; historical efficiency needs stake from the same epoch and is not available here." : "TVC compares vote credits with the network best for this epoch."}{" "}
+                  {weightedCredits ? `Vote efficiency compares reward credits per SOL with the 90th percentile of active validators${current ? "." : "; for completed epochs it uses SolStat's last snapshot of that epoch, with that epoch's stake."}` : "TVC compares vote credits with the network best for this epoch."}{" "}
                   {reward ? <>Historical metrics and rewards: <a href="https://trillium.so" target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">Data: Trillium</a>.</> : "Reward data is unavailable for this epoch."}{" "}
                   {!current && usedSnapshot && "Some metrics use a SolStat epoch snapshot."}{" "}
                   {!current && missingHistory && "Unavailable metrics were not recorded for this epoch."}

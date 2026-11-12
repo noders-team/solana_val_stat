@@ -14,6 +14,7 @@ import TrilliumSections, { latestReward, TrilliumNotices } from "@/components/va
 import WarningsSection from "@/components/validator-detail/WarningsSection";
 import { useNetwork } from "@/context/NetworkContext";
 import { NETWORKS } from "@/lib/networks";
+import type { AlpenglowLiveField } from "@/lib/display-metrics";
 import type { AlpenglowCluster, AlpenglowValidatorLive, EpochInfo, EpochValidatorHistoryEntry, NetworkStats, TrilliumData, ValidatorData } from "@/lib/types";
 
 export interface ValidatorDetailProps {
@@ -27,6 +28,8 @@ export interface ValidatorDetailProps {
   identityBalance?: number | null;
   alpenglowLive?: AlpenglowValidatorLive;
   alpenglowCluster?: AlpenglowCluster | null;
+  /** Live fields the Alpenglow test cluster reports for at least one validator. */
+  alpenglowReported?: Set<AlpenglowLiveField>;
   /** The name heading of the identity section. Default: an h2. The page gives null because its PageHeader title is the name. */
   renderName?: ((name: string) => ReactNode) | null;
 }
@@ -49,6 +52,7 @@ export default function ValidatorDetail({
   identityBalance,
   alpenglowLive: ag,
   alpenglowCluster: agCluster,
+  alpenglowReported,
   renderName,
 }: ValidatorDetailProps) {
   const [showStakeForm, setShowStakeForm] = useState(false);
@@ -95,7 +99,7 @@ export default function ValidatorDetail({
       <TrilliumSections latest={tLatest} />
       <InfrastructureSection latest={tLatest} trilliumData={trilliumData} />
 
-      {ag && <AlpenglowSections live={ag} cluster={agCluster} />}
+      {ag && <AlpenglowSections live={ag} cluster={agCluster} reported={alpenglowReported} />}
 
       <HistorySections
         validator={v}

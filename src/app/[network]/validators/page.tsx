@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ network: 
   const label = NETWORKS[network].label;
   return {
     title: `Solana ${label} Validators — NODERS`,
-    description: `Real-time Solana ${label} validator statistics: TVC%, skip rate, APY, stake distribution and more.`,
+    description: `Real-time Solana ${label} validator statistics: vote performance, skip rate, APY, stake distribution and more.`,
   };
 }
 

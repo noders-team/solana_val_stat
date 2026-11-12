@@ -67,7 +67,7 @@ export interface NetworkStats {
   avgCommission: number;
 
   // New fields
-  epochEtaSeconds: number; // seconds until epoch ends
+  epochEtaSeconds: number | null; // seconds until epoch ends, from measured slot time
   nakamotoCoefficient: number; // min validators controlling 33% stake
   medianSkipRate: number;
   medianCommission: number;
@@ -127,15 +127,22 @@ export interface EpochValidatorHistoryEntry {
   stake: number;
   skipRate: number | null;
   commission: number;
+  delinquent?: boolean;
+  /** Stake-weighted epochs only: credits per SOL vs the snapshot's p90, in percent. */
+  voteEfficiency?: number | null;
 }
 
-// Epoch history for localStorage tracking
+// Server-side epoch snapshot (last write of each epoch wins)
 export interface EpochSnapshot {
   epoch: number;
   network: Network;
   timestamp: number;
   totalStake: number;
   activeValidators: number;
+  /** Absent on snapshots written before these fields existed. */
+  creditMode?: "per-slot" | "stake-weighted";
+  slotIndex?: number;
+  slotsInEpoch?: number;
   entries: EpochValidatorSnapshot[];
 }
 
@@ -145,6 +152,7 @@ export interface EpochValidatorSnapshot {
   stake: number;
   skipRate: number | null;
   commission: number;
+  delinquent?: boolean;
 }
 
 // --- Trillium API types ---

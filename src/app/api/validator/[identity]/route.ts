@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { fetchValidatorsData } from "@/lib/solana";
 import * as db from "@/lib/db";
 import type { Network, SingleValidatorResponse } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
-import { NETWORKS, getRpcUrl, isValidNetwork } from "@/lib/networks";
+import { NETWORKS, isValidNetwork } from "@/lib/networks";
+import { isRetryableRpcError, rpcConnection, rpcFailureReason, withRpcFallback } from "@/lib/rpc-fallback";
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -14,11 +15,16 @@ async function fetchAccountBalances(
   nodePubkey: string,
 ): Promise<{ voteAccountBalance: number | null; identityBalance: number | null }> {
   try {
-    const connection = new Connection(getRpcUrl(network), "confirmed");
-    const [voteBal, idBal] = await Promise.all([
-      connection.getBalance(new PublicKey(votePubkey)).catch(() => null),
-      connection.getBalance(new PublicKey(nodePubkey)).catch(() => null),
-    ]);
+    const [voteBal, idBal] = await withRpcFallback(network, "balances", (url) => {
+      const connection = rpcConnection(url);
+      // A JSON-RPC error on one account leaves the other balance intact;
+      // transport errors still propagate so the fallback node is tried.
+      const balance = (key: string) => connection.getBalance(new PublicKey(key)).catch((error: unknown) => {
+        if (isRetryableRpcError(error)) throw error;
+        return null;
+      });
+      return Promise.all([balance(votePubkey), balance(nodePubkey)]);
+    });
     return {
       voteAccountBalance: voteBal !== null ? voteBal / LAMPORTS_PER_SOL : null,
       identityBalance: idBal !== null ? idBal / LAMPORTS_PER_SOL : null,
@@ -117,7 +123,7 @@ export async function GET(
       { status: 404 },
     );
   } catch (error) {
-    console.error("Failed to fetch validator:", error);
+    console.error(`Failed to fetch validator: ${rpcFailureReason(error)}`);
     return NextResponse.json(
       { error: "Failed to fetch validator data" },
       { status: 500 },

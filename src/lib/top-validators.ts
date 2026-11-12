@@ -17,8 +17,9 @@ export function largestValidators(validators: ValidatorData[], n = 10): Validato
 }
 
 /**
- * The n validators with the best TVC %: not delinquent and with a TVC value. TVC % is relative to the best validator,
- * so many validators show 100.00%. The order uses the shown precision (2 decimals), then the lower skip rate (no skip
+ * The n validators with the best TVC % (vote efficiency on stake-weighted clusters, the same field): not delinquent and
+ * with a value. The value is relative to the best validator (or capped at the p90 on stake-weighted clusters), so many
+ * validators show 100.00%. The order uses the shown precision (2 decimals), then the lower skip rate (no skip
  * rate last), then more stake, then the vote key.
  */
 export function topPerformers(validators: ValidatorData[], n = 10): (ValidatorData & { tvcPercent: number })[] {

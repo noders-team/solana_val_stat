@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadValidatorSnapshots } from "@/lib/db";
-import { getRpcUrl, isValidNetwork, type Network } from "@/lib/networks";
+import { isValidNetwork, type Network } from "@/lib/networks";
+import { postRpc, rpcFailureReason } from "@/lib/rpc-fallback";
 import { buildRpcDirectory, type RpcDirectoryNode } from "@/lib/rpc-directory";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,7 @@ const cache: Partial<Record<Network, DirectoryResponse>> = {};
 const pending: Partial<Record<Network, Promise<DirectoryResponse>>> = {};
 
 async function fetchDirectory(network: Network): Promise<DirectoryResponse> {
-  const response = await fetch(getRpcUrl(network), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getClusterNodes" }),
-    signal: AbortSignal.timeout(12_000),
-    cache: "no-store",
-  });
+  const response = await postRpc(network, "cluster nodes", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getClusterNodes" }), { timeoutMs: 12_000 });
   if (!response.ok) throw new Error(`Cluster RPC returned ${response.status}`);
   const payload = await response.json();
   if (!Array.isArray(payload?.result)) throw new Error("Cluster RPC did not return nodes");
@@ -45,7 +40,7 @@ export async function GET(request: Request) {
     cache[network] = result;
     return NextResponse.json(result);
   } catch (error) {
-    console.error("RPC directory fetch failed:", error);
+    console.error(`RPC directory fetch failed: ${rpcFailureReason(error)}`);
     if (previous) return NextResponse.json({ ...previous, stale: true });
     return NextResponse.json({ error: "RPC directory is temporarily unavailable" }, { status: 502 });
   } finally {
