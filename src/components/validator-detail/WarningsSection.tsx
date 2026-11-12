@@ -30,7 +30,7 @@ export function validatorWarnings(v: ValidatorData, networkStats: NetworkStats):
   if (v.voteLagSlots > 150) {
     warnings.push({ text: `High vote lag (${v.voteLagSlots} slots) - validator votes are falling behind`, severity: "warning" });
   }
-  const trend = creditsChange(v);
+  const trend = creditsChange(v, networkStats.creditMode === "stake-weighted");
   if (trend !== null && trend < -10) {
     warnings.push({ text: `Performance declining: credits dropped ${Math.abs(trend).toFixed(1)}% from previous epoch`, severity: "info" });
   }

@@ -81,6 +81,14 @@ describe("ValidatorDetail", () => {
     expect(html).toContain("Vote efficiency");
   });
 
+  it("drops the raw-credit epoch trend and its warning on stake-weighted clusters", () => {
+    const validator = makeValidator({ name: "Noders Test", epochCredits: 340_000, previousEpochCredits: 425_000 });
+    expect(render({ validator })).toContain("Performance declining");
+    const html = render({ validator, networkStats: { ...stats, creditMode: "stake-weighted" } });
+    expect(html).not.toContain("Epoch Trend");
+    expect(html).not.toContain("Performance declining");
+  });
+
   it("shows the comparison, the anchor nav, and the Alpenglow sections", () => {
     const html = render({ trilliumData, alpenglowLive, alpenglowCluster });
     for (const text of ["Against the network", "Overview", "Delegation programs", 'href="#rewards"', 'id="rewards"', "Revenue (live)", "Performance &amp; Latency"]) {

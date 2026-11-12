@@ -21,8 +21,13 @@ import type { EpochInfo, NetworkStats, ValidatorData } from "@/lib/types";
 import { formatSol } from "@/lib/ui-format";
 import { STAT_GRID } from "./surfaces";
 
-/** The change of the vote credits between the last 2 completed epochs, in percent. null without a previous epoch. */
-export function creditsChange(v: ValidatorData): number | null {
+/**
+ * The change of the vote credits between the last 2 completed epochs, in percent. null without a previous epoch.
+ * Also null on stake-weighted clusters: reward credits move with stake, so their change is not a performance trend
+ * (per-epoch vote efficiency is in the epoch carousel).
+ */
+export function creditsChange(v: ValidatorData, weightedCredits: boolean): number | null {
+  if (weightedCredits) return null;
   return v.previousEpochCredits > 0 ? ((v.epochCredits - v.previousEpochCredits) / v.previousEpochCredits) * 100 : null;
 }
 
@@ -83,7 +88,7 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
   /** The anchor id of the page ("overview"). */
   id?: string;
 }) {
-  const trend = creditsChange(v);
+  const trend = creditsChange(v, weightedCredits);
   const credits = weightedCredits
     ? v.currentEpochCredits.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 })
     : v.currentEpochCredits.toLocaleString("en-US");
@@ -154,13 +159,15 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
         tone={voteLagTone(v.voteLagSlots)}
         help="How many slots behind is the validator's latest vote from the current slot. Lower = faster, more responsive."
       />
-      <MetricCard
-        label="Epoch Trend"
-        value={trend !== null ? `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}%` : "N/A"}
-        tone={epochTrendTone(trend)}
-        footer={trend !== null ? "Last 2 completed epochs" : "No previous data"}
-        help="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
-      />
+      {!weightedCredits && (
+        <MetricCard
+          label="Epoch Trend"
+          value={trend !== null ? `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}%` : "N/A"}
+          tone={epochTrendTone(trend)}
+          footer={trend !== null ? "Last 2 completed epochs" : "No previous data"}
+          help="Change in vote credits between the last two completed epochs. Shows whether the validator's performance is improving or degrading."
+        />
+      )}
       <MetricCard
         label="Last Vote / Root"
         value={v.lastVote.toLocaleString("en-US")}
