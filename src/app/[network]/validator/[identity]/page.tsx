@@ -25,7 +25,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       const v = data.validator;
       const name = v.name || shortId;
       const description = [
-        v.tvcPercent !== null ? `TVC: ${v.tvcPercent.toFixed(1)}%` : null,
+        v.tvcPercent !== null
+          ? `${data.networkStats?.creditMode === "stake-weighted" ? "Vote efficiency" : "TVC"}: ${v.tvcPercent.toFixed(1)}%`
+          : null,
         v.skipRate !== null ? `Skip: ${v.skipRate.toFixed(1)}%` : null,
         `Stake: ${v.activatedStake.toLocaleString()} SOL`,
         `Commission: ${v.commission}%`,
