@@ -54,7 +54,7 @@ export default function Dashboard() {
 
       {network === "alpenglow" && agLive && agLive.cluster && <AlpenglowClusterPanel agLive={agLive} />}
 
-      {(initialLoading || data) && <TopValidatorLists network={network} validators={data?.validators ?? []} loading={initialLoading} />}
+      {(initialLoading || data) && <TopValidatorLists network={network} validators={data?.validators ?? []} creditMode={data?.networkStats.creditMode} loading={initialLoading} />}
 
       {data && <NetworkCharts validators={data.validators} networkStats={data.networkStats} />}
 

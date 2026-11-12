@@ -168,6 +168,13 @@ describe("dashboard parts", () => {
     expect(html).not.toMatch(/NaN|undefined|>null</);
   });
 
+  it("labels the top performers by vote efficiency on stake-weighted clusters", async () => {
+    const { default: TopValidatorLists } = await import("@/components/TopValidatorLists");
+    const html = renderToStaticMarkup(<TopValidatorLists network="mainnet" creditMode="stake-weighted" validators={[makeValidator({ name: "Best", tvcPercent: 99.9 })]} />);
+    expect(html).toContain("Efficiency 99.90%");
+    expect(html).not.toContain("TVC");
+  });
+
   it("shows the loading rows of both lists", async () => {
     const { default: TopValidatorLists } = await import("@/components/TopValidatorLists");
     const html = renderToStaticMarkup(<TopValidatorLists network="mainnet" validators={[]} loading />);
