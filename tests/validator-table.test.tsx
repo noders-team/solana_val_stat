@@ -29,11 +29,13 @@ describe("ValidatorTable", () => {
     expect(html).toContain("N/A");
   });
 
-  it("uses the stake-weighted headers and hides Est. APY", () => {
+  it("uses the stake-weighted headers, keeps Est. APY, and drops the raw credits", () => {
     const html = renderToStaticMarkup(<ValidatorTable network="mainnet" validators={[makeValidator()]} networkStats={stats("stake-weighted")} />);
     expect(html).toContain("Vote efficiency");
-    expect(html).toContain("Reward credits");
-    expect(html).not.toContain("Est. APY");
+    expect(html).toContain("Est. APY");
+    // Stake-weighted credits scale with stake: no raw credit column and no raw-credit epoch trend.
+    expect(html).not.toContain("Reward credits");
+    expect(html).not.toContain("Last completed:");
   });
 
   it("shows the empty state when there is no validator", () => {
@@ -116,7 +118,8 @@ describe("validatorColumns", () => {
   it("shows Stake %, Credits, and Version only from 1920 px (120rem)", () => {
     for (const mode of MODES) {
       const wide = columns(mode).filter(wideOnly);
-      expect(wide.map(column => column.id), mode).toEqual(["stakePercent", "currentEpochCredits", "softwareVersion"]);
+      const expected = mode === "stake-weighted" ? ["stakePercent", "softwareVersion"] : ["stakePercent", "currentEpochCredits", "softwareVersion"];
+      expect(wide.map(column => column.id), mode).toEqual(expected);
       for (const column of wide) {
         // The kit hideBelow stops at 2xl, so the th and the td get the classes. The cards ignore both.
         expect(column.meta?.headerClassName, column.id).toBe(WIDE_ONLY);
