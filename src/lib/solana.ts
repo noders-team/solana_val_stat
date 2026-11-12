@@ -331,12 +331,26 @@ function computeVersionDistribution(
   return { distribution, latestVersions };
 }
 
+// One refresh per network at a time: concurrent callers (the API routes, the collector and page metadata) after the
+// cache expires share it instead of each starting the whole RPC and validators.app fetch.
+const inFlightValidators: Partial<Record<Network, Promise<ValidatorsResponse>>> = {};
+
 export async function fetchValidatorsData(network: Network = "testnet"): Promise<ValidatorsResponse> {
-  const now = Date.now();
   const cached = cache[network];
-  if (cached.data && now - cached.timestamp < CACHE_TTL) {
+  if (cached.data && Date.now() - cached.timestamp < CACHE_TTL) {
     return cached.data;
   }
+  const pending = inFlightValidators[network];
+  if (pending) return pending;
+  const refresh = refreshValidatorsData(network).finally(() => {
+    delete inFlightValidators[network];
+  });
+  inFlightValidators[network] = refresh;
+  return refresh;
+}
+
+async function refreshValidatorsData(network: Network): Promise<ValidatorsResponse> {
+  const cached = cache[network];
 
   // Hydrate batch buffer from SQLite on first call (after restart)
   const buf = batchBuffer[network];
