@@ -45,3 +45,22 @@ export function weightedCreditReference(samples: CreditSample[]): number {
     .sort((a, b) => a - b);
   return ratios.length >= 10 ? ratios[Math.floor((ratios.length - 1) * 0.9)] : 0;
 }
+
+/**
+ * Estimated annual inflation yield for a delegator, in percent.
+ * Inflation is a share of total supply but is paid only to staked SOL, so the
+ * network rate is scaled by supply / stake, then by the validator's vote
+ * performance (TVC on per-slot clusters, stake-normalized vote efficiency on
+ * stake-weighted ones) and commission. Excludes MEV and block rewards.
+ */
+export function estimatedInflationApy(
+  inflationRatePercent: number | null,
+  totalSupply: number | null,
+  totalStake: number,
+  performancePercent: number | null,
+  commission: number,
+): number | null {
+  if (inflationRatePercent === null || totalSupply === null || performancePercent === null) return null;
+  if (!(totalStake > 0) || !(totalSupply >= totalStake) || !(performancePercent > 0)) return null;
+  return inflationRatePercent * (totalSupply / totalStake) * (Math.min(performancePercent, 100) / 100) * (1 - commission / 100);
+}

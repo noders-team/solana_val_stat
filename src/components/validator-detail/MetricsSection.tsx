@@ -104,15 +104,13 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
         help="Percentage of staking rewards the validator keeps. The rest goes to delegators. Lower = more profitable for stakers."
         footer={<Comparison value={`${networkStats.medianCommission.toFixed(1)}%`} above={v.commission > networkStats.medianCommission} />}
       />
-      {!weightedCredits && (
-        <MetricCard
-          label="Estimated APY"
-          value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
-          tone={apyTone(v.estimatedAPY)}
-          footer={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
-          help="Estimated annual percentage yield for delegators, based on current inflation rate, validator performance (TVC%), and commission. Formula: inflation * TVC% * (1 - commission)."
-        />
-      )}
+      <MetricCard
+        label="Estimated APY"
+        value={v.estimatedAPY !== null ? `${v.estimatedAPY.toFixed(2)}%` : "N/A"}
+        tone={apyTone(v.estimatedAPY)}
+        footer={`Inflation: ${networkStats.inflationRate.toFixed(2)}%`}
+        help={`Estimated annual inflation yield for delegators: inflation × (supply ÷ staked SOL) × ${weightedCredits ? "vote efficiency" : "TVC%"} × (1 − commission). Excludes MEV and block rewards.${weightedCredits ? " Unavailable early in the epoch, until vote efficiency can be measured." : ""}`}
+      />
       <MetricCard
         label={weightedCredits ? "Vote efficiency" : "TVC %"}
         value={v.tvcPercent !== null ? `${v.tvcPercent.toFixed(2)}%` : "N/A"}

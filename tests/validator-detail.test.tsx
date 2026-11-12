@@ -74,6 +74,13 @@ describe("ValidatorDetail", () => {
     expect(html).not.toContain("Full Details");
   });
 
+  it("keeps Estimated APY on stake-weighted clusters", () => {
+    const html = render({ networkStats: { ...stats, creditMode: "stake-weighted" }, validator: makeValidator({ name: "Noders Test", estimatedAPY: 5.2 }) });
+    expect(html).toContain("Estimated APY");
+    expect(html).toContain("5.20%");
+    expect(html).toContain("Vote efficiency");
+  });
+
   it("shows the comparison, the anchor nav, and the Alpenglow sections", () => {
     const html = render({ trilliumData, alpenglowLive, alpenglowCluster });
     for (const text of ["Against the network", "Overview", "Delegation programs", 'href="#rewards"', 'id="rewards"', "Revenue (live)", "Performance &amp; Latency"]) {

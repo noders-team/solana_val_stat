@@ -1,10 +1,11 @@
 import type { ValidatorData, EpochInfo, NetworkStats, ValidatorsResponse, Network, EpochSnapshot } from "./types";
 import * as db from "./db";
 import { NETWORKS } from "./networks";
-import { rpcConnection, withRpcFallback } from "./rpc-fallback";
+import type { Connection } from "@solana/web3.js";
+import { rpcConnection, rpcFailureReason, withRpcFallback } from "./rpc-fallback";
 import { fetchAlpenglowLive } from "./trilliumAlpenglow";
 import { warmValidatorLogos } from "./validator-logo-cache";
-import { parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
+import { estimatedInflationApy, parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
 import { compareValidatorVersions, validatorClientFamily } from "./validator-versions";
 import { bestIntervalCredits } from "./tvc-batches";
 
@@ -388,12 +389,31 @@ function loadFromSqlite(network: Network): ValidatorsResponse {
   };
 }
 
+// Total supply moves by inflation only, so one read per hour is plenty; it is
+// the slowest call in the RPC set (5-10s on public mainnet).
+const SUPPLY_CACHE_TTL = 60 * 60_000;
+const supplyCache: Partial<Record<Network, { value: number; timestamp: number }>> = {};
+
+async function cachedTotalSupply(network: Network, connection: Connection): Promise<number | null> {
+  const cached = supplyCache[network];
+  if (cached && Date.now() - cached.timestamp < SUPPLY_CACHE_TTL) return cached.value;
+  try {
+    const supply = await connection.getSupply({ excludeNonCirculatingAccountsList: true });
+    const value = supply.value.total / LAMPORTS_PER_SOL;
+    supplyCache[network] = { value, timestamp: Date.now() };
+    return value;
+  } catch (err) {
+    console.warn(`[rpc] ${network} getSupply failed (${rpcFailureReason(err)}); APY uses the last known supply`);
+    return cached?.value ?? null;
+  }
+}
+
 async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const now = Date.now();
   const identitiesPromise = fetchValidatorIdentities(network);
   // All RPC reads come from one node so vote accounts, epoch and block
   // production describe the same moment; a transport failure retries the set.
-  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult] =
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult, totalSupply] =
     await withRpcFallback(network, "validators", (url) => {
       const connection = rpcConnection(url);
       return Promise.all([
@@ -402,6 +422,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
         connection.getBlockProduction().catch(() => null),
         connection.getInflationRate().catch(() => null),
         connection.getVersion().catch(() => null),
+        cachedTotalSupply(network, connection),
       ]);
     });
   const identities = await identitiesPromise;
@@ -565,13 +586,13 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
       v.voteCreditsRank = sortedByCredits.length + 1;
     });
 
-  // Compute estimated APY
-  // APY = inflationRate * (validatorTVC / 100) * (1 - commission/100) * epochsPerYear_factor
-  // Simplified: the TVC already accounts for performance relative to best
+  // Estimated inflation APY. tvcPercent is TVC on per-slot clusters and the
+  // stake-normalized vote efficiency on stake-weighted ones; it stays null
+  // until efficiency is measurable, which leaves the estimate unavailable too.
+  // The 5.5% inflation fallback above is a display default, never an APY input.
+  const measuredInflation = inflationResult?.total ? inflationResult.total * 100 : null;
   for (const v of validators) {
-    if (!stakeWeighted && v.tvcPercent !== null && v.tvcPercent > 0) {
-      v.estimatedAPY = inflationRate * (v.tvcPercent / 100) * (1 - v.commission / 100);
-    }
+    v.estimatedAPY = estimatedInflationApy(measuredInflation, totalSupply, totalStake, v.tvcPercent, v.commission);
   }
 
   // Compute superminority. superminoritySet holds indices into `validators`,
