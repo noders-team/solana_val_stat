@@ -3,11 +3,11 @@ import { makeValidator } from "./fixtures/validators";
 
 const lib = vi.hoisted(() => ({
   fetchValidatorsData: vi.fn(),
-  loadValidatorByNodePubkey: vi.fn(),
+  loadValidatorByKey: vi.fn(),
   loadNetworkStats: vi.fn(),
 }));
 vi.mock("@/lib/solana", () => ({ fetchValidatorsData: lib.fetchValidatorsData }));
-vi.mock("@/lib/db", () => ({ loadValidatorByNodePubkey: lib.loadValidatorByNodePubkey, loadNetworkStats: lib.loadNetworkStats }));
+vi.mock("@/lib/db", () => ({ loadValidatorByKey: lib.loadValidatorByKey, loadNetworkStats: lib.loadNetworkStats }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); } }));
 
 const IDENTITY = "3Pfubj3ytkRxFAGwFb5vtacuZJUxko5Du39xie9MBXuC";
@@ -38,7 +38,7 @@ describe("validator page metadata", () => {
 
   it("falls back to the SQLite snapshot when the live data fails", async () => {
     lib.fetchValidatorsData.mockRejectedValue(new Error("rpc down"));
-    lib.loadValidatorByNodePubkey.mockReturnValue({ validator: makeValidator({ name: "Stored", nodePubkey: IDENTITY }), network: "mainnet" });
+    lib.loadValidatorByKey.mockReturnValue(makeValidator({ name: "Stored", nodePubkey: IDENTITY }));
     lib.loadNetworkStats.mockReturnValue(null);
     expect((await metadata()).title).toBe("Stored — Solana Mainnet Validator — NODERS");
   });
@@ -46,12 +46,12 @@ describe("validator page metadata", () => {
   it("does not wait for a slow refetch: the SQLite snapshot, else the short-key title, after 1.5 s", async () => {
     vi.useFakeTimers();
     lib.fetchValidatorsData.mockReturnValue(new Promise(() => {}));
-    lib.loadValidatorByNodePubkey.mockReturnValueOnce({ validator: makeValidator({ name: "Stored", nodePubkey: IDENTITY }), network: "mainnet" });
+    lib.loadValidatorByKey.mockReturnValueOnce(makeValidator({ name: "Stored", nodePubkey: IDENTITY }));
     const stored = metadata();
     await vi.advanceTimersByTimeAsync(1_500);
     expect((await stored).title).toBe("Stored — Solana Mainnet Validator — NODERS");
 
-    lib.loadValidatorByNodePubkey.mockReturnValue(null);
+    lib.loadValidatorByKey.mockReturnValue(null);
     const fallback = metadata();
     await vi.advanceTimersByTimeAsync(1_500);
     expect((await fallback).title).toBe("Validator 3Pfubj3y...BXuC — Solana Mainnet — NODERS");

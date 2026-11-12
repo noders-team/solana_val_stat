@@ -31,12 +31,12 @@ async function findLive(network: Network, identity: string): Promise<FoundValida
   }
 }
 
-/** The live data if it answers within METADATA_TIMEOUT_MS, else the last SQLite snapshot of the validator. */
+/** The live data if it answers within METADATA_TIMEOUT_MS, else the last SQLite snapshot of the validator (identity or vote key). */
 async function findValidator(network: Network, identity: string): Promise<FoundValidator | null> {
   const live = await withTimeout(findLive(network, identity), METADATA_TIMEOUT_MS);
   if (live) return live;
-  const stored = db.loadValidatorByNodePubkey(identity, network);
-  return stored ? { validator: stored.validator, creditMode: db.loadNetworkStats(network)?.stats.creditMode } : null;
+  const stored = db.loadValidatorByKey(identity, network);
+  return stored ? { validator: stored, creditMode: db.loadNetworkStats(network)?.stats.creditMode } : null;
 }
 
 interface PageProps {

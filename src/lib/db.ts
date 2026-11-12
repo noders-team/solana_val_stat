@@ -122,6 +122,19 @@ export function loadValidatorSnapshots(network: Network): ValidatorData[] | null
   }
 }
 
+/** The last stored snapshot of a validator on a network, by its identity or its vote key. */
+export function loadValidatorByKey(key: string, network: Network): ValidatorData | null {
+  try {
+    const row = getDb()
+      .prepare("SELECT data_json FROM validator_snapshots WHERE network = ? AND (node_pubkey = ? OR vote_pubkey = ?) ORDER BY updated_at DESC LIMIT 1")
+      .get(network, key, key) as { data_json: string } | undefined;
+    return row ? (JSON.parse(row.data_json) as ValidatorData) : null;
+  } catch (err) {
+    console.error("[db] loadValidatorByKey error:", err);
+    return null;
+  }
+}
+
 export function loadValidatorByNodePubkey(
   nodePubkey: string,
   network?: Network,

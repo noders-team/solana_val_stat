@@ -73,3 +73,15 @@ describe("loadValidatorEpochHistory", () => {
     expect(efficiencies.calls).toBe(3);
   });
 });
+
+describe("loadValidatorByKey", () => {
+  it("finds a stored validator by its identity or its vote key, on its network only", async () => {
+    const { makeValidator } = await import("./fixtures/validators");
+    const db = await import("@/lib/db");
+    db.saveValidatorSnapshots("mainnet", [makeValidator({ name: "[NODERS]", nodePubkey: "Node1", votePubkey: "Vote1" })]);
+    expect(db.loadValidatorByKey("Node1", "mainnet")?.name).toBe("[NODERS]");
+    expect(db.loadValidatorByKey("Vote1", "mainnet")?.name).toBe("[NODERS]");
+    expect(db.loadValidatorByKey("Vote1", "testnet")).toBeNull();
+    expect(db.loadValidatorByKey("Other", "mainnet")).toBeNull();
+  });
+});
