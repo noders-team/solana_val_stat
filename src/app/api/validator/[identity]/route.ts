@@ -5,7 +5,7 @@ import * as db from "@/lib/db";
 import type { Network, SingleValidatorResponse } from "@/lib/types";
 import { isValidPubkey } from "@/lib/validation";
 import { NETWORKS, isValidNetwork } from "@/lib/networks";
-import { rpcConnection, withRpcFallback } from "@/lib/rpc-fallback";
+import { isRetryableRpcError, rpcConnection, withRpcFallback } from "@/lib/rpc-fallback";
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
@@ -17,10 +17,13 @@ async function fetchAccountBalances(
   try {
     const [voteBal, idBal] = await withRpcFallback(network, "balances", (url) => {
       const connection = rpcConnection(url);
-      return Promise.all([
-        connection.getBalance(new PublicKey(votePubkey)),
-        connection.getBalance(new PublicKey(nodePubkey)),
-      ]);
+      // A JSON-RPC error on one account leaves the other balance intact;
+      // transport errors still propagate so the fallback node is tried.
+      const balance = (key: string) => connection.getBalance(new PublicKey(key)).catch((error: unknown) => {
+        if (isRetryableRpcError(error)) throw error;
+        return null;
+      });
+      return Promise.all([balance(votePubkey), balance(nodePubkey)]);
     });
     return {
       voteAccountBalance: voteBal !== null ? voteBal / LAMPORTS_PER_SOL : null,
