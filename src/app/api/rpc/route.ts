@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Network } from "@/lib/types";
 import { isValidNetwork } from "@/lib/networks";
-import { postRpc, rpcFailureReason } from "@/lib/rpc-fallback";
+import { mustNotRetry, postRpc, rpcFailureReason } from "@/lib/rpc-fallback";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +96,8 @@ export async function POST(request: Request) {
     }
 
     // Same primary/fallback list as server-side data fetching (src/lib/networks.ts).
-    const res = await postRpc(network, "proxy", body);
+    // A failed write returns the primary's failure as a 502 (below) instead of a retry on the fallback.
+    const res = await postRpc(network, "proxy", body, { retry: !mustNotRetry(payload) });
 
     const data = await res.text();
 

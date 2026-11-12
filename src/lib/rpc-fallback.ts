@@ -71,16 +71,26 @@ const host = (url: string) => {
   }
 };
 
+export interface RpcFallbackOptions {
+  /**
+   * Try the fallback nodes after a transport failure. Default true. Set it to false for writes that must not
+   * run twice (sendTransaction, requestAirdrop): a timeout or 5xx does not prove the primary did not act on them.
+   */
+  retry?: boolean;
+}
+
 /**
  * Runs `request` against the primary RPC and, on a transport failure, once
  * against each fallback. The last error is rethrown when every URL fails.
+ * With `retry: false` only the primary is tried.
  */
 export async function withRpcFallback<T>(
   network: Network,
   label: string,
   request: (url: string) => Promise<T>,
+  { retry = true }: RpcFallbackOptions = {},
 ): Promise<T> {
-  const urls = rpcUrls(network);
+  const urls = retry ? rpcUrls(network) : rpcUrls(network).slice(0, 1);
   let lastError: unknown;
   for (const [index, url] of urls.entries()) {
     try {
@@ -103,11 +113,15 @@ export function rpcConnection(url: string): Connection {
   return new Connection(url, { commitment: "confirmed", fetch: timedFetch });
 }
 
+export interface PostRpcOptions extends RpcFallbackOptions {
+  timeoutMs?: number;
+}
+
 /**
  * Raw JSON-RPC POST with the same fallback policy; a 5xx/429 response counts
  * as a failure so the next URL is tried, other responses are returned as is.
  */
-export function postRpc(network: Network, label: string, body: string, timeoutMs = RPC_TIMEOUT_MS): Promise<Response> {
+export function postRpc(network: Network, label: string, body: string, { timeoutMs = RPC_TIMEOUT_MS, retry = true }: PostRpcOptions = {}): Promise<Response> {
   return withRpcFallback(network, label, async (url) => {
     const response = await fetch(url, {
       method: "POST",
@@ -121,5 +135,15 @@ export function postRpc(network: Network, label: string, body: string, timeoutMs
       throw new Error(`${response.status} ${response.statusText}`);
     }
     return response;
-  });
+  }, { retry });
+}
+
+// Writes that must reach one node only: after a timeout or a 5xx the primary may still have acted on them, and a
+// second node would broadcast the transaction again. simulateTransaction and the reads are safe to retry.
+const NO_RETRY_METHODS = new Set<string>(["sendTransaction", "requestAirdrop"]);
+
+/** True when the payload (1 call or a batch) has a call that must not go to a fallback node. */
+export function mustNotRetry(payload: unknown): boolean {
+  const calls = Array.isArray(payload) ? payload : [payload];
+  return calls.some(call => NO_RETRY_METHODS.has((call as { method?: unknown } | null)?.method as string));
 }

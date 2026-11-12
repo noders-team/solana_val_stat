@@ -17,7 +17,7 @@ const cache: Partial<Record<Network, DirectoryResponse>> = {};
 const pending: Partial<Record<Network, Promise<DirectoryResponse>>> = {};
 
 async function fetchDirectory(network: Network): Promise<DirectoryResponse> {
-  const response = await postRpc(network, "cluster nodes", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getClusterNodes" }), 12_000);
+  const response = await postRpc(network, "cluster nodes", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getClusterNodes" }), { timeoutMs: 12_000 });
   if (!response.ok) throw new Error(`Cluster RPC returned ${response.status}`);
   const payload = await response.json();
   if (!Array.isArray(payload?.result)) throw new Error("Cluster RPC did not return nodes");
