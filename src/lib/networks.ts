@@ -10,6 +10,8 @@ export interface NetworkConfig {
   rpcUrl: string;
   /** Tried in order when rpcUrl fails with a transport error (server-side only). */
   fallbackRpcUrls: string[];
+  /** Slot time used when RPC performance samples are unavailable; null = no estimate. */
+  fallbackSlotSeconds: number | null;
   /** validators.app provides names/avatars/scores/software versions. */
   supportsIdentity: boolean;
   /** Wallet staking (StakeForm) is offered. */
@@ -29,6 +31,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     cluster: "mainnet-beta",
     rpcUrl: "https://api.mainnet-beta.solana.com",
     fallbackRpcUrls: ["https://solana-rpc.publicnode.com"],
+    fallbackSlotSeconds: 0.2, // SIMD-0525, since Oct 2026
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: true,
@@ -41,6 +44,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     cluster: "testnet",
     rpcUrl: "https://api.testnet.solana.com",
     fallbackRpcUrls: ["https://solana-testnet-rpc.publicnode.com"],
+    fallbackSlotSeconds: 0.2,
     supportsIdentity: true,
     supportsStaking: true,
     supportsTrillium: false,
@@ -54,6 +58,8 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     rpcUrl: "https://rpc.ag.validblocks.com/",
     // No independent public RPC exists for this test cluster.
     fallbackRpcUrls: [],
+    // Test cluster parameters change between resets: use measured slot time only.
+    fallbackSlotSeconds: null,
     supportsIdentity: false,
     supportsStaking: false,
     supportsTrillium: false,

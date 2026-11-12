@@ -41,7 +41,7 @@ function metricValues(stats: NetworkStats, epochInfo: EpochInfo): Record<Label, 
       value: number(stats.epoch),
       footer: (
         <span className="flex flex-col gap-1">
-          <span>{stats.epochProgress.toFixed(1)}% · {formatEpochEta(stats.epochEtaSeconds)} left</span>
+          <span>{stats.epochProgress.toFixed(1)}%{stats.epochEtaSeconds != null && ` · ${formatEpochEta(stats.epochEtaSeconds)} left`}</span>
           <Progress value={stats.epochProgress} aria-label="Epoch progress" />
         </span>
       ),

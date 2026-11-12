@@ -8,10 +8,10 @@ import { warmValidatorLogos } from "./validator-logo-cache";
 import { estimatedInflationApy, parseEpochCredits, stakeWeightedCredits, weightedCreditReference } from "./vote-credits";
 import { compareValidatorVersions, validatorClientFamily } from "./validator-versions";
 import { bestIntervalCredits } from "./tvc-batches";
+import { slotSeconds } from "./slot-time";
 
 const VALIDATORS_APP_BASE = "https://www.validators.app/api/v1/validators";
 const LAMPORTS_PER_SOL = 1_000_000_000;
-const SLOT_TIME_SECONDS = 0.4; // average Solana slot time
 
 // Per-network caches
 const cache: Record<Network, { data: ValidatorsResponse | null; timestamp: number }> = {
@@ -413,7 +413,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
   const identitiesPromise = fetchValidatorIdentities(network);
   // All RPC reads come from one node so vote accounts, epoch and block
   // production describe the same moment; a transport failure retries the set.
-  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult, totalSupply] =
+  const [voteAccountsResult, epochInfoResult, blockProductionResult, inflationResult, rpcVersionResult, totalSupply, performanceSamples] =
     await withRpcFallback(network, "validators", (url) => {
       const connection = rpcConnection(url);
       return Promise.all([
@@ -423,6 +423,7 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
         connection.getInflationRate().catch(() => null),
         connection.getVersion().catch(() => null),
         cachedTotalSupply(network, connection),
+        connection.getRecentPerformanceSamples(10).catch(() => null),
       ]);
     });
   const identities = await identitiesPromise;
@@ -635,7 +636,8 @@ async function fetchFromRpc(network: Network): Promise<ValidatorsResponse> {
 
   // Epoch ETA
   const remainingSlots = epochInfo.slotsInEpoch - epochInfo.slotIndex;
-  const epochEtaSeconds = remainingSlots * SLOT_TIME_SECONDS;
+  const secondsPerSlot = slotSeconds(performanceSamples, NETWORKS[network].fallbackSlotSeconds);
+  const epochEtaSeconds = secondsPerSlot !== null ? remainingSlots * secondsPerSlot : null;
 
   // Compute max credits per epoch across all active validators
   const maxEpochCredits: Record<number, number> = {};

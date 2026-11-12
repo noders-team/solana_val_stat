@@ -101,6 +101,14 @@ describe("dashboard parts", () => {
     expect(html).not.toContain(">0%<");
   });
 
+  it("shows the epoch progress without an ETA when slot time is unknown", async () => {
+    const { default: NetworkMetrics } = await import("@/components/NetworkMetrics");
+    const html = renderToStaticMarkup(<NetworkMetrics stats={{ ...stats, epochEtaSeconds: null }} epochInfo={epochInfo} />);
+    expect(html).toContain("42.5%");
+    expect(html).not.toContain("left");
+    expect(html).not.toContain("NaN");
+  });
+
   it("shows 12 loading cards with their icons and labels", async () => {
     const { default: NetworkMetrics } = await import("@/components/NetworkMetrics");
     const html = renderToStaticMarkup(<NetworkMetrics loading />);

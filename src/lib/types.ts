@@ -67,7 +67,7 @@ export interface NetworkStats {
   avgCommission: number;
 
   // New fields
-  epochEtaSeconds: number; // seconds until epoch ends
+  epochEtaSeconds: number | null; // seconds until epoch ends, from measured slot time
   nakamotoCoefficient: number; // min validators controlling 33% stake
   medianSkipRate: number;
   medianCommission: number;
