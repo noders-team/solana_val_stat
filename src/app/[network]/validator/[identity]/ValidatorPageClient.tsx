@@ -1,7 +1,7 @@
 "use client";
 
 import { softNavigate } from "@/lib/soft-nav";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useNetwork } from "@/context/NetworkContext";
@@ -16,6 +16,7 @@ import { useTrillium } from "@/hooks/useTrillium";
 import { useAlpenglowLive } from "@/hooks/useAlpenglowLive";
 import type { SingleValidatorResponse } from "@/lib/types";
 import { NETWORKS } from "@/lib/networks";
+import { reportedAlpenglowFields } from "@/lib/display-metrics";
 import { formatUpdatedTime } from "@/lib/ui-format";
 import { validatorsHref } from "@/lib/validators-search";
 import Loading from "./loading";
@@ -38,6 +39,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
 
   // Alpenglow live data — alpenglow only
   const { data: agLive } = useAlpenglowLive(NETWORKS[network].alpenglowLive);
+  const agReported = useMemo(() => reportedAlpenglowFields(agLive?.validators ?? []), [agLive]);
   const agValidator =
     agLive?.validators.find(
       (v) => v.identityPubkey === data?.validator.nodePubkey,
@@ -126,6 +128,7 @@ export default function ValidatorPageClient({ identity }: { identity: string }) 
           identityBalance={data.identityBalance}
           alpenglowLive={agValidator}
           alpenglowCluster={agLive?.cluster ?? undefined}
+          alpenglowReported={agReported}
           renderName={null}
         />
       )}

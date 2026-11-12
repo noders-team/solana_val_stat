@@ -58,7 +58,7 @@ describe("dashboard parts", () => {
   it("renders the Alpenglow cluster panel", async () => {
     const { default: AlpenglowClusterPanel } = await import("@/components/AlpenglowClusterPanel");
     const html = renderToStaticMarkup(<AlpenglowClusterPanel agLive={live} />);
-    for (const text of ["Alpenglow Cluster", "Finality p50 (5m)", "Anomalies", "live data delayed", "Slow finality", "Leader A"]) {
+    for (const text of ["Alpenglow test cluster", "Finality p50 (5m)", "Anomalies", "live data delayed", "Slow finality", "Leader A"]) {
       expect(html, text).toContain(text);
     }
     expect(html).toContain("150 ms");

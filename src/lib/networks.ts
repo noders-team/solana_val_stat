@@ -53,7 +53,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
   },
   alpenglow: {
     key: "alpenglow",
-    label: "Alpenglow",
+    label: "Alpenglow test cluster",
     cluster: "alpenglow",
     rpcUrl: "https://rpc.ag.validblocks.com/",
     // No independent public RPC exists for this test cluster.

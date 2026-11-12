@@ -81,6 +81,16 @@ describe("ValidatorDetail", () => {
     expect(html).toContain("Vote efficiency");
   });
 
+  it("hides Alpenglow live fields the test cluster does not report, and empty panels", () => {
+    const html = render({ alpenglowLive: { ...alpenglowLive, clientType: "3" }, alpenglowCluster: { ...alpenglowCluster, finalityP50Ms5m: null, finalityP95Ms5m: null }, alpenglowReported: new Set(["blocks", "votesCast"]) }, "alpenglow");
+    expect(html).not.toContain("Revenue (live)");
+    expect(html).not.toContain("Avg Latency");
+    expect(html).not.toContain("Finality p50");
+    expect(html).toContain("Votes Cast");
+    expect(html).toContain("Test cluster · live");
+    expect(html).toContain("Agave");
+  });
+
   it("shows the validators.app score on its 13-point scale", () => {
     const html = render({ validator: makeValidator({ name: "Noders Test", totalScore: 13 }) });
     expect(html).toContain("validators.app score: 13/13");

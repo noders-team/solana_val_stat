@@ -10,13 +10,13 @@ function severityTone(severity: string): StatusTone {
   return "neutral";
 }
 
-/** The live cluster panel of the Alpenglow network. It shows only with cluster data. */
+/** The live cluster panel of the separate Alpenglow test cluster. It shows only with cluster data. */
 export default function AlpenglowClusterPanel({ agLive }: { agLive: AlpenglowLiveData }) {
   const { cluster, epoch, anomalies } = agLive;
   if (!cluster) return null;
   return (
     <Panel
-      title="Alpenglow Cluster"
+      title="Alpenglow test cluster"
       actions={
         <>
           <Badge>{cluster.consensusType || "—"}</Badge>
