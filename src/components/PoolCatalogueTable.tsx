@@ -88,7 +88,7 @@ function PoolCard({ entry, index, stats, checkedAt }: { entry: PoolCatalogueEntr
               alt={`${entry.label} logo`}
               width={logoShape ? 100 : 48}
               height={48}
-              className={`size-full object-contain${logoShape === "wordmark" ? " invert" : ""}`}
+              className="size-full object-contain"
               unoptimized
               loading={index < 3 ? "eager" : "lazy"}
               fetchPriority={index < 3 ? "high" : undefined}

@@ -56,7 +56,7 @@ export default async function PoolPage({ params }: { params: Promise<{ network: 
         title={
           <span className="flex min-w-0 items-center gap-4">
             <span className={`flex h-12 shrink-0 items-center justify-center ${logoShape ? "w-[100px]" : "w-12"}`}>
-              <Image src={profile.logo} alt="" width={logoShape ? 100 : 48} height={48} className={`size-full object-contain${logoShape === "wordmark" ? " invert" : ""}`} unoptimized priority />
+              <Image src={profile.logo} alt="" width={logoShape ? 100 : 48} height={48} className="size-full object-contain" unoptimized priority />
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="overline-text text-disabled-foreground">{profile.symbol} · {entry.kind === "program" ? "Delegation program" : "Stake pool"}</span>

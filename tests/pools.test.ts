@@ -19,9 +19,9 @@ const metrics = {
 };
 
 describe("getPoolCatalogue", () => {
-  it("lists all twelve channels with their application mode", () => {
+  it("lists all eleven channels with their application mode", () => {
     const c = getPoolCatalogue();
-    expect(c).toHaveLength(12);
+    expect(c).toHaveLength(11);
     const byPool = Object.fromEntries(c.map((e) => [e.pool, e]));
     expect(byPool.shinobi.application).toBe("none");
     expect(byPool.phase.application).toBe("form");
@@ -43,14 +43,14 @@ describe("getPoolCatalogue", () => {
 
 describe("verdictsFor", () => {
   it("returns one verdict per channel", () => {
-    expect(verdictsFor(index, metrics)).toHaveLength(12);
+    expect(verdictsFor(index, metrics)).toHaveLength(11);
   });
 
   it("reports the pools NODERS actually holds stake in", () => {
     const v = verdictsFor(index, metrics);
     const inPools = v.filter((x) => x.status === "in").map((x) => x.pool).sort();
     expect(inPools).toEqual(
-      ["blazestake", "doublezero", "jagpool", "jito", "jpool", "vault"],
+      ["blazestake", "jagpool", "jito", "jpool", "vault"],
     );
   });
 
