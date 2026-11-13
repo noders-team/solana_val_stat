@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  apyTone, commissionTone, epochTrendTone, identityBalanceTone, isReviewStale, performanceScoreTone,
+  apyTone, commissionTone, epochTrendTone, voteAccountBalanceTone, isReviewStale, performanceScoreTone,
   skipRateTone, toneTextClass, tvcTone, voteLagTone,
 } from "@/lib/metric-tones";
 
@@ -23,8 +23,8 @@ describe("metric tones", () => {
   it.each([[-5, "neutral"], [-5.1, "error"], [0, "neutral"], [0.1, "success"]] as const)("epochTrendTone(%s) is %s", (value, tone) => {
     expect(epochTrendTone(value)).toBe(tone);
   });
-  it.each([[0.49, "error"], [0.5, "neutral"], [null, "neutral"]] as const)("identityBalanceTone(%s) is %s", (value, tone) => {
-    expect(identityBalanceTone(value)).toBe(tone);
+  it.each([[1.59, "error"], [1.6, "neutral"], [null, "neutral"]] as const)("voteAccountBalanceTone(%s) is %s", (value, tone) => {
+    expect(voteAccountBalanceTone(value)).toBe(tone);
   });
   it.each([[80, "success"], [79, "warning"], [50, "warning"], [49, "error"]] as const)("performanceScoreTone(%s) is %s", (value, tone) => {
     expect(performanceScoreTone(value)).toBe(tone);

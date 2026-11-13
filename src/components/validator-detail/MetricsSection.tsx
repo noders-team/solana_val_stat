@@ -10,7 +10,7 @@ import {
   apyTone,
   commissionTone,
   epochTrendTone,
-  identityBalanceTone,
+  voteAccountBalanceTone,
   skipRateTone,
   toneTextClass,
   tvcTone,
@@ -179,13 +179,13 @@ export default function MetricsSection({ validator: v, networkStats, epochInfo, 
       <MetricCard
         label="Vote Acc Balance"
         value={balance(voteAccountBalance)}
-        help="SOL balance of the validator's vote account. Covers voting transaction fees."
+        tone={voteAccountBalanceTone(voteAccountBalance)}
+        help="SOL balance of the validator's vote account. The 0.8 SOL Validator Admission Ticket is deducted from it at the start of every epoch; red means less than two epochs are covered."
       />
       <MetricCard
         label="Identity Balance"
         value={balance(identityBalance)}
-        tone={identityBalanceTone(identityBalance)}
-        help="SOL balance of the validator's identity account. Must have enough SOL to pay for vote transactions."
+        help="SOL balance of the validator's identity account. Since Alpenglow, votes are no longer paid from it."
       />
     </section>
   );

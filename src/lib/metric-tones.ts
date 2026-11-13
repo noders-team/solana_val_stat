@@ -32,8 +32,12 @@ export function epochTrendTone(pct: number | null | undefined): MetricTone {
   return pct < -5 ? "error" : pct > 0 ? "success" : "neutral";
 }
 
-export function identityBalanceTone(sol: number | null | undefined): MetricTone {
-  return isNumber(sol) && sol < 0.5 ? "error" : "neutral";
+/** Alpenglow Validator Admission Ticket, deducted from the vote account at the start of every epoch. */
+export const VAT_PER_EPOCH_SOL = 0.8;
+
+/** Red when the vote account covers fewer than two epochs of VAT. */
+export function voteAccountBalanceTone(sol: number | null | undefined): MetricTone {
+  return isNumber(sol) && sol < VAT_PER_EPOCH_SOL * 2 ? "error" : "neutral";
 }
 
 export function performanceScoreTone(score: number | null | undefined): MetricTone {

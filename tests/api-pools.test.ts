@@ -6,11 +6,11 @@ import { GET as catalogueGET } from "@/app/api/pools/route";
 import type { ValidatorData } from "@/lib/types";
 
 describe("GET /api/pools", () => {
-  it("returns the twelve-channel catalogue on mainnet", async () => {
+  it("returns the eleven-channel catalogue on mainnet", async () => {
     const res = await catalogueGET(new Request("http://localhost/api/pools?network=mainnet"));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.catalogue).toHaveLength(12);
+    expect(body.catalogue).toHaveLength(11);
   });
 
   it("rejects a network where pools do not exist", async () => {
@@ -124,7 +124,7 @@ describe("GET /api/pools/[vote]", () => {
 
     expect(body.voteAccount).toBe(VOTE_ACCOUNT);
     expect(body.epoch).toBe(1039);
-    expect(body.verdicts).toHaveLength(12);
+    expect(body.verdicts).toHaveLength(11);
 
     // jito's zero_inflation_commission (field: commission) is measured
     // (commission: 0 passes), while max_mev_commission and min_epochs read
